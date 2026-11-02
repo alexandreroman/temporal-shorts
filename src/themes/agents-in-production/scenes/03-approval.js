@@ -88,6 +88,14 @@
   const PULL_D = 0.7;
 
   // ---------- helpers
+  // A card or pill flies as fly() (src/shared.js) does: it pops in at (x0, y0) at a, travels to (x1, y1) during
+  // [b, b + d], and is absorbed where it lands, but within ABSORB_D seconds rather than fly()'s 0.4, so it never
+  // rests over the row or the tag it reaches (as in chapter 1)
+  const ABSORB_D = 0.2;
+  const flyIn = (e, t, a, x0, y0, b, d, x1, y1) => {
+    const pop = backPop(t, a), f = P(t, b, d), absorbed = P(t, b + d, ABSORB_D, easeIn);
+    place(e, lerp(x0, x1, f), lerp(y0, y1, f), pop.s * (1 - 0.65 * absorbed), pop.o * (1 - absorbed));
+  };
   // where a flying element is at progress f along its flight from (x0, y0) to (x1, y1)
   const along = (f, x0, y0, x1, y1) => [lerp(x0, x1, f), lerp(y0, y1, f)];
   // the spark trailing (or carrying) a flight from (x0, y0) at b for d seconds, lag seconds behind it, shown in flight
@@ -323,12 +331,11 @@
         rowY(WAIT_ROW), 40, 300, { d: 0.6, step: 0.15 });
 
       // the LLM's decision flies from the Worker to its row; after the Signal, the payment and the reply
-      fly(s.llmCard, t, decidedAt - 0.4, CALLS_FROM.x, CALLS_FROM.y, decidedAt - 0.35, 0.3, HIST.cardX,
-        rowY(2), decidedAt - 0.05, HIST.cardX, rowY(2));
+      flyIn(s.llmCard, t, decidedAt - 0.4, CALLS_FROM.x, CALLS_FROM.y, decidedAt - 0.35, 0.3, HIST.cardX,
+        rowY(2));
       s.toolCards.forEach((e, k) => {
         const at = callAt[k], row = 4 + k;
-        fly(e, t, at, CALLS_FROM.x, CALLS_FROM.y, at + 0.05, 0.3, HIST.cardX, rowY(row), at + 0.35, HIST.cardX,
-          rowY(row));
+        flyIn(e, t, at, CALLS_FROM.x, CALLS_FROM.y, at + 0.05, 0.3, HIST.cardX, rowY(row));
         placeTrail(s.toolSparks[k], t, at + 0.05, 0.3, CALLS_FROM.x, CALLS_FROM.y, HIST.cardX, rowY(row));
       });
 
@@ -343,8 +350,8 @@
       tapApprove(s.card, t, tapAt);
 
       // the Signal leaves the button and lands in the slot of the wait: neon ripples, and everything restarts
-      fly(s.signal, t, signalAt, BUTTON.x, BUTTON.y, signalAt + 0.05, landAt - signalAt - 0.05, SIGNAL_TO.x,
-        SIGNAL_TO.y, landAt, SIGNAL_TO.x, SIGNAL_TO.y);
+      flyIn(s.signal, t, signalAt, BUTTON.x, BUTTON.y, signalAt + 0.05, landAt - signalAt - 0.05, SIGNAL_TO.x,
+        SIGNAL_TO.y);
       placeRipples(s.signalRings, t, landAt, SIGNAL_TO.x, SIGNAL_TO.y, 40, 420, { d: 0.8, step: 0.12 });
       const impact = t >= landAt ? 1 - P(t, landAt, 0.8, easeOut) : 0;
       s.history.style.boxShadow = glowShadow(RGB.neon, Math.max(impact, slam(t, doneAt, 2.2).glow),
