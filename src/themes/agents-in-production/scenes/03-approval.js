@@ -1,19 +1,20 @@
 // ===================== 3. UNE VALIDATION HUMAINE
 // The thread of a new ticket (the theme's shared.js, "le fil de l'exécution"): a refund of 1 200 €, above the
 // agent's 500 € threshold. The app light runs the thread through its first two nodes, each dropping its LLM call and
-// its tool call as beads onto the Event History necklace, then reaches the Validation node, where the LLM's decision
-// to refund drops a bead and the thread stops on "attend": the node pauses, breathing violet, EN ATTENTE slams in
-// under its label, and the app light dims to a sleeping glow, AUCUN CALCUL PENDANT L'ATTENTE: no bead forms. On
-// "validation" a violet pulse rises along a faint link to the manager (a person glyph, no box), who appears on
-// "manager".
+// its tool call as beads onto the Event History necklace, then reaches the Validation node, the middle of the flat
+// wave, where the LLM's decision to refund drops a bead and the thread stops on "attend": the node pauses, breathing
+// violet, EN ATTENTE DE VALIDATION slams in under its label, and the app light dims to a sleeping glow; AUCUN CALCUL
+// PENDANT L'ATTENTE shows on the right wing of the sky: no bead forms. On "validation" a violet pulse rises along a
+// faint link to the manager (a person glyph, no box) on the left wing, who appears on "manager".
 // The dramatic beat: the days fly on the sky above. A day counter over the paused node races from J, 09:30, to J+3,
-// 10:15 while the sun and the moon arc across the sky, which glows faintly each day and darkens a touch each night,
-// and the paused node breathes steadily all along. On J+3, once the moon has left the right of the sky, the manager's
-// approval screen comes forward out of the manager (Validation demandée, the request, Refuser and Approuver). On
-// "validé" the manager's pointer taps Approuver, which turns neon (Approuvé), and a neon pulse, the Signal, leaves the
-// button down to the node, SIGNAL : APPROUVÉ naming it: the node turns done, the Signal drops a violet bead, the app
-// light wakes and the thread resumes through Rembourser 1 200 € and Répondre, beads stringing on, until TICKET
-// RÉSOLU slams in at its end.
+// 09:30 while the sun and the moon arc across the dome over it; the sky glows faintly each day and darkens a touch
+// each night, and the paused node breathes steadily all along. On J+3, once the moon has crossed the dome, the
+// counter moves aside to the right wing and the manager's approval screen comes forward out of the manager into the
+// middle of the sky (Validation demandée, the request, Refuser and Approuver). On "validé" the manager's pointer taps
+// Approuver, which turns neon (Approuvé), and a neon pulse, the Signal, runs from the button down to the node: the
+// node turns done, SIGNAL : APPROUVÉ slams in under it, the Signal drops a violet bead, the app light wakes and the
+// thread resumes through Rembourser 1 200 € and Répondre, beads stringing on, until it reaches its end and TICKET
+// RÉSOLU slams in under the Validation node.
 // Camera (one direction): it zooms through from chapter 2, pushes in slowly while the days fly, holds that framing
 // to the end and zooms through into the outro.
 // The block keeps every name declared in this file local to this scene.
@@ -24,84 +25,98 @@
     { text: 'C\'est validé\u00a0: l\'agent reprend là où il attendait.', after: 0.8 },
   ];
 
-  // ---------- layout, in whole pixels on the stage, built as chapter 1's (FIL in the theme's shared.js), round
-  // x 960: the thread and the necklace span x 220-1700 and mirror each other, and the sky holds the middle column
-  // (the day counter over the Validation node) between two wings, the sleeping app's note on the left and the
-  // manager on the right.
-  // - the thread winds across the middle of the frame, from its start through five nodes 270 px apart, crests and
-  //   troughs of a wave symmetric about x 960 so each node's label sits clear under it, to its end; each end is
-  //   200 px beyond its outer node, as in chapter 1
-  // - the necklace hangs below it: its clasp under the thread's start, its string symmetric about x 960, its beads
-  //   under their nodes, each step's pair (its LLM call, then its tool call, or the Validation's decision, then the
-  //   Signal) BEAD_PAIR px either side of the node, Rembourser's single bead, its payment, right under it
-  // Vertical rhythm: the sun's highest point (box top 166), the counter (270-374), the thread from 410 (its crest
-  // nodes' tops) to 696 (its trough labels), the necklace from 703 (the clasp's top) to 865 (its note): the
-  // composition spans y 166-865; at the wait's end, the sun lower and the approval screen up (from 186), it rests on
-  // y 186-865, which the camera's push-in frames round y 515.
-  const NODE_GAP = 270;
-  const BEAD_PAIR = 68;
+  // ---------- layout, in whole pixels on the stage, round x 960, in three bands with 64 px between them:
+  // - the sky, y 160-405: a dome over the middle column, where the sun and the moon arc above the day counter during
+  //   the wait, then the approval screen once the days stop; its two wings, outside the dome, over the thread's outer
+  //   nodes: the manager on the left, AUCUN CALCUL PENDANT L'ATTENTE on the right, under the counter once it has
+  //   moved aside for the screen
+  // - the thread, y 399-675: a flat wave through five nodes 300 px apart, Validation the middle trough, its label and
+  //   its status tag hanging in the clear column under it; each end 200 px beyond its outer node, as in chapter 1
+  // - the necklace, y 712-870: its clasp under the thread's start, its string symmetric about x 960, its beads under
+  //   their nodes, each step's pair (its LLM call, then its tool call, or the Validation's decision, then the Signal)
+  //   BEAD_PAIR px either side of the node, Rembourser's single bead, its payment, right under it; its label and note
+  //   under its lowest beads
+  // The composition spans y 158-870 (the sun at the top of the dome) and the camera's slow push-in keeps it inside
+  // the content frame.
+  const NODE_GAP = 300;
+  const BEAD_PAIR = 70;
   const NODE_X = [-2, -1, 0, 1, 2].map(k => 960 + k * NODE_GAP);
-  const CREST = 454, TROUGH = 594, MID = 524;
+  // The wave: the crest nodes (Vérifier la commande, Rembourser) 70 px above the trough nodes, each label 24 px or
+  // more clear of the thread
+  const CREST = 443, TROUGH = 513, MID = 478;
   const LAYOUT = {
-    start: [220, MID],
-    nodes: NODE_X.map((x, k) => [x, k % 2 === 0 ? CREST : TROUGH]),
-    end: [1700, MID],
-    // the string from x0 to x1 (the clasp centered on x 220), its ends at y, its middle `sag` px lower, its label
-    // labelDy px under it, clear of the beads at its lowest point; the beads' x, in the order of BEADS: the pairs of
-    // nodes 0, 1 and 2, the payment under node 3, the pair of node 4
+    start: [160, MID],
+    nodes: NODE_X.map((x, k) => [x, k % 2 === 0 ? TROUGH : CREST]),
+    end: [1760, MID],
+    // the string from x0 to x1 (the clasp centered on x 160), its ends at y, its middle `sag` px lower, its label
+    // labelDy px under it, 24 px clear of the beads at its lowest point; the beads' x, in the order of BEADS: the
+    // pairs of nodes 0, 1 and 2, the payment under node 3, the pair of node 4
     necklace: {
-      x0: 258, x1: 1662, y: 735, sag: 30, labelDy: 64,
+      x0: 198, x1: 1722, y: 744, sag: 24, labelDy: 66,
       slots: [0, 1, 2].flatMap(k => [NODE_X[k] - BEAD_PAIR, NODE_X[k] + BEAD_PAIR])
         .concat([NODE_X[3], NODE_X[4] - BEAD_PAIR, NODE_X[4] + BEAD_PAIR]),
     },
-    // the necklace's note ("Hors de l'app"), centered under its label, 26 px lower, at the string's lowest point
-    note: [960, 735 + 30 + 64 + 26],
-    // TICKET RÉSOLU, under the thread's end, as in chapter 1, its right edge within x 1800 in the closer framing
-    done: { x: 1640, y: 616 },
+    // the necklace's note ("Hors de l'app"), centered under its label, at the bottom of the content frame
+    note: [960, 860],
+    // TICKET RÉSOLU, 46 px high, in the middle column where the Validation node's status tags were, 24 px under its
+    // label
+    done: { x: 960, y: 662 },
   };
   // the Validation node, where the thread waits
   const PAUSED = 2;
-  // EN ATTENTE, 38 px high, centered 20 px under the Validation node's label (which completes it), short enough to
-  // stay well clear of the thread falling to the trough nodes on either side
-  const WAIT_TAG = { y: 595, h: 38, font: 18, label: 'EN ATTENTE' };
-  // The sky: the sun and the moon arc across it, on half an ellipse whose ends sit on the thread's middle line; at
-  // the wait's end (J+3, 10:15) the sun rests up and left, the manager's mirror
-  const SKY = { cx: 960, horizon: MID, rx: 860, ry: 310 };
-  // The day counter, centered above the Validation node: the day, rolling up `roll` px to the next one, then the
-  // time
-  const CLOCK = { x: 960, top: 270, w: 260, dayH: 70, dayFont: 64, roll: 36, gap: 4, timeH: 30, timeFont: 26 };
-  // The manager, the right wing, beyond the approval screen and under the sun's arc: the glyph's center and size,
-  // and the label's top under it
-  const MANAGER = { x: 1406, y: 345, glyph: 76, icon: 64, labelTop: 80 };
-  // The manager's approval screen, between the day counter and the manager, over the link the request rose along:
-  // its left edge, top, size and padding, its text rows' tops and sizes, and its two buttons, side by side along its
+  // The sky band's bottom, 64 px over the Validation node: the counter, the screen and both wings rest on it
+  const SKY_BOTTOM = TROUGH - NODE.size / 2 - 64;
+  // The Validation node's status tags, 36 px high, centered 24 px under its label: EN ATTENTE DE VALIDATION, then
+  // SIGNAL : APPROUVÉ as the Signal lands, then TICKET RÉSOLU
+  const WAIT_TAG = { y: 657, h: 36, font: 16, label: 'EN ATTENTE DE VALIDATION' };
+  // The sky: the sun and the moon arc across the dome, half an ellipse whose ends sit on its horizon, inside the two
+  // wings; its top 41 px (a sun's rays) under y 165. At the wait's end (J+3, 09:30) the sun rests up and left, over
+  // the manager's side, the counter's mirror.
+  const SKY = { cx: 960, horizon: 396, rx: 420, ry: 190 };
+  // The day counter: the day, rolling up `roll` px to the next one, then the time; centered above the Validation
+  // node while the days fly (at), then moved aside to the right wing (aside), over AUCUN CALCUL
+  const CLOCK = { w: 160, dayH: 70, dayFont: 64, roll: 36, gap: 4, timeH: 30, timeFont: 26 };
+  CLOCK.h = CLOCK.dayH + CLOCK.gap + CLOCK.timeH;
+  CLOCK.at = [960, SKY_BOTTOM - CLOCK.h / 2];
+  // AUCUN CALCUL PENDANT L'ATTENTE, the right wing over the thread's last node, on two lines
+  const SLEEP = { x: NODE_X[4], w: 240, lineH: 24 };
+  SLEEP.y = SKY_BOTTOM - SLEEP.lineH;
+  CLOCK.aside = [NODE_X[4], SLEEP.y - SLEEP.lineH - 24 - CLOCK.h / 2];
+  // The manager, the left wing over the thread's first node: the glyph's center and size, and the label's top
+  // under it (28 px high), resting on the sky band's bottom
+  const MANAGER = { x: NODE_X[0], glyph: 76, icon: 64, labelTop: 80 };
+  MANAGER.y = SKY_BOTTOM - (MANAGER.labelTop + 28) + MANAGER.glyph / 2;
+  // The manager's approval screen, centered above the Validation node once the days stop, resting on the sky band's
+  // bottom: its size, padding and corner, its text rows' tops and sizes, and its two buttons, side by side along its
   // bottom (Refuser on the left, Approuver on the right)
-  const SCREEN = { left: 1046, top: 186, w: 300, h: 192, pad: 18, radius: 16 };
+  const SCREEN = { w: 300, h: 176, pad: 18, radius: 16 };
+  SCREEN.left = 960 - SCREEN.w / 2;
+  SCREEN.top = SKY_BOTTOM - SCREEN.h;
   const SCREEN_ROWS = [
-    { top: 14, h: 30, font: 22, color: C.ink, weight: 600 },
-    { top: 48, h: 24, font: 18, color: C.slate },
-    { top: 74, h: 26, font: 20, color: C.ink },
-    { top: 100, h: 24, font: 18, color: C.violet },
+    { top: 12, h: 28, font: 22, color: C.ink, weight: 600 },
+    { top: 42, h: 22, font: 17, color: C.slate },
+    { top: 66, h: 24, font: 19, color: C.ink },
+    { top: 90, h: 22, font: 17, color: C.violet },
   ];
-  const BUTTON = { top: 138, h: 38, gap: 10, font: 18 };
+  const BUTTON = { top: 124, h: 36, gap: 10, font: 18 };
   BUTTON.w = (SCREEN.w - 2 * SCREEN.pad - BUTTON.gap) / 2;
   // the Approuver button's center and bottom edge, on the stage
   const APPROVE_AT = [
     SCREEN.left + SCREEN.pad + BUTTON.w + BUTTON.gap + BUTTON.w / 2, SCREEN.top + BUTTON.top + BUTTON.h / 2,
   ];
   const APPROVE_BOTTOM = APPROVE_AT[1] + BUTTON.h / 2;
-  // AUCUN CALCUL PENDANT L'ATTENTE, the left wing: under the sun's arc, clear of the first node
-  const SLEEP = { x: 580, y: 369, w: 420 };
-  // The request's link from the Validation orb's edge (45 degrees up and right) to the manager glyph's left
-  const LINK_FROM = [991, CREST - 31];
-  const LINK_TO = [MANAGER.x - MANAGER.glyph / 2 - 8, MANAGER.y];
-  // The Signal's path, from the Approuver button's bottom edge down under the screen to the Validation orb's edge
-  const signalD = `M ${APPROVE_AT[0]} ${APPROVE_BOTTOM} C ${APPROVE_AT[0]} ${APPROVE_BOTTOM + 50} `
-    + `${LINK_FROM[0] + 110} ${LINK_FROM[1] - 30} ${LINK_FROM[0]} ${LINK_FROM[1]}`;
-  // SIGNAL : APPROUVÉ, under the Signal's path, above the thread leaving the Validation node
-  const SIGNAL_TAG = { x: 1180, y: 450 };
-  const linkD = (from, to) => `M ${from[0]} ${from[1]} C ${from[0] + 90} ${from[1] - 80} `
-    + `${to[0] - 180} ${to[1]} ${to[0]} ${to[1]}`;
+  // The request's link from the Validation orb's edge (45 degrees up and left) over the crest node Vérifier la
+  // commande to the manager glyph's right
+  const ORB_EDGE = Math.round(NODE.size / 2 * Math.SQRT1_2);
+  const LINK_FROM = [960 - ORB_EDGE, TROUGH - ORB_EDGE];
+  const LINK_TO = [MANAGER.x + MANAGER.glyph / 2 + 10, MANAGER.y];
+  const linkD = `M ${LINK_FROM[0]} ${LINK_FROM[1]} C ${LINK_FROM[0] - 80} ${LINK_FROM[1] - 110} `
+    + `${LINK_TO[0] + 160} ${LINK_TO[1] - 40} ${LINK_TO[0]} ${LINK_TO[1]}`;
+  // The Signal's path, from the Approuver button's bottom edge straight down to the Validation orb's edge (45
+  // degrees up and right)
+  const SIGNAL_TO = [960 + ORB_EDGE, TROUGH - ORB_EDGE];
+  const signalD = `M ${APPROVE_AT[0]} ${APPROVE_BOTTOM} C ${APPROVE_AT[0]} ${APPROVE_BOTTOM + 40} `
+    + `${SIGNAL_TO[0] + 14} ${SIGNAL_TO[1] - 30} ${SIGNAL_TO[0]} ${SIGNAL_TO[1]}`;
 
   // ---------- the story
   const AMOUNT = '1\u00a0200\u00a0€';
@@ -123,15 +138,17 @@
     { node: 3, icon: 'coin', kind: 'tool' },
     { node: 4, icon: 'mail', kind: 'llm' }, { node: 4, icon: 'mail', kind: 'tool' },
   ];
-  // The wait: from 09:30 on day J (hour START) to J+3 at 10:15, WAIT_HOURS later
+  // The wait: from 09:30 on day J (hour START) to 09:30 on J+3, WAIT_HOURS later, the sun then clear of the
+  // approval screen
   const START = 9.5;
-  const WAIT_HOURS = 3 * 24 + 10.25 - START;
+  const WAIT_HOURS = 3 * 24;
   // the day number rolls up in the last ROLL of each day, so it turns over by midnight
   const ROLL = 0.1;
   // The days fly with an ease in and out, from 0 to 1, and back from its value to its progress
   const flyEase = p => (1 - Math.cos(Math.PI * p)) / 2;
   const flyEaseInverse = v => Math.acos(1 - 2 * v) / Math.PI;
-  // The hour of J+3 the approval screen comes forward at: the moon has crossed past it by then, the sun not yet up
+  // The hour of J+3 the approval screen comes forward at: the moon has crossed past the middle of the dome by then,
+  // the sun not yet up
   const SCREEN_HOUR = 2.5;
 
   // ---------- pacing, in seconds
@@ -140,11 +157,12 @@
   // then the tool call's RUN.tool seconds after. Brisk: the audience knows the thread from chapter 1, and the wait
   // that follows reads longer for it.
   const RUN = { lead: 0.4, travel: 0.4, stay: 0.45, llm: 0.05, tool: 0.3 };
-  // The camera pushes in to PUSH round (960, PUSH_Y), the middle of the composition at rest, while the days fly
-  const PUSH = 1.03;
-  const PUSH_Y = 520;
-  // The manager's pointer glides onto Approuver in POINTER.glide seconds, from POINTER.from px down and right of it
-  const POINTER = { glide: 0.45, from: [70, 110] };
+  // The camera pushes in to PUSH round (960, 515), the middle of the content frame, while the days fly: the
+  // composition, y 158-870, stays inside it
+  const PUSH = 1.02;
+  // The manager's pointer glides onto Approuver in POINTER.glide seconds, from POINTER.from px right of it and
+  // down, clear of the Validation node
+  const POINTER = { glide: 0.45, from: [110, 40] };
 
   // ---------- helpers
   // How far along the thread the head is at t: from `start` px, it eases to each stop [at, len, d] in turn
@@ -194,7 +212,7 @@
     '', { width: '60px', height: '60px', filter: `drop-shadow(0 0 14px rgba(${RGB.violet},.8))` });
   // A wash over the upper sky, fading out before the thread: `top`, the CSS color at the top of the frame (and above
   // it, where the zoom-through shows past the frame's edge), and `middle`, the color 260 px lower; transparent from
-  // y 600, the thread's middle. Its opacity stays under one half, so the layout check does not count it as content.
+  // y 600, under the thread. Its opacity stays under one half, so the layout check does not count it as content.
   const makeWash = (root, top, middle) => E(root, '', '', {
     left: '-240px', top: '-160px', width: '2400px', height: '760px',
     background: `linear-gradient(to bottom, ${top} 160px, ${middle} 420px, transparent 760px)`,
@@ -256,7 +274,7 @@
 
   // The manager's approval screen, a compact app panel, dark and rounded (a real product screen: the one box of the
   // chapter): its title, the request in three rows, then the Refuser (outline) and Approuver (primary) buttons.
-  // place() centers it; its transform origin is its right edge, by the manager, whom it comes out of.
+  // place() centers it.
   const makeScreen = root => {
     const { w, h, pad, radius } = SCREEN;
     const texts = [
@@ -267,7 +285,7 @@
     ];
     const screen = E(root, '', '', {
       width: w + 'px', height: h + 'px', boxSizing: 'border-box', borderRadius: radius + 'px',
-      background: WEB_UI.panel, border: `${TILE_BORDER}px solid rgba(${RGB.ink},.16)`, transformOrigin: '100% 50%',
+      background: WEB_UI.panel, border: `${TILE_BORDER}px solid rgba(${RGB.ink},.16)`,
     });
     SCREEN_ROWS.forEach((row, i) => E(screen, texts[i], '', {
       left: pad - TILE_BORDER + 'px', top: row.top - TILE_BORDER + 'px', width: w - 2 * pad + 'px',
@@ -320,7 +338,7 @@
       s.clock = makeClock(root);
       // the request's faint link to the manager, and the Signal's path from the Approuver button to the node
       s.linkSvg = svgLayer(root);
-      s.link = path(s.linkSvg, linkD(LINK_FROM, LINK_TO), `rgba(${RGB.violet},.55)`, 2, false);
+      s.link = path(s.linkSvg, linkD, `rgba(${RGB.violet},.55)`, 2, false);
       s.signalPath = path(s.linkSvg, signalD, C.neon, 3, false);
       s.manager = makeManager(root);
       s.screen = makeScreen(root);
@@ -333,11 +351,11 @@
       s.nodeLen = LAYOUT.nodes.map(([x]) => s.thread.lengthAtX(x));
       s.light = makeAppLight(root);
       s.nodes = STEPS.map(step => makeNode(root, step.icon, step.action));
-      s.waitTag = statusTag(root, { font: WAIT_TAG.font, padX: 14, padY: 0, icon: 22, border: false });
-      Object.assign(s.waitTag.style, { height: WAIT_TAG.h + 'px', boxSizing: 'border-box', gap: '12px' });
-      s.sleep = E(root, "AUCUN CALCUL PENDANT L'ATTENTE", 'mono', {
-        width: SLEEP.w + 'px', height: '22px', lineHeight: '22px', textAlign: 'center', fontSize: '16px',
-        letterSpacing: '.14em', color: C.slate, whiteSpace: 'nowrap',
+      s.waitTag = statusTag(root, { font: WAIT_TAG.font, padX: 14, padY: 0, icon: 20, border: false });
+      Object.assign(s.waitTag.style, { height: WAIT_TAG.h + 'px', boxSizing: 'border-box', gap: '10px' });
+      s.sleep = E(root, "AUCUN CALCUL<br>PENDANT L'ATTENTE", 'mono', {
+        width: SLEEP.w + 'px', height: 2 * SLEEP.lineH + 'px', lineHeight: SLEEP.lineH + 'px', textAlign: 'center',
+        fontSize: '16px', letterSpacing: '.14em', color: C.slate, whiteSpace: 'nowrap',
       });
       // the beads, above the thread and its labels as they drop
       s.beads = BEADS.map(({ icon, kind }) => {
@@ -351,8 +369,10 @@
       // the request and the Signal on the link, the pill riding the Signal
       s.requestSpark = makeSpark(root, 16, RGB.violet);
       s.signalSpark = makeSpark(root, 18, RGB.neon);
-      s.signalTag = statusTag(root, { font: 16, padX: 12, padY: 5, icon: 18, border: false });
-      s.signalTag.style.border = `1px solid ${C.neon}`;
+      s.signalTag = statusTag(root, { font: WAIT_TAG.font, padX: 14, padY: 0, icon: 20, border: false });
+      Object.assign(s.signalTag.style, {
+        height: WAIT_TAG.h + 'px', boxSizing: 'border-box', gap: '10px', border: `1px solid ${C.neon}`,
+      });
       s.done = E(root, `${ICON('check', 24, C.neon, 2.6)}<span>TICKET RÉSOLU</span>`, 'mono', {
         width: '262px', height: '46px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
         fontSize: '20px', letterSpacing: '.12em', color: C.neon, background: C.bg, border: `2px solid ${C.neon}`,
@@ -377,7 +397,7 @@
       const ffAt = waitAt + 0.4, ffEnd = c[1] - 0.35;
       // c[1]: the manager taps Approuver on "validé", the Signal runs down to the node and lands on it (landAt), the
       // light wakes and the head leaves on "reprend" (resumeAt), runs through the last two nodes to the thread's end,
-      // and TICKET RÉSOLU slams in
+      // and TICKET RÉSOLU slams in under the Validation node
       const approveAt = c[1] + 0.35;
       const signalAt = approveAt + 0.25, landAt = signalAt + 0.5;
       const resumeAt = landAt + 0.3;
@@ -390,12 +410,14 @@
         return arrive[node] + (kind === 'llm' ? RUN.llm : RUN.tool);
       });
       const hours = WAIT_HOURS * P(t, ffAt, ffEnd - ffAt, flyEase);
-      // the approval screen comes forward on J+3 at SCREEN_HOUR, the right of the sky clear of the sun and the moon
+      // the approval screen comes forward on J+3 at SCREEN_HOUR, the middle of the dome clear of the sun and the moon,
+      // as the counter moves aside to the right wing (asideAt)
       const screenAt = ffAt + (ffEnd - ffAt) * flyEaseInverse((3 * 24 + SCREEN_HOUR - START) / WAIT_HOURS);
+      const asideAt = screenAt - 0.15;
       const { day, roll, hourOfDay } = clockAt(hours);
 
       // the camera: the zoom-through, then a slow push-in while the days fly, held to the end
-      setCamera(s.cam, t, this.dur, shot(t, [960, 515, 1], [[ffAt, 960, PUSH_Y, PUSH, ffEnd - ffAt]]));
+      setCamera(s.cam, t, this.dur, shot(t, [960, 515, 1], [[ffAt, 960, 515, PUSH, ffEnd - ffAt]]));
 
       // the sky: the day wash while the sun is up, the night's dark while it is down, the sun and the moon on their arc
       const sunA = sunAngle(hourOfDay), moonA = moonAngle(hourOfDay);
@@ -409,11 +431,16 @@
       const [moonX, moonY] = skyAt(moonA);
       place(s.moon, Math.round(moonX), Math.round(moonY), 1, bodyOpacity(moonA) * skyIn);
 
-      // the day counter: it pops in with the wait, rolls through the days, and swells as it stops on J+3
-      const clockIn = popIn(t, waitAt + 0.2);
+      // the day counter: it pops in above the paused node with the wait and rolls through the days; on J+3 it fades
+      // out of the dome as the approval screen comes forward and back in on the right wing, still running, and
+      // swells as it stops
       setClock(s.clock, hours);
-      const clockH = CLOCK.dayH + CLOCK.gap + CLOCK.timeH;
-      place(s.clock, CLOCK.x, CLOCK.top + clockH / 2, clockIn.s * swell(t, ffEnd, 0.08), clockIn.o);
+      const aside = t >= asideAt + 0.2;
+      const clockIn = aside ? popIn(t, asideAt + 0.2) : popIn(t, waitAt + 0.2);
+      const leaving = aside ? 0 : P(t, asideAt, 0.2);
+      const [clockX, clockY] = aside ? CLOCK.aside : CLOCK.at;
+      place(s.clock, clockX, Math.round(clockY - 12 * leaving), clockIn.s * swell(t, ffEnd, 0.08) * (1 - 0.1 * leaving),
+        clockIn.o * (1 - leaving));
 
       // the head: the run to the Validation node, the wait there, then the run from it to the thread's end
       const headLen = along(t, 0, [
@@ -454,11 +481,11 @@
         place(node, nx, ny, pop.s * doneSwell * waitSwell * breathing, pop.o);
       });
 
-      // the wait: EN ATTENTE slams in under the Validation node, its hourglass turning over each day;
-      // the Signal knocks it out as it lands
+      // the wait: EN ATTENTE DE VALIDATION slams in under the Validation node as the decision's bead, falling past
+      // it, lands; its hourglass turns over each day; the Signal knocks it out as it lands
       const [px, py] = LAYOUT.nodes[PAUSED];
       setStatus(s.waitTag, WAIT_TAG.label, 'waiting');
-      const waiting = slam(t, waitAt, 1.5);
+      const waiting = slam(t, dropAt[4] + BEAD_DROP, 1.5);
       const knocked = P(t, landAt - 0.05, 0.2);
       place(s.waitTag, px, WAIT_TAG.y, waiting.s * (1 - 0.3 * knocked), waiting.o * (1 - knocked));
       s.waitTag.style.boxShadow = glowShadow(RGB.violet, Math.max(waiting.glow, 0.45) * (1 - knocked),
@@ -468,18 +495,19 @@
       placeRipples(s.waitRings, t, waitAt, px, py, 100, 300, { d: 0.7, step: 0.18 });
 
       // the request: a violet pulse rises along the link and draws it; the manager appears with violet ripples. The
-      // link fades out as the approval screen comes forward over it.
+      // link fades out as the approval screen comes forward out of the manager.
       draw(s.link, P(t, askAt, askedAt - askAt, linear), 1 - P(t, screenAt, 0.3));
       sparkOnPath(s.requestSpark, s.link, P(t, askAt, askedAt - askAt, linear));
       const managerIn = backPop(t, askedAt - 0.1);
       place(s.manager, MANAGER.x, MANAGER.y, managerIn.s, managerIn.o);
       placeRipples(s.askRings, t, askedAt, MANAGER.x, MANAGER.y, 80, 260, { d: 0.7, step: 0.15 });
 
-      // the approval screen comes out of the manager once the moon has left that side of the sky, on J+3's last night:
-      // it grows from its right edge with no overshoot, which would reach the day counter
-      const screenIn = P(t, screenAt, 0.4, easeOut);
-      place(s.screen, SCREEN.left + SCREEN.w / 2, SCREEN.top + SCREEN.h / 2, lerp(0.8, 1, screenIn),
-        P(t, screenAt, 0.2));
+      // the approval screen comes out of the manager once the moon has crossed the middle of the dome, on J+3's last
+      // night: it flies from the manager glyph to the middle of the sky band, growing, with no overshoot
+      const screenIn = P(t, screenAt, 0.5, easeOut);
+      const screenX = SCREEN.left + SCREEN.w / 2, screenY = SCREEN.top + SCREEN.h / 2;
+      place(s.screen, Math.round(lerp(MANAGER.x, screenX, screenIn)), Math.round(lerp(MANAGER.y, screenY, screenIn)),
+        lerp(0.25, 1, screenIn), P(t, screenAt, 0.2));
       s.screen.style.boxShadow = glowShadow(RGB.violet, 0.5, { blur: 40, alpha: 0.35 });
       tapApprove(s.screen, t, approveAt);
 
@@ -502,16 +530,16 @@
       }
       s.manager.icon.setAttribute('stroke', approved ? C.neon : C.ink);
 
-      // the Signal: a neon pulse leaves the Approuver button, runs down its path, lighting it, SIGNAL : APPROUVÉ
-      // naming it under it, and lands on the Validation node with neon ripples
+      // the Signal: a neon pulse leaves the Approuver button, runs down its path, lighting it, and lands on the
+      // Validation node with neon ripples; SIGNAL : APPROUVÉ slams in under the node in the waiting tag's place, and
+      // fades out as the thread leaves the next node
       const down = P(t, signalAt, landAt - signalAt, easeIn);
       draw(s.signalPath, down, 1 - P(t, landAt + 0.3, 0.5));
       sparkOnPath(s.signalSpark, s.signalPath, down);
       setStatus(s.signalTag, 'SIGNAL\u00a0: APPROUVÉ', 'saved');
-      // a label riding the pulse would only read while it is slow: it names the path instead, from the pulse's start
-      // until a moment after it lands
-      const signalIn = popIn(t, signalAt);
-      place(s.signalTag, SIGNAL_TAG.x, SIGNAL_TAG.y, signalIn.s, signalIn.o * (1 - P(t, landAt + 0.5, 0.3)));
+      const signalIn = slam(t, landAt, 1.2);
+      place(s.signalTag, px, WAIT_TAG.y, signalIn.s, signalIn.o * (1 - P(t, arrive[3] + RUN.stay, 0.3)));
+      s.signalTag.style.boxShadow = glowShadow(RGB.neon, signalIn.glow, { blur: 24, alpha: 0.7 });
       placeRipples(s.landRings, t, landAt, px, py, 100, 420, { d: 0.8, step: 0.12 });
 
       // the necklace and its beads: each drops from its node, the LLM call's from its lower left, the tool call's
@@ -527,7 +555,7 @@
         placeBead(bead, t, { x, y, from, dropAt: dropAt[i] });
       });
 
-      // TICKET RÉSOLU slams in under the thread's end, neon rings bursting from it
+      // TICKET RÉSOLU slams in under the Validation node, the middle of the thread, neon rings bursting from it
       const done = slam(t, doneAt, 2.2);
       place(s.done, LAYOUT.done.x, LAYOUT.done.y, done.s, done.o);
       s.done.style.boxShadow = glowShadow(RGB.neon, done.glow, { blur: 30, alpha: 0.7 });
