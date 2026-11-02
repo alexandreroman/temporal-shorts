@@ -48,12 +48,17 @@
   // Seconds after its start when subtitle i says the word `word` (a key of WORDS[i])
   const saidAt = (i, word) => spokenAt(SUBTITLES[i], WORDS[i][word], WORDS[i].dur);
 
-  // ---------- layout, in whole pixels on the stage, round x 960, in three bands with 64 px between them:
+  // ---------- layout, in whole pixels on the stage, round x 960, in three interlocking bands, 64 px clear between
+  // them where they meet: the sky's counter, screen and label 64 px over the trough nodes, the Validation node's
+  // status tag 64 px over the beads under it
   // - the sky, y 160-405: a dome over the middle column, where the sun and the moon arc during the wait, then the
   //   approval screen opens; its two wings, outside the dome, over the thread's outer nodes, mirror each other: the
-  //   day counter on the left, L'AGENT N'A PAS BESOIN D'ÊTRE ACTIF on the right, both resting on the band's bottom
+  //   day counter on the left, L'AGENT N'A PAS BESOIN D'ÊTRE ACTIF on the right, both as narrow as they can be so
+  //   the screen has about the same margin to each, their last lines' baselines on the band's bottom, the screen's
+  //   bottom edge
   // - the thread, y 399-675: a flat wave through five nodes 300 px apart, Validation the middle trough, its label and
-  //   its status tag hanging in the clear column under it; each end 200 px beyond its outer node, as in chapter 1
+  //   its status tag hanging in the clear column under it, the crest nodes rising between the sky's items; each end
+  //   200 px beyond its outer node, as in chapter 1
   // - the necklace, y 712-870: its clasp under the thread's start, its string symmetric about x 960, its beads under
   //   their nodes, each step's pair (its LLM call, then its tool call, or the Validation's decision, then the Signal)
   //   BEAD_PAIR px either side of the node, Rembourser's single bead, its payment, right under it; its label and note
@@ -88,6 +93,10 @@
   const PAUSED = 2;
   // The sky band's bottom, 64 px over the Validation node: the counter, the screen and both wings rest on it
   const SKY_BOTTOM = TROUGH - NODE.size / 2 - 64;
+  // How far a mono caps line's baseline sits above its line box's bottom, at the wings' sizes, measured in the
+  // frames: the time, 26 px in a 30 px line, and the label, 16 px in a 24 px line. Each wing's line box hangs this far
+  // under SKY_BOTTOM, so its letters, not its box, rest on the band's bottom, level with the screen's edge.
+  const BASELINE_DROP = { time: 7, label: 8 };
   // The Validation node's status tags, 36 px high, centered 24 px under its label: EN ATTENTE DE VALIDATION, then
   // SIGNAL : APPROUVÉ as the Signal lands, then TICKET RÉSOLU
   const WAIT_TAG = { y: 657, h: 36, font: 16, label: 'EN ATTENTE DE VALIDATION' };
@@ -96,30 +105,32 @@
   // dome, clear of the screen and of the counter.
   const SKY = { cx: 960, horizon: 396, rx: 420, ry: 190 };
   // The day counter: the day, rolling up `roll` px to the next one, then the time; on the left wing, over the
-  // thread's first node, resting on the sky band's bottom, the mirror of the right wing's label (SLEEP). The day
-  // rolls inside a soft vertical mask reaching `mask` px past the day line on every side, so the glow is never cut by
-  // a box: the mask fades out over its top `fade` px and its bottom `fade` px, the bottom fade ending a few px into
-  // the time line, which the incoming day rises from under.
+  // thread's first node, the time's baseline on the sky band's bottom, the mirror of the right wing's label (SLEEP).
+  // The day rolls inside a soft vertical mask reaching `mask` px past the day line on every side, so the glow is never
+  // cut by a box: the mask fades out over its top `fade` px and its bottom `fade` px, the bottom fade ending a few px
+  // into the time line, which the incoming day rises from under.
   const CLOCK = { w: 160, dayH: 70, dayFont: 64, roll: 36, gap: 4, timeH: 30, timeFont: 26, mask: 36, fade: 24 };
   CLOCK.h = CLOCK.dayH + CLOCK.gap + CLOCK.timeH;
-  CLOCK.at = [NODE_X[0], SKY_BOTTOM - CLOCK.h / 2];
+  CLOCK.at = [NODE_X[0], SKY_BOTTOM + BASELINE_DROP.time - CLOCK.h / 2];
   // L'AGENT N'A PAS BESOIN D'ÊTRE ACTIF (nothing of the agent runs while it waits), the right wing over the thread's
-  // last node, on two lines
-  const SLEEP = { x: NODE_X[4], w: 280, lineH: 24 };
-  SLEEP.y = SKY_BOTTOM - SLEEP.lineH;
+  // last node, on three short lines, about as narrow as the counter, its box padded on the left by the letter
+  // spacing each line ends with, so its letters center on the node
+  const SLEEP = { x: NODE_X[4], w: 160, lines: 3, lineH: 24 };
+  SLEEP.y = SKY_BOTTOM + BASELINE_DROP.label - SLEEP.lines * SLEEP.lineH / 2;
   // The approval screen, centered above the Validation node, resting on the sky band's bottom: its size, padding and
   // corner, its text rows' tops and sizes, and its two buttons, side by side along its bottom (Refuser on the left,
-  // Approuver on the right)
-  const SCREEN = { w: 300, h: 176, pad: 18, radius: 16 };
+  // Approuver on the right). Its letters and buttons keep `pad` px from each of its edges: the title's letters start
+  // 3 px under the top of their line box, which is `pad` - 3 px under the screen's top.
+  const SCREEN = { w: 300, h: 180, pad: 18, radius: 16 };
   SCREEN.left = 960 - SCREEN.w / 2;
   SCREEN.top = SKY_BOTTOM - SCREEN.h;
   const SCREEN_ROWS = [
-    { top: 12, h: 28, font: 22, color: C.ink, weight: 600 },
-    { top: 42, h: 22, font: 17, color: C.slate },
-    { top: 66, h: 24, font: 19, color: C.ink },
-    { top: 90, h: 22, font: 17, color: C.violet },
+    { top: 15, h: 28, font: 22, color: C.ink, weight: 600 },
+    { top: 45, h: 22, font: 17, color: C.slate },
+    { top: 69, h: 24, font: 19, color: C.ink },
+    { top: 93, h: 22, font: 17, color: C.violet },
   ];
-  const BUTTON = { top: 124, h: 36, gap: 10, font: 18 };
+  const BUTTON = { top: 126, h: 36, gap: 10, font: 18 };
   BUTTON.w = (SCREEN.w - 2 * SCREEN.pad - BUTTON.gap) / 2;
   // the Approuver button's center and bottom edge, on the stage
   const APPROVE_AT = [
@@ -180,8 +191,9 @@
   // The restart, on "redémarré": the sleeping light dies (RESTART.die seconds before the word, over RESTART.dieD
   // seconds), a new light is born RESTART.born seconds after the death starts, its head leaves the thread's start
   // RESTART.lead seconds later and races back to the paused node in RESTART.race seconds, reading the necklace back;
-  // CONTEXTE CONSERVÉ slams in as it arrives, over the saved beads at y RESTART.keptY
-  const RESTART = { die: 0.5, dieD: 0.6, born: 0.5, lead: 0.2, race: 0.85, keptY: 676 };
+  // CONTEXTE CONSERVÉ slams in as it arrives, over the saved beads, centered on y RESTART.keptY: the line of the
+  // waiting tag beside it
+  const RESTART = { die: 0.5, dieD: 0.6, born: 0.5, lead: 0.2, race: 0.85, keptY: WAIT_TAG.y };
   // The approval: the screen comes forward APPROVAL.screen seconds after CONTEXTE CONSERVÉ, the pointer taps
   // Approuver APPROVAL.tap seconds later, the Signal leaves the button APPROVAL.signal seconds after the tap and
   // lands on the node APPROVAL.land seconds later; the light wakes APPROVAL.wake seconds after (TICKET RÉSOLU then
@@ -405,9 +417,10 @@
       Object.assign(s.waitTag.style, { height: WAIT_TAG.h + 'px', boxSizing: 'border-box', gap: '10px' });
       s.timer = makeTimerDial(root);
       s.timerRings = makeRipples(root, 2, RGB.violet);
-      s.sleep = E(root, "L'AGENT N'A PAS BESOIN<br>D'ÊTRE ACTIF", 'mono', {
-        width: SLEEP.w + 'px', height: 2 * SLEEP.lineH + 'px', lineHeight: SLEEP.lineH + 'px', textAlign: 'center',
-        fontSize: '16px', letterSpacing: '.14em', color: C.slate, whiteSpace: 'nowrap',
+      s.sleep = E(root, "L'AGENT N'A<br>PAS BESOIN<br>D'ÊTRE ACTIF", 'mono', {
+        width: SLEEP.w + 'px', height: SLEEP.lines * SLEEP.lineH + 'px', lineHeight: SLEEP.lineH + 'px',
+        textAlign: 'center', fontSize: '16px', letterSpacing: '.14em', paddingLeft: '.14em', color: C.slate,
+        whiteSpace: 'nowrap',
       });
       // the beads, above the thread and its labels as they drop
       s.beads = BEADS.map(({ icon, kind }) => {

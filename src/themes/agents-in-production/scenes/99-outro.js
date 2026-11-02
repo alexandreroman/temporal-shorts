@@ -21,9 +21,14 @@
   const TIGHTEN = { at: 0.1, d: 0.5, to: SYMBOL / 2 / LOOP.r };
   const FORM = { at: 0.1, d: 0.6 };
   const GLINT = { at: 0.6, d: 0.7, size: 100 };
-  // where the end card is centered: 15 px above placeEndCard()'s center, as its link line is shorter than the logo,
-  // so that its title keeps the usual gap under the symbol
-  const CARD = { x: 960, y: 545 };
+  // The end card under the symbol, the whole composition (y 283-747) centered on y 515: the same clear space, 77 px
+  // from letter to letter, between the symbol and the title as between the tagline and the link, which comes
+  // LINK_GAP px under the tagline's line box (makeEndCard() leaves the logo's gap). CARD: where the card is centered;
+  // TITLE_DX: the title's nudge, whose letters' ink sits 4 px right of its box's center (the D's side bearing and the
+  // tight letter spacing), so that it centers on x 960 with the symbol, the tagline and the link.
+  const CARD = { x: 960, y: 549 };
+  const LINK_GAP = 64;
+  const TITLE_DX = -4;
   // when each part of the end card starts to rise in (title, tagline, link), seconds after the second subtitle starts,
   // how long it takes and from how far below
   const RISE = { title: 0.1, tagline: 0.5, link: 0.9, d: 0.6, dy: 24 };
@@ -71,6 +76,9 @@
         link: 'temporal.io',
       });
       [s.title, s.tagline, s.link] = s.card.children;
+      // riseIn() owns the parts' transforms: the title moves by its offset instead
+      Object.assign(s.title.style, { position: 'relative', left: TITLE_DX + 'px' });
+      s.link.style.marginTop = LINK_GAP + 'px';
     },
     update(t, c, s) {
       const { thread, light, handoff, waveLength, svg } = s.finale;
