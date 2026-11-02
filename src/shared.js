@@ -270,10 +270,14 @@ function orbitAt(i, n, { x, y, rx, ry, speed }, lag = 0) {
   const a = G * speed + i * (Math.PI * 2 / n) - lag;
   return { x: x + Math.cos(a) * rx, y: y + Math.sin(a) * ry, depth: 0.45 + 0.55 * (Math.sin(a) + 1) / 2 };
 }
+// The end card's link line (makeEndCard, opts.link): its font size, px, and lead, how far the tops of its tallest
+// letters sit under the top of its line box, px, so that they keep the logo's gap under the tagline
+const END_CARD_LINK = { font: 44, lead: 4 };
 // End card: the title, a violet tagline, an optional violet pill and the official logo, centered.
-// opts.pill: text of the pill shown under the tagline, e.g. 'Experimental'.
+// opts.pill: text of the pill shown under the tagline, e.g. 'Experimental';
+// opts.link: a web address shown in place of the logo, as plain text, e.g. 'temporal.io'.
 function makeEndCard(root, title, tagline, opts = {}) {
-  const { pill } = opts;
+  const { pill, link } = opts;
   let html = `<div style="font-size:104px;letter-spacing:-3px;line-height:1.04">${title}</div>`
     + '<div class="mono" style="font-size:24px;letter-spacing:.14em;padding-left:.14em;color:var(--violet);'
     + 'margin-top:30px">'
@@ -286,7 +290,12 @@ function makeEndCard(root, title, tagline, opts = {}) {
       + `${pill}</span>`;
     logoGap = 84;
   }
-  html += `<img src="${LOGO}" style="height:70px;display:block;margin:${logoGap}px auto 0">`;
+  if (link) {
+    html += `<div style="font-size:${END_CARD_LINK.font}px;line-height:1;letter-spacing:.01em;`
+      + `margin-top:${logoGap - END_CARD_LINK.lead}px">${link}</div>`;
+  } else {
+    html += `<img src="${LOGO}" style="height:70px;display:block;margin:${logoGap}px auto 0">`;
+  }
   return E(root, html, '', { textAlign: 'center' });
 }
 // The end card fades in from `at` within d seconds, centered on (960, 560): the theme visual sits above it

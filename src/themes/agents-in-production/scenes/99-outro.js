@@ -3,8 +3,9 @@
 // comet of light sweeps in from the frame's left edge along a wave, curls round and closes into a loop. Where it
 // closes, its head flares, the loop tightens onto its center and dissolves there into the official Temporal symbol,
 // which lights up with violet ripples, then a glint crosses it. The end card follows under the symbol in three steps:
-// the title rises in, then the tagline, then the logo. The camera zoom-through (setCamera) brings the scene in from
-// chapter 3; the card then holds, calm, until the video fades out.
+// the title rises in, then the tagline, then the link to temporal.io, which stands in for the official logo: the
+// symbol above already names Temporal. The camera zoom-through (setCamera) brings the scene in from chapter 3; the
+// card then holds, calm, until the video fades out.
 // The block keeps every name declared in this file local to this scene.
 {
   // the loop: its center, where the symbol rests, and its radius; the symbol's size
@@ -30,11 +31,12 @@
   const GLINT = { at: 0.6, d: 0.7, size: 100 };
   // the head of the thread: its halo and its core, px
   const HEAD = { halo: 180, core: 16 };
-  // where placeEndCard() centers the end card
-  const CARD = { x: 960, y: 560 };
-  // when each part of the end card starts to rise in (title, tagline, logo), seconds after the loop closes, how long
+  // where the end card is centered: 15 px above placeEndCard()'s center, as its link line is shorter than the logo,
+  // so that its title keeps the usual gap under the symbol
+  const CARD = { x: 960, y: 545 };
+  // when each part of the end card starts to rise in (title, tagline, link), seconds after the loop closes, how long
   // it takes and from how far below
-  const RISE = { title: 0.6, tagline: 1.0, logo: 1.4, d: 0.6, dy: 24 };
+  const RISE = { title: 0.6, tagline: 1.0, link: 1.4, d: 0.6, dy: 24 };
 
   // A four-pointed star, white with a violet halo: the glint on the symbol
   const makeGlint = (parent, size) => E(parent,
@@ -63,7 +65,7 @@
   scene({
     pre: 0.4, post: 3.4,
     // symbol and end card, centered on y 515
-    shift: [0, 51],
+    shift: [0, 57],
     subs: [{ text: "Temporal\u00a0: vos agents IA, résilients en production." }],
     build(stage, s) {
       const root = s.cam = makeCamera(stage);
@@ -87,8 +89,10 @@
         `<img src="${assetUrl('assets/temporal-symbol-light-cropped.svg')}" style="display:block;width:${SYMBOL}px;`
         + `height:${SYMBOL}px">`, '', { width: SYMBOL + 'px', height: SYMBOL + 'px' });
       s.glint = makeGlint(root, GLINT.size);
-      s.card = makeEndCard(root, 'Des agents IA résilients', "GRÂCE À L'EXÉCUTION DURABLE");
-      [s.title, s.tagline, s.logo] = s.card.children;
+      s.card = makeEndCard(root, 'Des agents IA résilients', "GRÂCE À L'EXÉCUTION DURABLE", {
+        link: 'temporal.io',
+      });
+      [s.title, s.tagline, s.link] = s.card.children;
     },
     update(t, c, s) {
       const closeAt = SWEEP.at + SWEEP.d;
@@ -125,11 +129,11 @@
       const sparkle = Math.sin(Math.PI * g);
       place(s.glint, LOOP.x, LOOP.y, sparkle, g > 0 && g < 1 ? sparkle : 0, 90 * g);
 
-      // the end card: the title, then the tagline, then the logo rise in
+      // the end card: the title, then the tagline, then the link rise in
       place(s.card, CARD.x, CARD.y, 1, 1);
       riseIn(s.title, t, closeAt + RISE.title);
       riseIn(s.tagline, t, closeAt + RISE.tagline);
-      riseIn(s.logo, t, closeAt + RISE.logo);
+      riseIn(s.link, t, closeAt + RISE.link);
     }
   });
 }
