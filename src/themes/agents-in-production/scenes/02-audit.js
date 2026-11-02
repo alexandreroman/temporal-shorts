@@ -10,7 +10,7 @@
 // the LLM decided).
 // Camera (one direction): wide on the card and the window, then, as the event expands, a push-in onto the window,
 // which fills the content frame so the JSON reads large; the card and the line, out of shot, dim. The Input, the
-// Result and the times light up (a scan sweeps each payload) as the subtitle names them, then AUDITABLE slams onto
+// Result and the times light up in turn (a scan sweeps each payload), each held to read, then AUDITABLE slams onto
 // the event like a stamp, with a neon flash and rings. The default fade-out plays the camera zoom-through
 // (setCamera) into chapter 3.
 // Structure, wording and colors follow the real Web UI (2.54.1), with fewer fields, so the text stays readable on
@@ -18,7 +18,7 @@
 // The block keeps every name declared in this file local to this scene.
 {
   const SUBTITLE =
-    "Dans l'<b>interface</b> de Temporal, chaque décision est traçable\u00a0: entrée, résultat, heure.";
+    "Dans l'<b>interface</b> de Temporal, chaque décision de l'agent est traçable\u00a0: entrée, résultat, heure.";
   // seconds after c[0] when the subtitle reads the given words, at 16 characters per second plus 0.3 s
   const SPOKEN = SUBTITLE.replace(/<[^>]+>/g, '');
   const readAt = words => SPOKEN.indexOf(words) / 16 + 0.3;
@@ -57,9 +57,13 @@
   const ZOOM = 0.9;
   const CARD_W = 520;
 
-  // ---------- camera: wide (the stage at rest, as chapter 1 ends), then the push-in, centered on the window
+  // ---------- camera: wide (the stage at rest, as chapter 1 ends), then the push-in, centered on the window: it
+  // starts PUSH.at seconds after the event starts to open and lasts PUSH.d seconds
   const WIDE_SHOT = [960, 515, 1];
   const PUSH_SHOT = [WIN.left + WIN.w / 2, WIN.top + WIN.h / 2, 1.32];
+  const PUSH = { at: 0.6, d: 1.3 };
+  // how long the Input and the Result each stay the lit part, so that the key line of their JSON reads
+  const LIT_HOLD = 1.6;
 
   // Colors sampled from the real Web UI (dark mode), as in durable-execution's Web UI chapter
   const UI = {
@@ -339,8 +343,9 @@
   scene({
     chapter: 2, title: 'Un agent auditable',
     fadeIn: 0,
-    // AUDITABLE lands just before the subtitle ends: the stamped event holds, then the zoom-through into chapter 3
-    subs: [{ text: SUBTITLE, after: 1.3 }],
+    // the Input, the Result and the time light up one after the other, the last two after the subtitle; AUDITABLE
+    // then lands, and the stamped event holds about 1.8 s before the zoom-through into chapter 3
+    subs: [{ text: SUBTITLE, after: 4.0 }],
     build(stage, s) {
       const root = s.cam = makeCamera(stage);
       // chapter 1's composition in a full-stage layer that slides out as one, all but its Event History card, which
@@ -390,51 +395,53 @@
       // chapter 1 as it ends: every element at its final state, then this scene moves them
       TEMPORAL_SCENE.update(TEMPORAL_SCENE.dur, TEMPORAL_SCENE.cues, s.chapter1);
 
-      // when the subtitle names the decision (the event expands, the camera pushes in), the Input, the Result and
-      // the time (each lights up), then AUDITABLE slams in
-      const openAt = c[0] + readAt('décision');
-      const litAt = ['entrée', 'résultat', 'heure'].map(words => c[0] + readAt(words));
-      const stampAt = litAt[2] + 0.4;
+      // once the subtitle has named the decision, the event expands and the camera pushes in; then the Input, the
+      // Result and the time light up in turn, each held LIT_HOLD seconds so its key line reads; then AUDITABLE slams
+      // in
+      const openAt = c[0] + readAt('décision') + 0.4;
+      const inputAt = openAt + PUSH.at + PUSH.d;
+      const litAt = [inputAt, inputAt + LIT_HOLD, inputAt + 2 * LIT_HOLD];
+      const stampAt = litAt[2] + 0.7;
 
       // the camera: wide as chapter 1 ends, then the push-in onto the window as the event expands; the stamp jolts
       // it. The default fade-out plays the zoom-through into chapter 3.
-      const push = P(t, openAt + 0.2, 0.9);
-      const framing = shot(t, WIDE_SHOT, [[openAt + 0.2, ...PUSH_SHOT, 0.9]]);
+      const push = P(t, openAt + PUSH.at, PUSH.d);
+      const framing = shot(t, WIDE_SHOT, [[openAt + PUSH.at, ...PUSH_SHOT, PUSH.d]]);
       const [jx, jy] = shake(t, stampAt + 0.18, 7, 0.35);
       setCamera(s.cam, t, this.dur, { ...framing, dx: framing.dx + jx, dy: framing.dy + jy, enter: 1 });
 
       // the hard cut's follow-through: chapter 1 slides out to the left as the Event History card travels into
       // place, shedding the tags, the crash marks and the TICKET RÉSOLU chip of chapter 1, then narrowing to its
       // rows once they are gone
-      const travel = P(t, 0.1, 1.0);
-      s.layer.style.transform = `translateX(${-Math.round(1100 * P(t, 0.05, 0.8, easeIn))}px)`;
-      s.layer.style.opacity = 1 - P(t, 0.15, 0.6);
-      const width = Math.round(lerp(FROM.w, CARD_W, P(t, 0.35, 0.65)));
+      const travel = P(t, 0.15, 1.5);
+      s.layer.style.transform = `translateX(${-Math.round(1100 * P(t, 0.1, 1.2, easeIn))}px)`;
+      s.layer.style.opacity = 1 - P(t, 0.25, 0.9);
+      const width = Math.round(lerp(FROM.w, CARD_W, P(t, 0.6, 0.9)));
       card.style.width = width + 'px';
       card.scan.style.width = width - 36 + 'px';
       // the card and the line leave the shot as the camera pushes in: out of focus
       const offShot = lerp(1, OFF_SHOT, push);
       place(card, lerp(FROM.x, CARD.x, travel), lerp(FROM.y, CARD.y, travel), lerp(1, ZOOM, travel), offShot);
-      const shed = 1 - P(t, 0.1, 0.25);
+      const shed = 1 - P(t, 0.15, 0.4);
       card.tags.forEach(tag => tag.style.opacity = shed);
       card.kept.style.opacity = shed;
       card.cut.style.opacity = shed;
       card.done.style.opacity = shed;
 
       // the Web UI window slides in from the right, the way the card travels, onto whole pixels
-      const winIn = P(t, 0.75, 0.55, easeOut);
+      const winIn = P(t, 1.1, 0.9, easeOut);
       place(s.win, WIN.left + WIN.w / 2 + Math.round(240 * (1 - winIn)), WIN.top + WIN.h / 2, 1, winIn);
 
       // once the card rests, the highlight scans its rows down to the decision and stays there; as "décision" is
       // read, the other rows dim and the line ties the decision to event 31, which expands
-      const scanned = [0, 1, 2, 3, 4].findLastIndex(i => t >= 1.3 + i * 0.18);
+      const scanned = [0, 1, 2, 3, 4].findLastIndex(i => t >= 2.1 + i * 0.25);
       scanRow(card, Math.min(scanned, LIT_ROW));
-      const dim = 1 - 0.55 * P(t, openAt, 0.4);
+      const dim = 1 - 0.55 * P(t, openAt, 0.5);
       card.rows.forEach((row, i) => row.style.opacity = i === LIT_ROW ? 1 : dim);
-      draw(s.line, P(t, openAt, 0.3, easeOut), offShot);
-      const marked = P(t, openAt + 0.25, 0.25);
+      draw(s.line, P(t, openAt, 0.5, easeOut), offShot);
+      const marked = P(t, openAt + 0.4, 0.3);
       s.tint.style.opacity = marked;
-      const expandedH = Math.round(EXPANDED_H * P(t, openAt + 0.3, 0.5));
+      const expandedH = Math.round(EXPANDED_H * P(t, openAt + 0.5, 0.8));
       s.expanded.style.height = expandedH + 'px';
       setHtml(s.chevron, uiIcon(expandedH > 0 ? 'chevronUp' : 'chevronDown', 16, UI.dim, 2));
       s.below.style.transform = `translateY(${expandedH}px)`;
@@ -442,17 +449,17 @@
       s.belowRows.forEach((row, k) => row.style.opacity = rowTop(OPEN + 1 + k) + expandedH < TABLE_H ? 1 : 0);
       s.focus.style.height = PAGE.rowH + expandedH + 'px';
 
-      // the Input, then the Result light up in UV as the subtitle names them, a scan band sweeping each from top to
-      // bottom; then the times of event 31
+      // the Input, then the Result light up in UV, a scan band sweeping each from top to bottom; then the times of
+      // event 31
       s.payloads.forEach((box, i) => {
-        const lit = P(t, litAt[i], 0.3);
+        const lit = P(t, litAt[i], 0.4);
         box.style.boxShadow = `inset 0 0 0 ${lit > 0.5 ? 2 : 1}px ${lit > 0.5 ? C.uv : UI.jsonEdge},`
           + (glowShadow(RGB.uv, lit, { blur: 24, alpha: 0.5 }) || '0 0 0 transparent');
-        const sweep = P(t, litAt[i], 0.5, linear);
+        const sweep = P(t, litAt[i], 0.8, linear);
         box.sweep.style.transform = `translateY(${Math.round(lerp(-60, BOX_H, sweep))}px)`;
         box.sweep.style.opacity = sweep > 0 && sweep < 1 ? 1 : 0;
       });
-      const timeLit = P(t, litAt[2], 0.3);
+      const timeLit = P(t, litAt[2], 0.4);
       s.stamps.forEach(e => e.style.background = `rgba(${RGB.uv},${(0.55 * timeLit).toFixed(3)})`);
 
       // the strong moment: AUDITABLE slams onto the event like a stamp (from 2.6 times its size, tilted), the

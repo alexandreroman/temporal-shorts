@@ -10,34 +10,28 @@ Votre agent IA marche en démo. Mais en production ?
 
 ## Chapter 1: L'exécution durable avec Temporal
 
-[Watch from 0:06](/themes/agents-in-production/#t=6)
+[Watch from 0:07](/themes/agents-in-production/#t=7)
 
-Avec Temporal, chaque étape est sauvegardée dans l'Event History. Après un
-crash, l'agent reprend là où il s'était arrêté : rien n'est refait ni refacturé.
+Avec Temporal, chaque étape de l'agent est sauvegardée dans l'Event History.
+Après un crash, l'agent reprend là où il s'était arrêté : rien n'est refait,
+rien n'est refacturé.
 
 ## Chapter 2: Un agent auditable
 
-[Watch from 0:19](/themes/agents-in-production/#t=19)
+[Watch from 0:25](/themes/agents-in-production/#t=25)
 
-Dans l'interface de Temporal, chaque décision est traçable : entrée, résultat,
-heure.
+Dans l'interface de Temporal, chaque décision de l'agent est traçable : entrée,
+résultat, heure.
 
 ## Chapter 3: Une validation humaine
 
-[Watch from 0:28](/themes/agents-in-production/#t=28)
-
-Dès 500 €, l'agent attend un manager, même des jours. Validé : l'agent reprend
-là où il attendait.
-
-## Chapter 4: Prêt pour la production
-
 [Watch from 0:37](/themes/agents-in-production/#t=37)
 
-Les appels en échec sont relancés, et une validation humaine peut attendre des
-jours. Chaque décision est tracée, avec vos SDK d'IA habituels.
+Au-delà de 500 €, l'agent attend la validation d'un manager, même des jours.
+C'est validé : l'agent reprend là où il attendait.
 
 ## Outro
 
-[Watch from 0:48](/themes/agents-in-production/#t=48)
+[Watch from 0:49](/themes/agents-in-production/#t=49)
 
 Temporal : vos agents IA, résilients en production.

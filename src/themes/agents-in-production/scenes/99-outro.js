@@ -2,17 +2,17 @@
 // End card; above the title, the LLM orb drops in and lands on a beat, with violet ripples and glow, then looks
 // up at the title, as in durable-ai-agents' outro: the agent, resilient in production. The end card follows in
 // three steps: the title rises in, then the tagline, then the logo, which a glint crosses. The camera zoom-through
-// (setCamera) brings the scene in from the recap; the card then holds, calm, until the video fades out.
+// (setCamera) brings the scene in from chapter 3; the card then holds, calm, until the video fades out.
 // The block keeps every name declared in this file local to this scene.
 {
   // where the orb rests, its size, and its drop: from ORB.drop px higher, landing ORB.d seconds after ORB.at
-  const ORB = { x: 960, y: 286, size: 120, drop: 70, at: 0.15, d: 0.5 };
+  const ORB = { x: 960, y: 286, size: 120, drop: 70, at: 0.15, d: 0.6 };
   // where placeEndCard() centers the end card
   const CARD = { x: 960, y: 560 };
   // when each part of the end card starts to rise in (title, tagline, logo), how long it takes and from how far
   // below; the glint crosses the logo's symbol from GLINT.at, for GLINT.d seconds
-  const RISE = { title: 0.6, tagline: 0.95, logo: 1.25, d: 0.5, dy: 24 };
-  const GLINT = { at: 1.6, d: 0.6, size: 88 };
+  const RISE = { title: 0.7, tagline: 1.1, logo: 1.5, d: 0.6, dy: 24 };
+  const GLINT = { at: 1.95, d: 0.7, size: 88 };
   // the centre of the logo's symbol, from its image's top left corner, in px at the end card's 70 px logo height
   // (LOCKUP: the symbol spans viewBox x 414-804 of the image's 405-1975, and its full height)
   const LOGO_H = 70;
@@ -35,7 +35,7 @@
   };
 
   scene({
-    pre: 0.4, post: 2.6,
+    pre: 0.4, post: 3.4,
     // orb and end card, centered on y 515
     shift: [0, 51],
     subs: [{ text: "Temporal\u00a0: vos agents IA, résilients en production." }],

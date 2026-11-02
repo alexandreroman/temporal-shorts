@@ -46,8 +46,10 @@
   // them, peaking at y 152; its label under the peak, 20 px above the tiles
   const ARC = `M ${tileX(3) - 15} ${TILE_TOP - 8} Q ${(tileX(0) + tileX(3)) / 2} 104 ${tileX(0) + 15} ${TILE_TOP - 8}`;
   const ARC_LABEL = { x: (tileX(0) + tileX(3)) / 2, y: 177 };
-  // the bolt strikes the Réponse tile's top right corner, as the crash cuts the step off
-  const BOLT = { x: tileX(3) + TILE.w / 2 - 20, y: TILE_TOP - 36, size: 130 };
+  // the bolt strikes beside the Réponse tile, as the crash cuts the step off: level with the tile, its glyph (x 4-20
+  // and y 2-22 of the icon's 24 grid, 87 x 108 px at this size) 20 px right of the tile, clear of its icon, label and
+  // status mark, and 28 px above the panels
+  const BOLT = { x: tileX(3) + TILE.w / 2 + 20 + 43, y: TILE.y, size: 130 };
   // NOUVELLE INSTANCE: on the top edge of instance B's panel, between its name and its status; 16 px low, so it
   // keeps 20 px of clear space under the step tiles. Fixed even width and whole-pixel center: it rests on whole
   // pixels (solid: the panel border does not show through).
@@ -75,13 +77,20 @@
     scale, dx: Math.round((960 - x) * scale), dy: Math.round((540 - y) * scale - 25),
   });
 
+  // ---------- pacing, in seconds, unhurried so that every state reads in a room
+  // The opening close shot holds PULL_BACK.at seconds after c[0], then pulls back over PULL_BACK.d seconds, at rest
+  // by the time `make layout` measures the first subtitle (30 % into it). The first run saves a call every SAVE.step
+  // seconds from c[0] + SAVE.first: each card flies for SAVE.flight seconds and its row is saved SAVE.landed seconds
+  // after it leaves.
+  const PULL_BACK = { at: 0.6, d: 1.0 };
+  const SAVE = { first: 1.3, step: 0.8, flight: 0.4, landed: 0.6 };
+  // The replay: a saved row handed back every REPLAY.step seconds, each card flying for REPLAY.flight seconds
+  const REPLAY = { step: 0.3, flight: 0.26 };
+  // The agent chip: it pops on the first history row and leaves it CHIP.wait seconds later, a brief pass over the
+  // row's text, then flies to instance B's status in CHIP.flight seconds, slow enough for its label to read
+  const CHIP = { wait: 0.1, flight: 0.65 };
+
   // ---------- effects
-  // A "slam": the element drops onto its place from `from` times its size within d seconds (easeIn), already opaque
-  // halfway, then a glow (0 to 1) fades out over 0.7 s after the hit. Returns { s, o, glow }.
-  const slam = (t, at, from = 1.9, d = 0.2) => {
-    const p = P(t, at, d, easeIn);
-    return { s: lerp(from, 1, p), o: P(t, at, d / 2, linear), glow: p >= 1 ? 1 - P(t, at + d, 0.7) : 0 };
-  };
   // neon text glow of a slammed note, k from 0 to 1
   const neonTextGlow = k => k > 0 ? `0 0 ${Math.round(18 * k)}px rgba(${RGB.neon},${(0.9 * k).toFixed(3)})` : '';
   // RGB split of the crashing instance: a red and a UV ghost, offset px to either side
@@ -93,6 +102,14 @@
     const vx = (hash(i + 11) * 2 - 1) * 340;
     const vy = -(200 + 180 * hash(i + 23));
     return [vx * u, vy * u + 760 * u * u, (hash(i + 37) * 2 - 1) * 260 * u];
+  };
+  // A card or chip flies as fly() (src/shared.js) does: it pops in at (x0, y0) at a, travels to (x1, y1) during
+  // [b, b + d], and is absorbed where it lands, but within ABSORB_D seconds rather than fly()'s 0.4, so it never
+  // rests over the row, block or status it reaches
+  const ABSORB_D = 0.2;
+  const flyIn = (e, t, a, x0, y0, b, d, x1, y1) => {
+    const pop = backPop(t, a), f = P(t, b, d), absorbed = P(t, b + d, ABSORB_D, easeIn);
+    place(e, lerp(x0, x1, f), lerp(y0, y1, f), pop.s * (1 - 0.65 * absorbed), pop.o * (1 - absorbed));
   };
   // where a flying card is at progress f along its flight from (x0, y0) to (x1, y1)
   const along = (f, x0, y0, x1, y1) => [lerp(x0, x1, f), lerp(y0, y1, f)];
@@ -108,11 +125,16 @@
     // chapter 2 opens on this scene's last frame: no fade-out
     fadeOut: 0,
     subs: [
-      { text: "Avec <b>Temporal</b>, chaque étape est sauvegardée dans l'<b>Event History</b>.", after: 0.2 },
-      // TICKET RÉSOLU slams in at c[1] + 5.65: the final composition holds before chapter 2 cuts in
+      // the saves of the first run play on after the subtitle, until step 4 runs and crashes at c[1]
       {
-        text: "Après un crash, l'agent reprend là où il s'était arrêté\u00a0: rien n'est refait ni refacturé.",
-        after: 0.75,
+        text: "Avec <b>Temporal</b>, chaque étape de l'agent est sauvegardée dans l'<b>Event History</b>.",
+        after: 1.25,
+      },
+      // TICKET RÉSOLU slams in at c[1] + 8.85: the final composition holds before chapter 2 cuts in
+      {
+        text: "Après un crash, l'agent reprend là où il s'était arrêté\u00a0: "
+          + "rien n'est refait, rien n'est refacturé.",
+        after: 3.6,
       },
     ],
     build(stage, s) {
@@ -168,22 +190,23 @@
     update(t, c, s) {
       // first run: steps 1-3, each row worked on, then saved, and only then the agent moves on; the first call
       // leaves as the camera pulls back
-      const write = [0, 1, 2, 3, 4, 5].map(i => c[0] + 0.85 + i * 0.5);
+      const write = [0, 1, 2, 3, 4, 5].map(i => c[0] + SAVE.first + i * SAVE.step);
       // c[1]: the crash, as step 4 runs. The camera kicks, A glitches, flashes and shakes, its context blocks
-      // scatter; A holds dead, then leaves (aDrop) and instance B arrives (bIn), and the steps reset; Temporal hands
-      // B the agent: the chip leaves the history at handOff, as the "Depuis le début" arc draws, and reaches B's
-      // status at takeOver; step 1 runs again at rerun
-      const crashAt = c[1] + 0.2, aDrop = crashAt + 0.85, bIn = aDrop + 0.4;
-      const handOff = bIn + 0.35, takeOver = handOff + 0.5, rerun = takeOver + 0.1;
-      // replay: a fast cascade, saved rows 1-6 handed back one after the other; then their tags explain why it
-      // matters, and RIEN DE REFACTURÉ and UNE SEULE FOIS slam in
-      const replay = [0, 1, 2, 3, 4, 5].map(i => rerun + 0.15 + i * 0.16);
-      const reused = replay.map(q => q + 0.03);
-      const told = replay.map((_, i) => replay[5] + 0.3 + i * 0.06);
-      const notBilledAt = told[0] + 0.1, onceAt = told[0] + 0.45;
+      // scatter; A then holds dead, its context VIDE, for a beat of silence, leaves (aDrop) and instance B arrives
+      // (bIn), and the steps reset; Temporal hands B the agent: the chip leaves the history at handOff, as the
+      // "Depuis le début" arc draws, and reaches B's status at takeOver; B reads REPREND, and step 1 runs again at
+      // rerun
+      const crashAt = c[1] + 0.1, aDrop = crashAt + 1.45, bIn = aDrop + 0.5;
+      const handOff = bIn + 0.55, takeOver = handOff + CHIP.wait + CHIP.flight, rerun = takeOver + 0.3;
+      // replay: a cascade, saved rows 1-6 handed back one after the other, each tag turning RÉUTILISÉ; then their
+      // tags explain why it matters, and RIEN DE REFACTURÉ and UNE SEULE FOIS slam in
+      const replay = [0, 1, 2, 3, 4, 5].map(i => rerun + 0.2 + i * REPLAY.step);
+      const reused = replay.map(q => q + 0.05);
+      const told = replay.map((_, i) => replay[5] + 0.5 + i * 0.08);
+      const notBilledAt = told[0] + 0.15, onceAt = told[0] + 0.8;
       // step 4 (rows 7-8) runs once the replay is told, then TICKET RÉSOLU slams in
-      write.push(onceAt + 0.45, onceAt + 0.9);
-      const saved = write.map(w => w + 0.45);
+      write.push(onceAt + 0.6, onceAt + 0.6 + SAVE.step);
+      const saved = write.map(w => w + SAVE.landed);
       const doneAt = saved[7] + 0.2;
       // the app side shakes hard at the crash; the Temporal side, outside the app, stays still
       const [sx, sy] = shake(t, crashAt, 22, 0.6);
@@ -191,21 +214,21 @@
       const dead = t >= crashAt;
 
       // the camera: the opening shot pulls back to the wide one; the crash punches it toward A for a moment
-      const pullBack = shot(t, OPENING_SHOT, [[c[0] + 0.4, ...WIDE_SHOT, 0.75]]);
+      const pullBack = shot(t, OPENING_SHOT, [[c[0] + PULL_BACK.at, ...WIDE_SHOT, PULL_BACK.d]]);
       const punch = P(t, crashAt, PUNCH.rise, linear) * (1 - P(t, crashAt + PUNCH.rise, PUNCH.settle));
       const camera = punch > 0
         ? framing(lerp(WIDE_SHOT[0], PUNCH.x, punch), lerp(WIDE_SHOT[1], PUNCH.y, punch), 1 + PUNCH.k * punch)
         : pullBack;
       setCamera(s.cam, t, this.dur, { ...camera, exit: 1 });
 
-      place(s.temporal, TEMPORAL.x, TEMPORAL.y, 1, P(t, c[0] + 0.4, 0.4));
-      place(s.history, HIST.x, HIST.y, 1, P(t, c[0] + 0.5, 0.35));
+      place(s.temporal, TEMPORAL.x, TEMPORAL.y, 1, P(t, c[0] + PULL_BACK.at, 0.5));
+      place(s.history, HIST.x, HIST.y, 1, P(t, c[0] + PULL_BACK.at + 0.1, 0.45));
 
       // step states (stepState): 0 idle, 1 running, 2 done, 3 failed; step 4 starts just before the crash, which cuts
       // it off. Each tile swells as it turns done.
       const doneAtStep = [0, 1, 2, 3].map(i => {
         if (i === 3) return saved[7] + 0.1;
-        return t < bIn ? saved[2 * i + 1] + 0.05 : replay[2 * i + 1] + 0.1;
+        return t < bIn ? saved[2 * i + 1] + 0.05 : replay[2 * i + 1] + 0.04 + REPLAY.flight;
       });
       const states = [0, 1, 2, 3].map(i => {
         if (t < bIn) {
@@ -225,7 +248,7 @@
         if (i === 3 && glitch.dx) tile.style.transform += ` translateX(${glitch.dx}px)`;
       });
       placeRestartArc(s.restart, t, handOff, ARC_LABEL.x, ARC_LABEL.y, {
-        d: 0.6, labelDelay: 0.3, o: 1 - P(t, told[0] + 0.2, 0.4),
+        d: 0.8, labelDelay: 0.4, o: 1 - P(t, told[0] + 0.2, 0.4),
       });
 
       // instance A runs, glitches, crashes, then leaves like a dead machine, and instance B takes its place. The
@@ -234,7 +257,7 @@
         app: APP, mem: MEM, shake: [sx + glitch.dx, sy], aIn: backPop(t, c[0] - 0.35), runAt: c[0] - 0.1, crashAt,
         emptyAt: crashAt + 0.35, aDrop, bIn, memIn: P(t, c[0] - 0.25, 0.4),
         blockA: i => [i < 6 ? P(t, saved[i], 0.3, backOut) : 0, 0],
-        blockB: i => P(t, i < 6 ? replay[i] + 0.22 : saved[i], 0.3, backOut),
+        blockB: i => P(t, i < 6 ? replay[i] + 0.04 + REPLAY.flight : saved[i], 0.3, backOut),
       });
       glitchPanel(s.A, glitch);
       // the RGB split: in the glitch steps, and dying out just after the hit
@@ -263,7 +286,7 @@
       s.bill.note.style.textShadow = neonTextGlow(notBilled.glow);
       s.bill.style.borderColor = t >= notBilledAt ? C.neon : C.line;
       s.bill.style.boxShadow = glowShadow(RGB.neon, notBilled.glow, { blur: 30, alpha: 0.5 });
-      const billIn = backPop(t, c[0] + 0.85);
+      const billIn = backPop(t, c[0] + PULL_BACK.at + 0.1);
       place(s.bill, BILL.x + sx, COUNTER_Y + sy, billIn.s, billIn.o);
       // the customer is refunded once, when the refund row is saved; the replay hands the refund back, it never pays
       // again: UNE SEULE FOIS slams in neon
@@ -275,21 +298,23 @@
       s.refunds.note.style.textShadow = neonTextGlow(once.glow);
       s.refunds.style.borderColor = t >= onceAt ? C.neon : C.line;
       s.refunds.style.boxShadow = glowShadow(RGB.neon, once.glow, { blur: 30, alpha: 0.5 });
-      const refundsIn = backPop(t, c[0] + 0.95);
+      const refundsIn = backPop(t, c[0] + PULL_BACK.at + 0.2);
       place(s.refunds, REFUNDS.x + sx, COUNTER_Y + sy, refundsIn.s, refundsIn.o);
 
       // APPEL LLM and APPEL D'OUTIL cards: app -> Temporal when saving, a spark in their wake and a ring where they
       // land; Temporal -> app when replaying, trailed by violet sparks
       s.saveCards.forEach((e, i) => {
         const w = write[i];
-        fly(e, t, w + 0.05, blockX(i), MEM.slotY, w + 0.1, 0.3, HIST.cardX, rowY(i), w + 0.4, HIST.cardX, rowY(i));
-        placeTrail(s.saveSparks[i], t, w + 0.1, 0.3, blockX(i), MEM.slotY, HIST.cardX, rowY(i));
-        placeRipples(s.landRings[i], t, w + 0.4, HIST.cardX, rowY(i), 30, 130, { d: 0.45 });
+        const leave = w + 0.15, land = leave + SAVE.flight;
+        flyIn(e, t, w + 0.05, blockX(i), MEM.slotY, leave, SAVE.flight, HIST.cardX, rowY(i));
+        placeTrail(s.saveSparks[i], t, leave, SAVE.flight, blockX(i), MEM.slotY, HIST.cardX, rowY(i));
+        placeRipples(s.landRings[i], t, land, HIST.cardX, rowY(i), 30, 130, { d: 0.5 });
       });
       s.reuseCards.forEach((e, i) => {
         const q = replay[i];
-        fly(e, t, q, HIST.cardX, rowY(i), q + 0.03, 0.2, blockX(i), MEM.slotY, q + 0.23, blockX(i), MEM.slotY);
-        placeTrail(s.reuseSparks[i], t, q + 0.03, 0.2, HIST.cardX, rowY(i), blockX(i), MEM.slotY, 0.04);
+        const leave = q + 0.04;
+        flyIn(e, t, q, HIST.cardX, rowY(i), leave, REPLAY.flight, blockX(i), MEM.slotY);
+        placeTrail(s.reuseSparks[i], t, leave, REPLAY.flight, HIST.cardX, rowY(i), blockX(i), MEM.slotY, 0.04);
       });
 
       // Event History rows and their status tags
@@ -301,7 +326,7 @@
         const switchedAt = isTold ? told[i] : isReused ? reused[i] : saved[i];
         placeStatusTag(e, t, label, isTold || isReused ? 'reused' : 'saved', P(t, saved[i], 0.25), switchedAt);
       });
-      const scanning = replay.findIndex(q => t >= q && t < q + 0.16);
+      const scanning = replay.findIndex(q => t >= q && t < q + REPLAY.step);
       scanRow(s.history, scanning);
       // TICKET RÉSOLU slams into the card's header, neon rings burst from it and the card glows neon for a moment
       const done = slam(t, doneAt, 2.2);
@@ -314,14 +339,15 @@
 
       // the crash: flash, bolt on the Réponse tile
       placeFlash(s.flash, t, crashAt, 0.55);
-      place(s.bolt, BOLT.x + sx, BOLT.y + sy, P(t, crashAt, 0.3, backOut), win(t, crashAt, crashAt + 1.2, 0.2));
+      place(s.bolt, BOLT.x + sx, BOLT.y + sy, P(t, crashAt, 0.3, backOut), win(t, crashAt, aDrop, 0.2));
       // takeover: NOUVELLE INSTANCE pops on B once it is almost in place and leaves as the replay ends; Temporal
       // hands it the agent, a chip from the first history row to its status, which then reads REPREND; rings leave
       // the history with it and meet it at B
       placeNewTag(s.newTag, t, bIn + 0.35, told[0], NEW_TAG.x + arrive.dx, NEW_TAG.y);
-      flyChip(s.handChip, t, handOff, HIST.cardX, rowY(0), STATUS_AT.x, STATUS_AT.y);
+      // as flyChip(), with a slower flight so the chip's label reads
+      flyIn(s.handChip, t, handOff, HIST.cardX, rowY(0), handOff + CHIP.wait, CHIP.flight, STATUS_AT.x, STATUS_AT.y);
       placeRipples(s.handRings, t, handOff, HIST.cardX, rowY(0), 40, 320, { d: 0.7, step: 0.15 });
-      placeRipples(s.takeRings, t, takeOver, STATUS_AT.x, STATUS_AT.y, 40, 260, { d: 0.6, step: 0.15 });
+      placeRipples(s.takeRings, t, takeOver, STATUS_AT.x, STATUS_AT.y, 40, 260, { d: 0.7, step: 0.15 });
     }
   });
 }

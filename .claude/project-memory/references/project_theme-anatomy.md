@@ -725,6 +725,9 @@ below and the card order in [Home page design](feedback_home-page.md).
   unhurried, every state (a saved row, a replayed row, the JSON's key
   line, a tag) held long enough to read in a room, and the time under
   60 s goes to the existing sections rather than to more topics.
+- No symbol rests on another: the crash bolt, tags, chips, stamps and
+  sparks keep clear of tiles' icons, labels and marks whenever they are
+  held on screen (only motion under 0.2 s may cross them).
 - The video plays at the conference: its scenes carry no `sources` field
   (the player shows none); the research sources live only in
   `script.md`, `### Sources`.

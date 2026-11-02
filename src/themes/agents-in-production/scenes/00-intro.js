@@ -20,15 +20,16 @@
   // the token's race in the demo: it sets off from THINK at RACE.at and speeds up over RACE.ramp seconds to a steady
   // speed, at which it runs RACE.laps laps and stops at RACE.stopDeg as "Mais" is read: on the arc from OBSERVE back
   // to THINK, where no node hides it (about 590 degrees per second)
-  const RACE = { at: 1.3, ramp: 0.4, laps: 2, stopDeg: 210 };
+  const RACE = { at: 1.5, ramp: 0.4, laps: 2, stopDeg: 210 };
   // the token's cruise after the reboot, in degrees per second of the ambient clock
   const CRUISE_SPEED = 150;
   // the break, in seconds from the moment "Mais" is read: the loop glitches (the 0.35 s of crashGlitch), breaks at
-  // GLITCH_D (flash, jolt, red loop, frozen token), and reboots at REBOOT, its "?" fading out over REBOOT_D; the
-  // token then sets off again from THINK, so that it runs between THINK and ACT, clear of both, as the subtitle ends
+  // GLITCH_D (flash, jolt, red loop, frozen token), holds broken, and reboots at REBOOT, its "?" fading out over
+  // REBOOT_D, gone just before the subtitle ends (1.61 s after "Mais"); the token then sets off again from THINK, so
+  // that it runs between THINK and ACT, clear of both, as the subtitle ends
   const GLITCH_D = 0.35;
-  const REBOOT = 1.15;
-  const REBOOT_D = 0.3;
+  const REBOOT = 1.3;
+  const REBOOT_D = 0.25;
 
   // How far the racing token has gone round the loop dt seconds after it set off, in degrees, at a top speed in
   // degrees per second: a steady speed-up (constant acceleration) over the ramp, then the top speed
@@ -52,9 +53,10 @@
   const BREAK_WORD_AT = SUBTITLE.indexOf('Mais') / 16 + 0.3;
 
   scene({
-    pre: 1.0,
+    // the title card holds on its own before the subtitle
+    pre: 1.3,
     // the rebooted loop holds, calm, before the zoom-through into chapter 1
-    subs: [{ text: SUBTITLE, after: 0.3 }],
+    subs: [{ text: SUBTITLE, after: 0.7 }],
     build(stage, s) {
       const root = s.cam = makeCamera(stage);
       s.svg = svgLayer(root);
@@ -81,9 +83,9 @@
 
       // the camera zooms in with the fade-in and through into chapter 1 at the end; the slam and the break jolt it
       const [lx, ly] = shake(t, landAt, SLAM.jolt, 0.25);
-      const [bx, by] = shake(t, breakAt, 10, 0.45);
+      const [bx, by] = shake(t, breakAt, 10, 0.6);
       setCamera(s.cam, t, this.dur, { dx: lx + bx, dy: ly + by });
-      placeFlash(s.flash, t, breakAt, 0.22);
+      placeFlash(s.flash, t, breakAt, 0.3);
 
       // the title slams in: it falls from a larger size, fully opaque halfway, and glows violet as it lands
       const slam = P(t, SLAM.at, SLAM.d, easeIn);
