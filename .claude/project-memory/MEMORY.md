@@ -28,9 +28,10 @@
 - [Home page design](references/feedback_home-page.md) — lockup header, equal cards, count-agnostic grid, order, hover icons, no "silent"
 - [Player presenter mode](references/project_player-presenter-mode.md) — why holds sit at cues and fade-outs; held = playing, G runs
 - [Custom domain durable.withtemporal.dev](references/project_custom-domain.md) — Cloudflare CNAME to Pages, DNS only, shared zone
-- [Themes: shared anatomy and stories](references/project_theme-anatomy.md) — structure, layout, subtitles, vocabulary, docs, per-theme stories
+- [Themes: shared anatomy and stories](references/project_theme-anatomy.md) — structure, layout, subtitles, opt-in voice-over, vocabulary, docs, per-theme stories
 - [Markdown versions for coding agents](references/project_agent-markdown.md) — /themes/<theme>.md only, generated text, no llms.txt
 - [Search engine optimization of the site](references/project_seo.md) — hidden transcript, search titles, personal author, own-content lastmod
 - [Scene transitions without fades](references/feedback_scene-transitions.md) — hard cuts on the last frame, motion between contents
 - [Live follow-up of a theme in progress](references/feedback_live-follow-up.md) — HTML player served and rebuilt while a theme is built
 - [Camera moves within a scene](references/feedback_camera-moves.md) — one direction per scene, no ping-pong; content comes to the camera
+- [Voiced videos for conference playback](references/project_conference-voice-over.md) — Teck.Rocks French voice, eleven_v4 serious tone, room-level music, mono-safe

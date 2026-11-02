@@ -6,11 +6,14 @@ type: project
 
 # Themes: shared anatomy and stories
 
-Every theme is a short silent video in one series: burned-in subtitles, no
-soundtrack, Temporal brand (see [Temporal brand rules](project_brand.md)),
-delivered as a 1920x1080 30 fps MP4 plus an SRT. All themes follow the
-anatomy below; the story, the running example, the number of chapters and
-the visuals belong to each theme (last section).
+Every theme is a short video in one series: burned-in subtitles, Temporal
+brand (see [Temporal brand rules](project_brand.md)), delivered as a
+1920x1080 30 fps MP4 plus an SRT. Themes are silent by default; a theme may
+opt in to an ElevenLabs voice-over (README.md, Voice-over): one committed
+clip per subtitle, whose duration drives the subtitle timing; `text` stays
+on screen, `say` and the theme's `lexicon` fix the pronunciation. All
+themes follow the anatomy below; the story, the running example, the
+number of chapters and the visuals belong to each theme (last section).
 
 ## Page and home card
 

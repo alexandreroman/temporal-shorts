@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import ROOT, add_theme_argument, open_page, subtitle_text, theme_markdown
+from voice_track import require_clips, voice_data
 from playwright.sync_api import sync_playwright
 
 LINE_WIDTH = 80
@@ -51,7 +52,11 @@ def read_page(theme):
     with sync_playwright() as pw:
         browser, page = open_page(pw, theme)
         data = json.loads(page.evaluate(READ_PAGE))
+        voice = voice_data(page)
         browser.close()
+    # A voiced theme's chapter starts follow its clips: without them, the player links would not match the video.
+    if voice:
+        require_clips(theme, voice)
     for scene in data["scenes"]:
         check_sources(theme, scene)
     if not data["title"]:
