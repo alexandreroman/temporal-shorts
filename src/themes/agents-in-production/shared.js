@@ -93,3 +93,11 @@ function placeTakeover(s, t, opts) {
   });
   return arrive;
 }
+
+// ---------- effects
+// A "slam" (chapters 1 and 3): the element drops onto its place from `from` times its size within d seconds (easeIn),
+// already opaque halfway, then a glow (0 to 1) fades out over 0.7 s after the hit. Returns { s, o, glow }.
+function slam(t, at, from = 1.9, d = 0.2) {
+  const p = P(t, at, d, easeIn);
+  return { s: lerp(from, 1, p), o: P(t, at, d / 2, linear), glow: p >= 1 ? 1 - P(t, at + d, 0.7) : 0 };
+}

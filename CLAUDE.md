@@ -52,9 +52,9 @@ video is a theme:
   developers, architects and CTOs, how Durable Execution with Temporal
   keeps an AI agent's progress through a crash, with nothing redone or
   billed again, then the Event History as the agent's audit trail in the
-  Temporal UI (input, result, time of each decision), a human validation
-  (above a threshold, the agent waits days for a manager with no compute,
-  then resumes on the Signal), and a recap of what it brings to production
+  Temporal UI (input, result, time of each decision), then a human
+  validation (above a threshold, the agent waits days for a manager with
+  no compute, then resumes on the Signal)
 
 No theme is the default: make targets cover every theme, in each of its
 languages, unless `THEME=<theme>` or `LANGS="<codes>"` narrows them, and the

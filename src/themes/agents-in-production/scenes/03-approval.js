@@ -9,12 +9,13 @@
 // manager", and everything restarts at once: neon ripples, a camera kick, the Worker's gear and meter, then the
 // payment and the reply are saved right after the wait, and TICKET RÉSOLU slams into the card's header.
 // Camera (one push-in, one pull-back): it zooms through from chapter 2, pushes in slowly while the days fly, kicks
-// as the Signal lands and pulls back to the wide framing, where the scene rests and zooms through into the recap.
+// as the Signal lands and pulls back to the wide framing, where the scene rests and zooms through into the outro.
 // The block keeps every name declared in this file local to this scene.
 {
+  // Each subtitle holds `after` seconds on its beat: the last days flying, then the resolved ticket
   const SUBTITLES = [
-    'Dès 500\u00a0€, l\'agent attend un <b>manager</b>, même des jours.',
-    'Validé\u00a0: l\'agent reprend là où il attendait.',
+    { text: 'Au-delà de 500\u00a0€, l\'agent attend la validation d\'un <b>manager</b>, même des jours.', after: 0.9 },
+    { text: 'C\'est validé\u00a0: l\'agent reprend là où il attendait.', after: 0.5 },
   ];
 
   // ---------- layout grid, in whole pixels on the stage (no shift): the composition spans x 120-1800 and y 190-840,
@@ -87,12 +88,6 @@
   const PULL_D = 0.7;
 
   // ---------- helpers
-  // A "slam", as in chapter 1: the element drops onto its place from `from` times its size within d seconds
-  // (easeIn), already opaque halfway, then a glow (0 to 1) fades out over 0.7 s after the hit. Returns { s, o, glow }.
-  const slam = (t, at, from = 1.9, d = 0.2) => {
-    const p = P(t, at, d, easeIn);
-    return { s: lerp(from, 1, p), o: P(t, at, d / 2, linear), glow: p >= 1 ? 1 - P(t, at + d, 0.7) : 0 };
-  };
   // where a flying element is at progress f along its flight from (x0, y0) to (x1, y1)
   const along = (f, x0, y0, x1, y1) => [lerp(x0, x1, f), lerp(y0, y1, f)];
   // the spark trailing (or carrying) a flight from (x0, y0) at b for d seconds, lag seconds behind it, shown in flight
@@ -240,7 +235,7 @@
 
   scene({
     chapter: 3, title: 'Une validation humaine',
-    subs: SUBTITLES.map(text => ({ text })),
+    subs: SUBTITLES,
     build(stage, s) {
       const root = s.cam = makeCamera(stage);
       s.temporal = makeTemporalPanel(root, TEMPORAL.w, TEMPORAL.h, {
@@ -282,20 +277,22 @@
       s.calendar = makeCalendar(root);
     },
     update(t, c, s) {
-      // c[0]: the LLM decides the refund, then the Workflow waits (waitAt) and asks the manager; the days fly from
-      // ffAt to the end of the first subtitle
-      const decidedAt = c[0] + 0.25;
-      const waitAt = c[0] + 0.85;
-      const askAt = waitAt + 0.15, askedAt = askAt + 0.4;
-      const ffAt = waitAt + 0.75, ffEnd = c[1] - 0.25;
-      // c[1]: the manager taps APPROUVER, the Signal flies and lands (landAt), the Worker resumes, the payment and
-      // the reply are saved, then TICKET RÉSOLU slams in
-      const tapAt = c[1] + 0.25;
-      const signalAt = tapAt + 0.25, landAt = tapAt + 0.75;
+      // c[0], each beat on the words that name it (16 characters per second): the LLM decides the refund, the
+      // Workflow waits on "attend" (waitAt), the request reaches the manager by "manager" (askedAt), and the days fly
+      // from "même des jours" (ffAt) through the subtitle's hold, stopping at J+3 a moment before the approval
+      const decidedAt = c[0] + 0.35;
+      const waitAt = c[0] + 1.5;
+      const askAt = c[0] + 2.5, askedAt = askAt + 0.5;
+      const ffAt = c[0] + 3.8, ffEnd = c[1] - 0.35;
+      // c[1]: the manager taps APPROUVER on "validé", the approved button holds a moment, the Signal flies and lands
+      // (landAt), the Worker resumes on "reprend", the payment and the reply are saved, then TICKET RÉSOLU slams in
+      // and holds through the subtitle's hold
+      const tapAt = c[1] + 0.35;
+      const signalAt = tapAt + 0.4, landAt = signalAt + 0.55;
       const resumeAt = landAt + 0.15;
-      const callAt = [landAt + 0.45, landAt + 0.85];
+      const callAt = [landAt + 0.6, landAt + 1.1];
       const saved = [0.15, 0.3, decidedAt, landAt, callAt[0] + 0.4, callAt[1] + 0.4];
-      const doneAt = saved[5] + 0.2;
+      const doneAt = saved[5] + 0.25;
       const idle = tau => tau >= waitAt + 0.1 && tau < resumeAt;
       const hours = WAIT_HOURS * P(t, ffAt, ffEnd - ffAt);
 

@@ -663,8 +663,9 @@ below and the card order in [Home page design](feedback_home-page.md).
 - A video of 60 s at most for the Tech.Rocks conference in Paris, played
   in the room: the benefits of Temporal for AI agents in production, for
   developers, architects and CTOs, light on technique, no code. `make
-  timeline` must report a TOTAL of 60 s or less; subtitles are rephrased
-  or trimmed before any time is added.
+  timeline` must report a TOTAL of 60 s or less, close to it: a beat
+  that does not fit is rephrased or trimmed rather than stretching the
+  video past 60 s.
 - The video text is French (subtitles, chapter titles, labels, title and
   end cards), the one exception to the English rule; code, comments,
   docs and commits stay English. Temporal, Workflow, Event History and
@@ -697,21 +698,33 @@ below and the card order in [Home page design](feedback_home-page.md).
   never named, on screen or in subtitles: the audience has no time to
   learn who a person is.
 - The video opens on the solution: no chapter shows the crash without
-  Temporal. Ch1 (the durable-ai-agents ch7 layout, compressed): each step
-  saved in the Event History, crash, takeover, replay, "RIEN DE
-  REFACTURÉ", 89 € "UNE SEULE FOIS", TICKET RÉSOLU. Ch2 "Un agent
-  auditable" starts on ch1's last frame (hard cut): the Event History
-  card moves to the left, its row 5, the LLM call that decided the refund,
-  links to the same event in a Temporal Web UI window (Workflow
-  `support-ticket-4821`, Event History tab, the event expanded with Input
-  and Result as realistic JSON structures of an LLM-call Activity, the
-  messages in, a structured `refund_payment` tool call out, never plain
-  strings), ending on a neon AUDITABLE: traceability is the AI-agent
-  benefit shown beyond crashes. Ch3 the recap, 4 tiles on `USE_CASE_ROW`
-  lit as read (RELANCES AUTOMATIQUES, VALIDATION HUMAINE, VISIBILITÉ
-  TOTALE, VOS SDK D'IA: OpenAI Agents SDK, Pydantic AI). No customer
-  names, no proof-point chapter, no "What you can build" chapter. Never
-  mention Replit.
+  Temporal. Ch1 (the durable-ai-agents ch7 layout, compressed, opening on
+  a close shot that pulls back): each step saved in the Event History, a
+  glitch crash, takeover, a replay cascade, "RIEN DE REFACTURÉ", 89 €
+  "UNE SEULE FOIS", TICKET RÉSOLU. Ch2 "Un agent auditable" starts on
+  ch1's last frame (hard cut, pixel-exact: it builds ch1's scene and calls
+  its update at its end): the Event History card moves to the left, its
+  row 5, the LLM call that decided the refund, links to the same event in
+  a Temporal Web UI window (Workflow `support-ticket-4821`, Event History
+  tab, the event expanded with Input and Result as realistic JSON
+  structures of an LLM-call Activity, the messages in, a structured
+  `refund_payment` tool call out, never plain strings), the camera pushes
+  in, and a neon AUDITABLE stamp lands: traceability is the AI-agent
+  benefit shown beyond crashes. Ch3 the human validation (user's choice
+  among added topics): a 1 200 € refund above the agent's 500 € threshold
+  waits days for a manager with the Worker idle and no compute, then a
+  Signal resumes the Workflow where it waited, then the outro. The video
+  has no recap (user's choice: it takes too long), no customer names, no
+  proof-point chapter and no "What you can build" chapter. Never mention
+  Replit.
+- Cinematic like security: a camera layer per scene, the camera
+  zoom-through (`setCamera`) at every boundary but ch1 to ch2, one
+  dramatic beat per scene (the intro's loop breaking red on "en
+  production ?", the crash, AUDITABLE, the days flying, the end card's
+  glint). Dynamic means punchy beats, not speed: the pacing stays
+  unhurried, every state (a saved row, a replayed row, the JSON's key
+  line, a tag) held long enough to read in a room, and the time under
+  60 s goes to the existing sections rather than to more topics.
 - The video plays at the conference: its scenes carry no `sources` field
   (the player shows none); the research sources live only in
   `script.md`, `### Sources`.
