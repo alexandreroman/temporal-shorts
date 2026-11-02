@@ -47,6 +47,12 @@ video is a theme:
   each: sandboxed tools, keys kept with their team, behind Nexus, human
   approvals in code the model cannot bypass, the Event History as a
   searchable audit trail
+- `agents-in-production`: Agents IA en production, a video in French for
+  the Teck.Rocks event in Paris, unlisted (hidden home card): for
+  developers, architects and CTOs, what breaks when an AI agent runs in
+  production (crashes, overloaded APIs, a refund made twice, LLM calls
+  billed again), how Durable Execution with Temporal fixes it, what else it
+  brings to production, and who already runs agents on Temporal
 
 No theme is the default: make targets cover every theme, in each of its
 languages, unless `THEME=<theme>` or `LANGS="<codes>"` narrows them, and the

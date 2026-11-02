@@ -52,6 +52,12 @@ Each video is a theme:
   sandboxed tools, keys kept with their team, behind Nexus, human
   approvals in code the model cannot bypass, the Event History as a
   searchable audit trail.
+- **Agents IA en production** (`agents-in-production`): in French, for the
+  Teck.Rocks event in Paris, and unlisted on the home page; for developers,
+  architects and CTOs, what breaks when an AI agent runs in production
+  (crashes, overloaded APIs, a refund made twice, LLM calls billed again),
+  how Durable Execution with Temporal fixes it, what else it brings to
+  production, and who already runs agents on Temporal.
 
 ![Durable AI Agents at 2:40: after a crash, the agent resumes on another
 app instance and Temporal returns the saved results from the Event
