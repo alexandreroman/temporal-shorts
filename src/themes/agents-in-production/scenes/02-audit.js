@@ -492,7 +492,7 @@
     fadeIn: 0,
     // the Input, the Result and the time light up one after the other, the last two after the subtitle; AUDITABLE
     // then lands, and the stamped event holds about 1.7 s, the zoom-through into chapter 3 included
-    subs: [{ text: SUBTITLE, after: 4.2 }],
+    subs: [{ text: SUBTITLE, after: 3.6 }],
     build(stage, s) {
       const root = s.cam = makeCamera(stage);
       // chapter 1's composition, in three groups that move apart: the app side (the thread, its nodes and light, the

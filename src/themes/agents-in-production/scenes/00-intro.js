@@ -103,7 +103,7 @@
     // the title card holds on its own before the subtitle
     pre: 1.3,
     // the rebooted orbit holds, calm, before the zoom-through into chapter 1
-    subs: [{ text: SUBTITLE, after: 0.7 }],
+    subs: [{ text: SUBTITLE, after: 0.4 }],
     build(stage, s) {
       const root = s.cam = makeCamera(stage);
       // the orbit: its faint track, the violet flare of the reboot, then the comet's glow and tail

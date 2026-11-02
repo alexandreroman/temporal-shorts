@@ -42,7 +42,7 @@
   };
 
   scene({
-    pre: 0.4, post: 3.4,
+    pre: 0.4, post: 2.4,
     // it opens on chapter 3's last frame
     fadeIn: 0,
     // symbol and end card, centered on y 515

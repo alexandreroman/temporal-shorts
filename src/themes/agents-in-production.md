@@ -3,7 +3,8 @@
 Comment Temporal enregistre chaque étape d'un agent IA comme un événement pour
 qu'il reprenne après un crash sans rien refaire ni gaspiller de token, fait de
 l'Event History sa piste d'audit dans l'interface de Temporal, et le laisse
-attendre des jours la validation d'un manager.
+attendre une validation humaine aussi longtemps qu'il faut, sans perdre son
+contexte.
 
 [Watch the video](/themes/agents-in-production/)
 
@@ -20,20 +21,21 @@ poursuit le traitement.
 
 ## Chapter 2: Un agent auditable
 
-[Watch from 0:27](/themes/agents-in-production/#t=27)
+[Watch from 0:26](/themes/agents-in-production/#t=26)
 
 Dans l'interface de Temporal, chaque décision de l'agent est traçable : entrée,
 résultat, heure.
 
 ## Chapter 3: Une validation humaine
 
-[Watch from 0:39](/themes/agents-in-production/#t=39)
+[Watch from 0:38](/themes/agents-in-production/#t=38)
 
-Au-delà de 500 €, l'agent attend la validation d'un manager, même des jours.
-C'est validé : l'agent reprend là où il attendait.
+Human in the loop : l'agent attend une validation humaine, aussi longtemps qu'il
+faut. Grâce à un timer durable, même redémarré des jours plus tard, il garde son
+contexte.
 
 ## Outro
 
-[Watch from 0:52](/themes/agents-in-production/#t=52)
+[Watch from 0:53](/themes/agents-in-production/#t=53)
 
 Temporal : vos agents IA, résilients en production.

@@ -54,8 +54,9 @@ video is a theme:
   the events to catch up and carries on, with nothing redone and no token
   wasted, then the Event History as the agent's audit trail in the
   Temporal UI (input, result, time of each decision), then a human
-  validation (above a threshold, the agent waits days for a manager
-  without staying active, then resumes on the Signal); its thread runs on
+  validation (human in the loop: the agent waits as long as needed
+  without staying active, a durable timer keeps counting, a restart keeps
+  its context, and the approval's Signal resumes it); its thread runs on
   into the end card
 
 No theme is the default: make targets cover every theme, in each of its

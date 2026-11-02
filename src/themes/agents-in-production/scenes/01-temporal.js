@@ -145,7 +145,7 @@
       // composition holds before chapter 2 cuts in
       {
         text: "Une autre instance les rejoue pour se remettre à niveau, puis poursuit le traitement.",
-        after: 1.7,
+        after: 0.9,
       },
     ],
     build(stage, s) {
