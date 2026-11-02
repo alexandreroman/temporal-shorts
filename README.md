@@ -56,8 +56,9 @@ Each video is a theme:
   Tech.Rocks event in Paris, and unlisted on the home page; for developers,
   architects and CTOs, what breaks when an AI agent runs in production
   (crashes, overloaded APIs, a refund made twice, LLM calls billed again),
-  how Durable Execution with Temporal fixes it, what else it brings to
-  production, and who already runs agents on Temporal.
+  how Durable Execution with Temporal fixes it, how the Event History makes
+  every decision of the agent auditable (input, decision, tool, time), and
+  what else it brings to production.
 
 ![Durable AI Agents at 2:40: after a crash, the agent resumes on another
 app instance and Temporal returns the saved results from the Event

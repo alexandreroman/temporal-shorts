@@ -51,8 +51,9 @@ video is a theme:
   the Tech.Rocks event in Paris, unlisted (hidden home card): for
   developers, architects and CTOs, what breaks when an AI agent runs in
   production (crashes, overloaded APIs, a refund made twice, LLM calls
-  billed again), how Durable Execution with Temporal fixes it, what else it
-  brings to production, and who already runs agents on Temporal
+  billed again), how Durable Execution with Temporal fixes it, how the
+  Event History makes every decision of the agent auditable (input,
+  decision, tool, time), and what else it brings to production
 
 No theme is the default: make targets cover every theme, in each of its
 languages, unless `THEME=<theme>` or `LANGS="<codes>"` narrows them, and the

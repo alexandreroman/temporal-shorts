@@ -38,8 +38,8 @@ over: the LLM calls are billed again and Léa is refunded twice. With
 Temporal (ch2), the agent resumes where it stopped: one refund, nothing
 billed twice.
 
-There is no "What you can build" chapter: the video ends on its recap and
-its proof point, as ai-agent-security does.
+There is no "What you can build" chapter: the video ends on its recap,
+as ai-agent-security does.
 
 ### Sources
 
@@ -47,13 +47,15 @@ Third-party companies appear as text, never as logos. The pages below
 are a research record: the scenes carry no `sources` field, as the video
 plays at the conference.
 
-- Chapter 4, Codex: OpenAI runs Codex on Temporal (Temporal blog, May
-  2025):
-  <https://temporal.io/blog/improving-java-sdk-codex-openai>
-- Chapter 4, OpenAI, Cursor (Anysphere) and Lovable named among the
-  companies that run on Temporal (Temporal press release, September 2026):
-  <https://temporal.io/news/temporal-raises-550m-at-a-12-55b-valuation>
-- Chapter 3, the AI SDKs: Temporal's integrations with the OpenAI Agents
+- Chapter 3, the Event History as an audit trail: every Event has the
+  time the Temporal Service recorded it, an Activity's scheduled Event its
+  arguments and its completed Event its return value (Temporal
+  documentation, Events reference):
+  <https://docs.temporal.io/references/events>; the Event History "also
+  serves as an audit log for debugging" (Temporal documentation, Events
+  and Event History):
+  <https://docs.temporal.io/workflow-execution/event>
+- Chapter 4, the AI SDKs: Temporal's integrations with the OpenAI Agents
   SDK and Pydantic AI (Temporal documentation, Durable AI):
   <https://docs.temporal.io/ai>
 
@@ -122,32 +124,38 @@ plays at the conference.
     "RIEN DE REFACTURÉ" with a neon border; REMBOURSEMENTS stays at 89 €,
     "UNE SEULE FOIS" in neon. Step 4 runs (EXÉCUTE L'AGENT): its LLM
     call, the fourth and last billed, and its e-mail are saved, then a
-    TICKET RÉSOLU tag pops in the history's header.
+    TICKET RÉSOLU tag pops in the history's header. The chapter ends on
+    this frame, with no fade-out: chapter 03 opens on it.
 
-## 03 Prêt pour la production
+## 03 Un agent auditable
 
-- **0:34** Les appels en échec sont relancés, et une validation humaine
+- **0:34** L'Event History rend un agent IA auditable : entrée, décision,
+  outil, heure.
+  - Visuals: The chapter opens on the last frame of chapter 02 (a match
+    cut, no fade). Everything but the Event History card slides out to the
+    left and fades, while the card sheds its tags, crash marks and TICKET
+    RÉSOLU chip and travels left, growing 1.2 times. The highlight scans
+    its rows down to row 5, "Appel LLM : rembourser", the agent's decision
+    to refund Léa, and stays on it. As "auditable" is read, the other rows
+    dim, a UV line draws from the row and a detail card grows out of its
+    end: ÉVÉNEMENT 5, with a magnifier, its fields sliding in as they are
+    read: ENTRÉE ("Léa demande un remboursement de 89 €", "Commande livrée,
+    éligible"), DÉCISION ("Rembourser 89 €", in violet), OUTIL ("Paiement :
+    89 € remboursés") and HEURE ("14:32:07"). A neon AUDITABLE tag then
+    pops in its header and the card glows neon.
+
+## 04 Prêt pour la production
+
+- **0:41** Les appels en échec sont relancés, et une validation humaine
   peut attendre des jours.
   - Visuals: The recap row of four tiles; each grows in as its words are
     read and lights up in UV until the next one lands: RELANCES
     AUTOMATIQUES ("LLM saturé, outil en panne"), then VALIDATION HUMAINE
     ("une validation attend 3 jours").
-- **0:41** Chaque décision est tracée, avec vos SDK d'IA habituels.
+- **0:47** Chaque décision est tracée, avec vos SDK d'IA habituels.
   - Visuals: VISIBILITÉ TOTALE ("l'Event History, pas à pas"), then VOS
     SDK D'IA ("OpenAI Agents SDK, Pydantic AI"), lit for a moment before
     the row rests.
-
-## 04 Déjà en production
-
-- **0:46** OpenAI fait tourner Codex sur Temporal ; Cursor et Lovable s'y
-  appuient aussi.
-  - Visuals: The Temporal logo on the left; on the right, the company
-    names as text (no logos), each sliding in as it is read at the end of
-    a UV line drawn from the logo: OpenAI, with CODEX under it in violet,
-    then Cursor and Lovable. As "Temporal" is read, rings ripple out of
-    its symbol and a neon EN PRODUCTION tag pops under the logo. Neon
-    sparks then keep flowing from the logo to each company: the traffic
-    of a system in production.
 
 ## Outro
 

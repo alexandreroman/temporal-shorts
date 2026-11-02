@@ -1,5 +1,5 @@
-// ===================== 3. PRÊT POUR LA PRODUCTION
-// The recap, after the two topic chapters: four benefits of Durable Execution for an agent in production, one tile
+// ===================== 4. PRÊT POUR LA PRODUCTION
+// The recap, after the three topic chapters: four benefits of Durable Execution for an agent in production, one tile
 // each on the row of USE_CASE_ROW, as in ai-agent-security's recap. The first subtitle names tiles 1 and 2, the second
 // tiles 3 and 4: each tile grows in as its words are read, and its border lights up (UV) until the next one lands.
 // The block keeps every name declared in this file local to this scene.
@@ -42,7 +42,7 @@
   };
 
   scene({
-    chapter: 3, title: 'Prêt pour la production',
+    chapter: 4, title: 'Prêt pour la production',
     subs: SUBTITLES.map(text => ({ text })),
     build(root, s) {
       s.tiles = BENEFITS.map(({ tile }) => makeBenefitTile(root, tile));

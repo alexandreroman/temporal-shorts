@@ -58,6 +58,8 @@
 
   scene({
     chapter: 2, title: "L'exécution durable avec Temporal",
+    // chapter 3 opens on this scene's last frame: no fade-out
+    fadeOut: 0,
     subs: [
       { text: "Avec <b>Temporal</b>, chaque étape est sauvegardée dans l'<b>Event History</b>." },
       // TICKET RÉSOLU has landed by c[1] + 5.4: the final composition holds about 1 s before the fade

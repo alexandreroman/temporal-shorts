@@ -23,21 +23,21 @@ refacturés et Léa est remboursée deux fois.
 Avec Temporal, chaque étape est sauvegardée dans l'Event History. Après un
 crash, l'agent reprend là où il s'était arrêté : rien n'est refait ni refacturé.
 
-## Chapter 3: Prêt pour la production
+## Chapter 3: Un agent auditable
 
 [Watch from 0:34](/themes/agents-in-production/#t=34)
+
+L'Event History rend un agent IA auditable : entrée, décision, outil, heure.
+
+## Chapter 4: Prêt pour la production
+
+[Watch from 0:41](/themes/agents-in-production/#t=41)
 
 Les appels en échec sont relancés, et une validation humaine peut attendre des
 jours. Chaque décision est tracée, avec vos SDK d'IA habituels.
 
-## Chapter 4: Déjà en production
-
-[Watch from 0:46](/themes/agents-in-production/#t=46)
-
-OpenAI fait tourner Codex sur Temporal ; Cursor et Lovable s'y appuient aussi.
-
 ## Outro
 
-[Watch from 0:52](/themes/agents-in-production/#t=52)
+[Watch from 0:53](/themes/agents-in-production/#t=53)
 
 Temporal : vos agents IA, fiables en production.
