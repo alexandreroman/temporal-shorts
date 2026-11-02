@@ -6,6 +6,7 @@ import argparse, json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import OUTPUT, add_theme_argument, open_page, subtitle_text
+from voice_track import require_clips, voice_data
 from playwright.sync_api import sync_playwright
 
 def ts(t):
@@ -18,7 +19,11 @@ args = ap.parse_args()
 with sync_playwright() as pw:
     browser, page = open_page(pw, args.theme)
     subs = json.loads(page.evaluate("JSON.stringify(scenes.flatMap(s => s.subs.map(x => [x.start, x.end, x.text])))"))
+    voice = voice_data(page)
     browser.close()
+# A voiced theme's subtitles follow its clips: without them, the timings would not match the video.
+if voice:
+    require_clips(args.theme, voice)
 OUTPUT.mkdir(exist_ok=True)
 out = OUTPUT / f"{args.theme}.srt"
 cues = [f"{i}\n{ts(a)} --> {ts(b)}\n{subtitle_text(t)}\n\n" for i, (a, b, t) in enumerate(subs, 1)]

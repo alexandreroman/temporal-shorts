@@ -19,7 +19,8 @@ VENV := $(if $(filter .venv/bin/python,$(PY)),$(VENV_STAMP))
 # One video per theme: src/themes/<theme>/index.html plays the scenes of its folder; src/index.html is the home page.
 ALL_THEMES := $(patsubst src/themes/%/index.html,%,$(wildcard src/themes/*/index.html))
 
-# timeline, layout, render, srt and markdown cover every theme; THEME=<theme> restricts them to one. preview needs one.
+# timeline, layout, voice, render, srt and markdown cover every theme; THEME=<theme> restricts them to one.
+# preview needs one.
 THEME ?=
 ifeq ($(THEME),)
 THEMES := $(ALL_THEMES)
@@ -70,8 +71,11 @@ SHARED_SOURCES := $(filter-out $(HOME_SOURCES) %.md,$(wildcard src/*.js src/*.cs
                   $(FONTS) scripts/common.py
 # The live player never changes a frame or a subtitle: editing it must not invalidate an MP4 or an SRT.
 VIDEO_SOURCES := $(filter-out src/player.js,$(SHARED_SOURCES))
-# Inputs of one theme: its page and every script of its folder (helpers and scenes).
+# Inputs of one theme: its page and every script of its folder (helpers, scenes, and the voice/clips.js manifest of a
+# theme with a voice-over, which drives its subtitle timings).
 theme_sources = src/themes/$(1)/index.html $(wildcard src/themes/$(1)/*.js src/themes/$(1)/*/*.js)
+# The voice-over clips of a theme, written by `make voice` and committed: inputs of its MP4 only, the audio track.
+theme_voice_clips = $(wildcard src/themes/$(1)/voice/*.mp3 src/themes/$(1)/voice/*.wav)
 # The social preview image of each page, written by `make social` and committed. No rule builds them: CI has no
 # Playwright, and a checkout gives them arbitrary timestamps. They are no video input, so they rebuild no MP4 or SRT.
 SOCIAL_IMAGES := $(wildcard src/social.png src/themes/*/social.png)
@@ -90,7 +94,7 @@ ALL_SOURCES := $(SHARED_SOURCES) $(HOME_SOURCES) $(foreach theme,$(ALL_THEMES),$
 # its fresh timestamp would make Make treat it as up to date.
 .DELETE_ON_ERROR:
 
-.PHONY: setup timeline layout preview render srt markdown social html serve clean
+.PHONY: setup timeline layout preview voice render srt markdown social html serve clean
 
 setup:            ## venv + Playwright Chromium + fonts
 	bash scripts/setup.sh
@@ -119,6 +123,15 @@ preview: $(FONTS) | $(VENV)   ## contact sheet of one theme: make preview THEME=
 	$(call require,playwright PIL)
 	$(PY) scripts/preview.py --theme $(THEME) $(T)
 
+# Options of scripts/voice.py, e.g. make voice THEME=<theme> VOICE_ARGS=--dry-run lists the clips to generate and the
+# characters to bill without calling the API, VOICE_ARGS=--force regenerates every clip.
+VOICE_ARGS ?=
+voice: $(FONTS) | $(VENV)     ## ElevenLabs voice-over clips, committed -> src/themes/<theme>/voice/ [THEME=<theme>]
+	$(call require,playwright)
+	@for theme in $(THEMES); do \
+		$(PY) scripts/voice.py --theme $$theme $(VOICE_ARGS) || exit 1; \
+	done
+
 render: $(VIDEOS)       ## one MP4 per theme -> output/<theme>.mp4 [THEME=<theme>] [SUBS=off]
 
 srt: $(SUBTITLES)       ## one SRT per theme -> output/<theme>.srt [THEME=<theme>]
@@ -144,7 +157,9 @@ clean:            ## delete every generated file: output/ (MP4, SRT, HTML, previ
 .SECONDEXPANSION:
 
 # Inputs of both MP4 versions of a theme, expanded a second time in their rules.
-MP4_PREREQUISITES = $(VIDEO_SOURCES) $$(call theme_sources,$$*) scripts/render_video.py
+# scripts/voice_track.py, not voice.py: the ElevenLabs client of `make voice` shapes no frame, subtitle or sound.
+MP4_PREREQUISITES = $(VIDEO_SOURCES) $$(call theme_sources,$$*) $$(call theme_voice_clips,$$*) scripts/render_video.py \
+                    scripts/voice_track.py
 
 $(ALL_THEMES:%=output/%.mp4): output/%.mp4: $(MP4_PREREQUISITES) | $(VENV)
 	$(call require,playwright)
@@ -155,7 +170,7 @@ $(ALL_THEMES:%=output/%-nosubs.mp4): output/%-nosubs.mp4: $(MP4_PREREQUISITES) |
 	$(PY) scripts/render_video.py --theme $* --no-subtitles
 
 $(ALL_THEMES:%=output/%.srt): output/%.srt: $(VIDEO_SOURCES) $$(call theme_sources,$$*) scripts/export_srt.py \
-                                            | $(VENV)
+                                            scripts/voice_track.py | $(VENV)
 	$(call require,playwright)
 	$(PY) scripts/export_srt.py --theme $*
 
@@ -165,7 +180,7 @@ $(ALL_THEMES:%=output/%.srt): output/%.srt: $(VIDEO_SOURCES) $$(call theme_sourc
 # only copies them, and stops if one is missing.
 ifneq ($(filter markdown src/themes/%.md,$(MAKECMDGOALS)),)
 $(ALL_THEMES:%=src/themes/%.md): src/themes/%.md: $(VIDEO_SOURCES) $$(call theme_sources,$$*) \
-                                                  scripts/export_markdown.py | $(VENV)
+                                                  scripts/export_markdown.py scripts/voice_track.py | $(VENV)
 	$(call require,playwright)
 	$(PY) scripts/export_markdown.py --theme $*
 endif

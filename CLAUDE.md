@@ -1,7 +1,8 @@
 # Temporal Shorts
 
-Temporal Shorts: short silent explainer videos about Temporal, each rendered
-from a deterministic HTML animation. Each video is a theme:
+Temporal Shorts: short explainer videos about Temporal, each rendered from a
+deterministic HTML animation, silent unless the theme opts in to an
+ElevenLabs voice-over (README.md, Voice-over). Each video is a theme:
 
 - `meet-temporal`: Meet Temporal, a video that introduces Temporal to
   everyone who has never heard of it: its creators, Maxim Fateev and Samar
@@ -65,6 +66,7 @@ make setup                   # venv, Playwright Chromium, fonts
 make timeline                # every theme: scenes, timings, TOTAL duration
 make layout                  # every theme: content inside the frame y 150-880
 make preview THEME=<theme> T="12 40 136"  # contact sheet -> output/preview.png
+make voice                   # ElevenLabs clips of the voiced themes, committed
 make render                  # output/<theme>.mp4 for every out-of-date theme
 make render SUBS=off         # same, no subtitles: output/<theme>-nosubs.mp4
 make srt                     # output/<theme>.srt for every out-of-date theme
@@ -122,7 +124,12 @@ workspaces run `make setup` automatically.
     that skip unchanged values (`setHtml()`, `setText()`), icons,
     components, star field and `boot()`, called last by every theme page
     (builds the scenes, then freezes on `?t=` or starts the player);
-    chapter titles come from the scenes
+    chapter titles come from the scenes; the voice-over: `voiceOver()`,
+    called by a voiced theme's `shared.js`, `voiceClips()`, called by its
+    generated `voice/clips.js`, `spokenText()` (`say` or the stripped
+    `text`, then the lexicon) and `subDur()`, the clip duration (after the
+    `trim` and `tempo` of `voiceOver()`) plus `VOICE_PAD` for a voiced
+    subtitle, `autoDur()` otherwise
   - `shared.js`: brand constants and components used by two or more
     themes (`C`, `RGB` and `WEB_UI` colors, `TILE_BORDER`, `assetUrl()`
     and `LOGO`, the lockup and Temporal Cloud zone, tiles, tags, glows,
@@ -167,6 +174,11 @@ workspaces run `make setup` automatically.
     lanes, Pollers, Slots, Workflow cache, readouts, meters, the
     `Worker.create()` code card and the bottleneck markers, driven by one
     state object per frame; the mini Worker of its intro and outro)
+  - `themes/<theme>/voice/`: a voiced theme's clips, one per spoken
+    subtitle, named after a hash of what shapes their audio, and
+    `clips.js`, their manifest with durations, loaded by the theme page
+    after its `shared.js`; written by `make voice` and committed, never
+    edited by hand
   - `social.png`, `themes/<theme>/social.png`: 1200x630 link preview
     image of each page (`social.html`, or the intro title card), written by
     `make social` and committed
@@ -190,8 +202,12 @@ workspaces run `make setup` automatically.
     `chapter` and `title`; `shift` (`[dx, dy]` or `(t, c) => [dx, dy]`,
     see `pan()`) centers the composition at (960, 515)
 - `scripts/`: setup, fonts (`fonts.sh`, run by `setup.sh` and any make
-  target when the fonts are missing), preview, parallel render, timeline,
-  layout check (`layout_check.py`), SRT and Markdown export
+  target when the fonts are missing), voice-over (`voice.py`: the
+  ElevenLabs calls of `make voice`, with the API key from
+  `ELEVENLABS_API_KEY` or the git-ignored `.env`; `voice_track.py`: the
+  clip checks and the audio track mix that renders and exports import,
+  their only voice-over prerequisite), preview, parallel
+  render, timeline, layout check (`layout_check.py`), SRT and Markdown export
   (`export_markdown.py`), social images and touch icon
   (`social_images.py`), HTML build and server (which also serves the
   Markdown versions, site icons, sitemap and robots); the per-theme
@@ -294,7 +310,13 @@ not shared with the team.
 - Check frames with `make preview` before `make render`; after a text change
   (a subtitle, a chapter title, a page `markdown-title` or description), run
   `make srt` and `make markdown`, update `docs/<theme>/script.md`, and commit
-  the `src/themes/<theme>.md` files: CI only copies them.
+  the `src/themes/<theme>.md` files: CI only copies them. In a voiced theme,
+  run `make voice THEME=<theme>` first (render, SRT and Markdown refuse
+  missing or stale clips) and commit `src/themes/<theme>/voice/`; a
+  pronunciation fix goes in the subtitle's `say` or the theme's `lexicon`,
+  never in its displayed `text`.
+- `make voice` spends ElevenLabs credits: try changes with
+  `VOICE_ARGS=--dry-run` first, and never commit test clips.
 - Compositions stay inside the content frame y 150-880 (scene `shift`
   included), centered on y 515 when shorter, spanning at least 440 px;
   `make layout` checks every scene.
