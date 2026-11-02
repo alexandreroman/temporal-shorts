@@ -1,12 +1,14 @@
 // ===================== 1. L'EXÉCUTION DURABLE AVEC TEMPORAL
-// The agent's execution as a thread of light (the theme's shared.js, "le fil de l'exécution"). Instance A's light
-// runs the thread node to node: at each step, the LLM call, then the tool call drop a bead each onto the Event History
-// necklace, outside the app, where it freezes, saved; each LLM call drops a coin into the bill, and the payment lights
-// the refund, 89 €. As step 4's LLM call runs, the crash: the thread snaps before its node in shards, with a red
-// flash; the light dies, the context it carried scatters and the lit thread goes dark, but the beads stay. Instance
-// B's light is born at the thread's start and races along it while a light runs along the saved beads (the replay:
-// nothing redone, no coin falls): RIEN DE REFACTURÉ, UNE SEULE FOIS. The thread mends at the break, B runs the last
-// step, and TICKET RÉSOLU slams in at the thread's end.
+// The agent's execution as a thread of light (the theme's shared.js, "le fil de l'exécution"), told in three beats,
+// one per subtitle. Every step is an event: instance A's light runs the thread node to node, and at each step the LLM
+// call, then the tool call drop a bead (an event) each onto the Event History necklace, outside the app, where it
+// freezes, saved; each LLM call drops a coin into the bill, and the payment lights the refund, 89 €. Then the crash,
+// as step 4's LLM call runs: the thread snaps before its node in shards, with a red flash; the light dies, the context
+// it carried scatters and the lit thread goes dark, but the beads stay, and CONTEXTE CONSERVÉ lights over them: the
+// context lives in the events. Last, instance B's light is born at the thread's start and races along it while a light
+// runs along the saved beads, catching up event by event to the break (the replay: nothing redone, no coin falls):
+// AUCUN TOKEN GASPILLÉ, UNE SEULE FOIS. The thread mends at the break, B runs the last step, and TICKET RÉSOLU slams
+// in at the thread's end.
 // Camera (one direction): it opens a little close on the thread's start and drifts along the thread to the wide
 // framing while the first run unfolds; the crash punches it toward the break for a moment and shakes the app side
 // (the thread, its nodes, the light) while the necklace, outside the app, stays still. The scene ends on the wide
@@ -31,14 +33,18 @@
   // after c[0]; it takes RUN.travel seconds from one node to the next and stays RUN.stay seconds on each, where the
   // bead of the LLM call drops RUN.llm seconds after it arrives, then the bead of the tool call RUN.tool seconds after
   const LIGHT_AT = 0.4;
-  const RUN = { leave: 0.35, travel: 0.45, stay: 1.4, llm: 0.15, tool: 0.8 };
-  // The crash, CRASH.after seconds after c[1], as step 4's LLM call runs: the thread snaps CRASH.gap px along it
-  // before the node, a gap CRASH.width px wide, far enough for the motes round B's head, which waits there, to keep
-  // clear of the node; instance A lies dead CRASH.dead seconds before instance B's light is born
-  const CRASH = { after: 0.1, gap: 140, width: 44, dead: 1.5 };
-  // The replay: REPLAY.after seconds after its birth, B's head races to the break in REPLAY.race seconds; the notes
-  // slam in once it waits there, then the thread mends and the head runs on into the last node
-  const REPLAY = { after: 0.6, race: 2.1 };
+  const RUN = { leave: 0.35, travel: 0.45, stay: 1.3, llm: 0.15, tool: 0.8 };
+  // The crash, CRASH.after seconds after c[1] (as "tombe" is read), while step 4's LLM call runs: the thread snaps
+  // CRASH.gap px along it before the node, a gap CRASH.width px wide, far enough for the motes round B's head, which
+  // waits there, to keep clear of the node
+  const CRASH = { after: 0.4, gap: 140, width: 44 };
+  // CONTEXTE CONSERVÉ, KEPT.w px wide, slams in KEPT.after seconds after c[1], as "contexte" is read, centered over
+  // the six saved beads at y KEPT.y, and fades out as instance B is born
+  const KEPT = { after: 2.5, y: 552, w: 320 };
+  // The replay: instance B's light is born REPLAY.born seconds after c[2]; REPLAY.after seconds later its head races
+  // to the break in REPLAY.race seconds; the notes slam in once it waits there, then the thread mends and the head
+  // runs on into the last node
+  const REPLAY = { born: 0.1, after: 0.5, race: 2.1 };
   // How long a mote of context takes to fly back from its bead to the head on the replay
   const MOTE_RETURN = 0.4;
 
@@ -68,16 +74,15 @@
     // chapter 2 opens on this scene's last frame: no fade-out
     fadeOut: 0,
     subs: [
-      // the saves of the first run play on after the subtitle, until step 4 runs and crashes at c[1]
+      // the first run: each step strings its two events onto the necklace; step 4 runs as the subtitle ends
+      { text: "Temporal enregistre chaque étape de l'agent comme un <b>événement</b> dans l'<b>Event History</b>." },
+      // the crash, then the context kept in the events
+      { text: "Si l'agent tombe en pleine exécution, son contexte reste dans ces événements." },
+      // instance B's replay, the mend and the last step; TICKET RÉSOLU slams in about 6 s after c[2], and the final
+      // composition holds before chapter 2 cuts in
       {
-        text: "Avec <b>Temporal</b>, chaque étape de l'agent est sauvegardée dans l'<b>Event History</b>.",
-        after: 1.25,
-      },
-      // TICKET RÉSOLU slams in about 8 s after c[1]: the final composition holds before chapter 2 cuts in
-      {
-        text: "Après un crash, l'agent reprend là où il s'était arrêté\u00a0: "
-          + "rien n'est refait, rien n'est refacturé.",
-        after: 3.6,
+        text: "Une autre instance les rejoue pour se remettre à niveau, puis poursuit le traitement.",
+        after: 1.7,
       },
     ],
     build(stage, s) {
@@ -105,6 +110,10 @@
       s.bill = makeLightCounter(root, 'APPELS LLM FACTURÉS', { coins: 4 });
       s.refund = makeLightCounter(root, 'REMBOURSEMENT');
       alignRight(s.refund);
+      s.kept = E(root, 'CONTEXTE CONSERVÉ', 'mono', {
+        width: KEPT.w + 'px', height: '26px', lineHeight: '26px', textAlign: 'center', fontSize: '22px',
+        letterSpacing: '.12em', color: C.neon, whiteSpace: 'nowrap',
+      });
       s.done = E(root, `${ICON('check', 24, C.neon, 2.6)}<span>TICKET RÉSOLU</span>`, 'mono', {
         width: '262px', height: '46px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
         fontSize: '20px', letterSpacing: '.12em', color: C.neon, background: C.bg, border: `2px solid ${C.neon}`,
@@ -122,11 +131,11 @@
       const { thread, nodeLen, breakLen } = s;
       // the first run, node k reached at arrive[k]
       const arrive = [0, 1, 2, 3].map(k => c[0] + RUN.leave + RUN.travel + k * (RUN.stay + RUN.travel));
-      // the crash, then instance B: born at bornAt, its head races from raceAt to the break (raceEnd), passing node k
-      // at passB[k]; the notes slam in, the thread mends at mendAt, and the head reaches the last node at lastAt,
-      // then the thread's end at endAt
-      const crashAt = c[1] + CRASH.after;
-      const bornAt = crashAt + CRASH.dead;
+      // the crash and the context kept, then instance B: born at bornAt, its head races from raceAt to the break
+      // (raceEnd), passing node k at passB[k]; the notes slam in, the thread mends at mendAt, and the head reaches the
+      // last node at lastAt, then the thread's end at endAt
+      const crashAt = c[1] + CRASH.after, keptAt = c[1] + KEPT.after;
+      const bornAt = c[2] + REPLAY.born;
       const raceAt = bornAt + REPLAY.after, raceEnd = raceAt + REPLAY.race;
       const passB = nodeLen.slice(0, 3).map(len => raceAt + len / breakLen * REPLAY.race);
       // the light on the necklace reaches bead 2k with the head on node k, bead 2k + 1 halfway to the next node
@@ -261,12 +270,17 @@
         });
       });
       placeNecklaceRunner(s.runner, s.neck, t, replayAt);
+      // CONTEXTE CONSERVÉ over the six saved beads, from the crash's aftermath to instance B's birth
+      const kept = slam(t, keptAt, 1.4);
+      const keptX = (s.neck.slots[0][0] + s.neck.slots[5][0]) / 2;
+      place(s.kept, keptX, KEPT.y, kept.s, kept.o * (1 - P(t, bornAt - 0.1, 0.4)));
+      s.kept.style.textShadow = glowShadow(RGB.neon, kept.glow, { blur: 18, alpha: 0.9 });
 
-      // the bill: a coin of light per LLM call billed; none falls on the replay, and RIEN DE REFACTURÉ slams in
+      // the bill: a coin of light per LLM call billed; none falls on the replay, and AUCUN TOKEN GASPILLÉ slams in
       const coinAt = [0, 2, 4, 6].map(i => dropAt[i] + 0.1);
       placeCoins(s.bill, t, coinAt);
       setCounterValue(s.bill, String(coinAt.filter(at => t >= at).length));
-      if (t >= notBilledAt) slamNote(s.bill, t, 'RIEN DE REFACTURÉ', notBilledAt);
+      if (t >= notBilledAt) slamNote(s.bill, t, 'AUCUN TOKEN GASPILLÉ', notBilledAt);
       else s.bill.note.style.opacity = 0;
       placeLightCounter(s.bill, FIL.bill.left, FIL.bill.top, P(t, 0.8, 0.4));
       // the refund: 89 € lights up once the payment is saved, and UNE SEULE FOIS slams in after the replay

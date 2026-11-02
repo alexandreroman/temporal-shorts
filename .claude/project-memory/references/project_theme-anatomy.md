@@ -697,26 +697,45 @@ below and the card order in [Home page design](feedback_home-page.md).
   `TICKET_HISTORY`), an LLM call then a tool call each. The customer is
   never named, on screen or in subtitles: the audience has no time to
   learn who a person is.
+- Visual language "le fil de l'exécution" (user's choice: creative, no
+  square boxes, no grid layouts): the agent's run is a glowing thread
+  winding node to node on the starry sky (step nodes are orbs with an icon
+  and a label), the Event History a necklace of beads below it (UV bead
+  per LLM call, neon bead per tool call, the official Temporal symbol as
+  clasp, "HORS DE L'APP"), the app an orb of light driving the thread's
+  head, counters made of light. Helpers in the theme's `shared.js`, "le
+  fil" section; `FIL` holds ch1's layout. The Temporal Web UI window is
+  the one rectangle, as the real product UI.
+- Symmetry everywhere (user's rule): the thread and the necklace share
+  one span centered on x 960, the necklace mirroring the thread, each
+  step's bead pair under its node, labels and counters mirrored about
+  x 960, equal vertical gaps; every scene's composition balances round
+  the frame's center.
+- The narrative is event-based (user's emphasis): Temporal records each
+  step as an event in the Event History; an agent that dies mid-run
+  loses no context, since it lives in those events; another instance
+  takes over by replaying the steps already done to catch up, then
+  carries on.
 - The video opens on the solution: no chapter shows the crash without
-  Temporal. Ch1 (the durable-ai-agents ch7 layout, compressed, opening on
-  a close shot that pulls back): each step saved in the Event History, a
-  glitch crash, takeover, a replay cascade, "RIEN DE REFACTURÉ", 89 €
-  "UNE SEULE FOIS", TICKET RÉSOLU. Ch2 "Un agent auditable" starts on
-  ch1's last frame (hard cut, pixel-exact: it builds ch1's scene and calls
-  its update at its end): the Event History card moves to the left, its
-  row 5, the LLM call that decided the refund, links to the same event in
-  a Temporal Web UI window (Workflow `support-ticket-4821`, Event History
-  tab, the event expanded with Input and Result as realistic JSON
-  structures of an LLM-call Activity, the messages in, a structured
-  `refund_payment` tool call out, never plain strings), the camera pushes
-  in, and a neon AUDITABLE stamp lands: traceability is the AI-agent
-  benefit shown beyond crashes. Ch3 the human validation (user's choice
-  among added topics): a 1 200 € refund above the agent's 500 € threshold
-  waits days for a manager with the Worker idle and no compute, then a
-  Signal resumes the Workflow where it waited, then the outro. The video
-  has no recap (user's choice: it takes too long), no customer names, no
-  proof-point chapter and no "What you can build" chapter. Never mention
-  Replit.
+  Temporal. Ch1: beads string on as each step saves; the thread snaps at
+  the crash; instance B's light replays along the necklace, "AUCUN
+  TOKEN GASPILLÉ" (user's wording: wasted tokens speak louder than
+  re-billing), 89 € "UNE SEULE FOIS", TICKET RÉSOLU. Ch2 "Un agent
+  auditable" starts on ch1's last frame (hard cut, pixel-exact: it builds
+  ch1's scene and calls its update at its end): a lens glides along the
+  necklace to the 5th bead, the LLM call that decided the refund, which
+  opens into a Temporal Web UI window (Workflow `support-ticket-4821`,
+  Event History tab, the event expanded with Input and Result as
+  realistic JSON of an LLM-call Activity, the messages in, a structured
+  `refund_payment` tool call out, never plain strings), the camera
+  pushes in, and a neon AUDITABLE stamp lands. Ch3 the human validation:
+  a 1 200 € refund above the agent's 500 € threshold pauses on a
+  Validation node, the app's light sleeps (no compute), the sun and the
+  moon cross the sky J+1 to J+3, the manager approves and a Signal pulse
+  resumes the thread. Then the outro: a thread closes into the Temporal
+  symbol above the end card. The video has no recap (user's choice: it
+  takes too long), no customer names, no proof-point chapter and no
+  "What you can build" chapter. Never mention Replit.
 - Cinematic like security: a camera layer per scene, the camera
   zoom-through (`setCamera`) at every boundary but ch1 to ch2, one
   dramatic beat per scene (the intro's loop breaking red on "en

@@ -54,9 +54,10 @@ Each video is a theme:
   searchable audit trail.
 - **Agents IA en production** (`agents-in-production`): in French, for the
   Tech.Rocks event in Paris, and unlisted on the home page; for developers,
-  architects and CTOs, how Durable Execution with Temporal keeps an AI
-  agent's progress through a crash, with nothing redone or billed again,
-  then the Event History as the agent's audit trail in the Temporal UI
+  architects and CTOs, how Temporal records each step of an AI agent as
+  an event, so that after a crash another instance replays the events to
+  catch up and carries on, with nothing redone and no token wasted, then
+  the Event History as the agent's audit trail in the Temporal UI
   (input, result, time of each decision), then a human validation (above
   a threshold, the agent waits days for a manager with no compute, then
   resumes on the Signal).
