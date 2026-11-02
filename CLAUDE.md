@@ -48,7 +48,7 @@ video is a theme:
   approvals in code the model cannot bypass, the Event History as a
   searchable audit trail
 - `agents-in-production`: Agents IA en production, a video in French for
-  the Teck.Rocks event in Paris, unlisted (hidden home card): for
+  the Tech.Rocks event in Paris, unlisted (hidden home card): for
   developers, architects and CTOs, what breaks when an AI agent runs in
   production (crashes, overloaded APIs, a refund made twice, LLM calls
   billed again), how Durable Execution with Temporal fixes it, what else it

@@ -43,9 +43,6 @@
 
   scene({
     chapter: 3, title: 'Prêt pour la production',
-    sources: [
-      { label: 'Documentation Temporal, Durable AI', url: 'https://docs.temporal.io/ai' },
-    ],
     subs: SUBTITLES.map(text => ({ text })),
     build(root, s) {
       s.tiles = BENEFITS.map(({ tile }) => makeBenefitTile(root, tile));

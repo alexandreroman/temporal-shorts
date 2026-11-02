@@ -20,7 +20,7 @@
     ],
     build(root, s) {
       s.svg = svgLayer(root);
-      s.t = makeTitleBlock(root, 'TECK.ROCKS PARIS', 'Votre agent IA<br>est-il prêt pour la prod\u202f?',
+      s.t = makeTitleBlock(root, 'TECH.ROCKS PARIS', 'Votre agent IA<br>est-il prêt pour la prod\u202f?',
         "L'EXÉCUTION DURABLE AVEC TEMPORAL", { titleFont: TITLE.font, titleLineHeight: 1.04, box: TITLE.box });
       s.loop = makeAgentLoop(root, s.svg, LOOP.cx, LOOP.cy, LOOP.r, {
         node: LOOP.node, labels: ['Réfléchir', 'Agir', 'Observer'], centerLabel: 'Boucle<br>agentique',

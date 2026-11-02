@@ -35,13 +35,6 @@
 
   scene({
     chapter: 4, title: 'Déjà en production',
-    sources: [
-      { label: 'Blog Temporal, mai 2025', url: 'https://temporal.io/blog/improving-java-sdk-codex-openai' },
-      {
-        label: 'Communiqué Temporal, septembre 2026',
-        url: 'https://temporal.io/news/temporal-raises-550m-at-a-12-55b-valuation',
-      },
-    ],
     subs: [{ text: SUBTITLE }],
     build(root, s) {
       s.svg = svgLayer(root);

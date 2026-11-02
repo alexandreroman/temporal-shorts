@@ -660,7 +660,7 @@ below and the card order in [Home page design](feedback_home-page.md).
 
 ### agents-in-production
 
-- A video of 60 s at most for the Teck.Rocks event in Paris: the benefits
+- A video of 60 s at most for the Tech.Rocks conference in Paris: the benefits
   of Temporal for AI agents in production, for developers, architects and
   CTOs, light on technique, no code. `make timeline` must report a TOTAL
   of 60 s or less (aim 55-58): subtitles are rephrased or trimmed before
@@ -682,7 +682,7 @@ below and the card order in [Home page design](feedback_home-page.md).
   French labels through opt-in options whose defaults keep the English
   text (`makeAgentLoop` labels, `makeCallCard` `toolLabel`,
   `makeMemBlocks` `steps`); the other themes render pixel-identical.
-- Kicker "TECK.ROCKS PARIS", title "Votre agent IA / est-il prêt pour la
+- Kicker "TECH.ROCKS PARIS", title "Votre agent IA / est-il prêt pour la
   prod ?" at `titleFont: 100`, tagline "L'EXÉCUTION DURABLE AVEC
   TEMPORAL", the French agent loop on the right. End card "Agents IA en
   production", tagline "FIABLES, DE LA DÉMO À LA PROD". No URL or QR code
@@ -700,6 +700,9 @@ below and the card order in [Home page design](feedback_home-page.md).
   D'IA: OpenAI Agents SDK, Pydantic AI). Ch4 "Déjà en production": the
   Temporal logo linked to OpenAI (Codex), Cursor and Lovable, names as
   text, no logos. No "What you can build" chapter. Never mention Replit.
+- The video plays at the conference: its scenes carry no `sources` field
+  (the player shows none); the research sources live only in
+  `script.md`, `### Sources`.
 
 **Why:** the themes form one series under the Temporal brand, reviewed
 closely frame by frame: a viewer moving between them meets the same title

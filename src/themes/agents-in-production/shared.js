@@ -1,5 +1,5 @@
 // ===================== Agents IA en production helpers (shared by the scenes of this theme)
-// The video text is French (Teck.Rocks Paris): labels below are French, with a no-break space (\u00a0) before ":"
+// The video text is French (Tech.Rocks Paris): labels below are French, with a no-break space (\u00a0) before ":"
 // and a narrow no-break space (\u202f) before "?", "!" and ";".
 
 // ---------- the running example: a customer support agent handles ticket #4821, Léa asks for a refund of 89 €

@@ -10,7 +10,7 @@ animation shows.
 
 ## Audience and goal
 
-A tech audience at the Teck.Rocks event in Paris: developers, architects
+A tech audience at the Tech.Rocks event in Paris: developers, architects
 and CTOs. The video shows the benefits of Temporal for AI agents in
 production, light on technique, with no code on screen. It runs 60 s at
 most: subtitles are rephrased or trimmed before any time is added.
@@ -43,9 +43,9 @@ its proof point, as ai-agent-security does.
 
 ### Sources
 
-Third-party companies appear as text, never as logos. Each scene's
-`sources` field links the pages below from the live player and the
-Markdown version.
+Third-party companies appear as text, never as logos. The pages below
+are a research record: the scenes carry no `sources` field, as the video
+plays at the conference.
 
 - Chapter 4, Codex: OpenAI runs Codex on Temporal (Temporal blog, May
   2025):
@@ -60,7 +60,7 @@ Markdown version.
 ## Intro
 
 - **0:01** Votre agent IA marche en démo. Mais en production ?
-  - Visuals: Temporal logo, kicker "TECK.ROCKS PARIS", title "Votre agent
+  - Visuals: Temporal logo, kicker "TECH.ROCKS PARIS", title "Votre agent
     IA est-il prêt pour la prod ?", tagline "L'EXÉCUTION DURABLE AVEC
     TEMPORAL"; on the right, the agentic loop draws (Réfléchir, the LLM
     orb, then Agir and Observer, "Boucle agentique" in its center) and a
