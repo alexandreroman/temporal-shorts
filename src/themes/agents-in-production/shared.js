@@ -19,79 +19,423 @@ const TICKET_HISTORY = TICKET_STEPS.flatMap(step => [
 // The refund the customer asks for, in euros
 const REFUND = 89;
 
-// ---------- labels of the crash and the takeover in chapter 1
-const INSTANCE_NAMES = { a: 'INSTANCE A', b: 'INSTANCE B' };
-const NEW_INSTANCE = 'Nouvelle instance';
-// The status of instance A while it runs the agent, then once it has crashed
+// The status of the agent's Worker while it runs the agent (chapter 3)
 const RUNNING_STATUS = "EXÉCUTE L'AGENT";
-const CRASHED_STATUS = 'CRASH';
 
-// ---------- context panel and blocks, as in durable-ai-agents
-// Context blocks: left-aligned in the context panel, `margin` px from its left edge, `gap` px apart (see memSlotX)
-const MEM_BLOCK = { w: 76, h: 56, margin: 20, gap: 12 };
-// The context panel (makeMemory), in French: "Contexte", "VIDE" once a crash wipes it
-const makeContext = (p, w, h) => makeMemory(p, w, h, { label: 'Contexte', emptyText: 'VIDE' });
-// n context blocks of the ticket, one per row of TICKET_HISTORY, each showing its step's icon
-const makeTicketBlocks = (p, n) => makeMemBlocks(p, n, MEM_BLOCK.w, MEM_BLOCK.h, { steps: TICKET_STEPS });
+// ===================== "le fil de l'exécution": the visual language of the video
+// One language for every scene, drawn on the starry sky, with no boxes and no grid:
+// - the thread (makeThread, setThread): the agent's execution, a curve whose lit part, a violet to UV gradient with a
+//   glow, runs from its start to its head over a dim track (the route ahead); the lit part can go dark, turn red, and
+//   the thread can snap, a gap opening at a point (makeShards: the slivers of light it bursts into)
+// - the step nodes (makeNode, setNodeState): orbs on the thread, each with its step icon, and its French label under
+//   it; idle, running, paused, done or crashed
+// - the Event History necklace (makeNecklace): a string hanging under the thread, outside the app, whose clasp is the
+//   Temporal symbol, with EVENT HISTORY written along it; its beads (makeBead, placeBead) drop from the nodes and
+//   string on, UV for an LLM call and neon for a tool call, each with its step icon; they freeze as they are saved
+//   and flare as a replay reads them (placeNecklaceRunner: the light that runs along the string bead to bead)
+// - the app light (makeAppLight, placeAppLight): the instance running the agent, a halo round the thread's head,
+//   named in small mono above it, carrying its context as motes of light (makeMotes, moteOrbit)
+// - the light counters (makeLightCounter): a label, a glowing value, coins of light (the LLM calls billed) and a note
+// FIL is chapter 1's layout, whose last frame chapter 2 opens on.
 
-// ---------- counters
-// LLM calls billed: a counter tile with a strip of 8 cells, one per call; w: width in px, 330 or more for the strip
-// to fit
-function makeBill(p, w = 380) {
-  const e = makeCounter(p, 'Appels LLM facturés', w, { h: 200 });
-  const cell = `<i style="display:block;width:30px;height:16px;background:rgba(${RGB.ink},.08);`
-    + 'border-radius:3px"></i>';
-  e.insertAdjacentHTML('beforeend',
-    `<div class="sq" style="display:flex;gap:6px;margin-top:10px">${cell.repeat(8)}</div>`);
-  e.cells = e.querySelectorAll('.sq i');
+// ---------- chapter 1's layout, in whole pixels on the stage: the thread winds across the upper half of the frame,
+// from its start (where the app light is born) through the four step nodes, troughs and crests of a wave so each
+// node's label sits clear under it, to its end; the necklace hangs below it, right of the counters at the lower left
+const FIL = {
+  start: [180, 330],
+  nodes: [[420, 420], [790, 280], [1160, 420], [1530, 280]],
+  end: [1700, 350],
+  // the string from x0 to x1, its ends at y, its middle `sag` px lower; the beads' x, one per row of TICKET_HISTORY
+  necklace: { x0: 690, x1: 1790, y: 630, sag: 80, slots: [770, 906, 1042, 1178, 1314, 1450, 1586, 1722] },
+  // the counters: their left edge and top
+  bill: { x: 120, y: 572 },
+  refund: { x: 120, y: 726 },
+  // TICKET RÉSOLU, under the thread's end
+  done: { x: 1660, y: 442 },
+};
+// the thread's points: its start, the nodes, its end
+FIL.points = [FIL.start, ...FIL.nodes, FIL.end];
+
+// ---------- the thread
+// SVG path of a wave through points [[x, y], ...]: an S-curve between each two points (sCurveD), leaving and reaching
+// each one level, so every point is a crest, a trough or a step of the wave
+function waveD(points) {
+  let d = `M ${points[0][0]} ${points[0][1]}`;
+  for (let i = 1; i < points.length; i++) {
+    const [px, py] = points[i - 1];
+    const [x, y] = points[i];
+    const xm = (px + x) / 2;
+    d += ` C ${xm} ${py} ${xm} ${y} ${x} ${y}`;
+  }
+  return d;
+}
+// Number of threads and necklaces built so far: it makes the ids of their gradients and filters unique
+let filCount = 0;
+// The thread along the SVG path d, in the SVG layer svg: a dim track, then the lit part, a violet to UV gradient
+// across the path's width, over a blurred glow. width: the lit stroke's width. Returns { track, glow, lit, L (the
+// path's length), at(len) (the point at len px along it, [x, y]), lengthAtX(x) (for a path that runs left to right:
+// how far along it x is) }.
+function makeThread(svg, d, { width = 4 } = {}) {
+  filCount += 1;
+  const gradientId = `fil-gradient-${filCount}`, blurId = `fil-blur-${filCount}`;
+  const track = path(svg, d, `rgba(${RGB.ink},.16)`, 3, false);
+  // the path's left and right ends, sampled along it: getBBox() reads nothing while the scene is hidden, as it is
+  // when the scenes are built
+  const xs = Array.from({ length: 65 }, (_, i) => track.getPointAtLength(track._L * i / 64).x);
+  const left = Math.min(...xs), right = Math.max(...xs);
+  svg.querySelector('defs').insertAdjacentHTML('beforeend',
+    `<linearGradient id="${gradientId}" gradientUnits="userSpaceOnUse" x1="${left}" y1="0" x2="${right}"`
+    + ` y2="0"><stop offset="0" stop-color="${C.violet}"/><stop offset="1" stop-color="${C.uv}"/></linearGradient>`
+    + `<filter id="${blurId}" filterUnits="userSpaceOnUse" x="-200" y="-200" width="2320" height="1480">`
+    + '<feGaussianBlur stdDeviation="7"/></filter>');
+  const gradient = `url(#${gradientId})`;
+  const glow = path(svg, d, gradient, width * 4, false);
+  glow.setAttribute('filter', `url(#${blurId})`);
+  const lit = path(svg, d, gradient, width, false);
+  const L = track._L;
+  const at = len => {
+    const p = track.getPointAtLength(clamp(len, 0, L));
+    return [p.x, p.y];
+  };
+  const lengthAtX = x => {
+    let lo = 0, hi = L;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      if (at(mid)[0] < x) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  };
+  return { track, glow, lit, gradient, L, at, lengthAtX };
+}
+// stroke-dasharray showing the first `shown` px of a path L px long, but for a gap `gap` px wide centered gapAt px
+// along it. A dash of length 0 would draw a dot with the round cap: the part after the gap shows only once it is
+// longer than nothing.
+function gapDash(shown, L, gapAt, gap) {
+  const before = gapAt - gap / 2, after = gapAt + gap / 2;
+  if (gap <= 0 || shown <= before) return `${shown} ${2 * L}`;
+  if (shown <= after) return `${before} ${2 * L}`;
+  return `${before} ${gap} ${shown - after} ${2 * L}`;
+}
+// Draws the thread: its track up to `track` (0 to 1) of its length, its lit part from its start to `lit` px along it;
+// a gap `gap` px wide at `gapAt` px through both (a snap); dark (0 to 1) fades the lit part out, red turns it red;
+// o: the whole thread's opacity
+function setThread(thread, { track = 1, lit = 0, gapAt = 0, gap = 0, dark = 0, red = false, o = 1 }) {
+  const { L } = thread;
+  thread.track.setAttribute('stroke-dasharray', gapDash(track * L, L, gapAt, gap));
+  thread.track.style.opacity = track > 0 ? o : 0;
+  const litO = lit > 0.5 ? o * (1 - dark) : 0;
+  const dash = gapDash(lit, L, gapAt, gap);
+  const color = red ? C.red : thread.gradient;
+  thread.lit.setAttribute('stroke-dasharray', dash);
+  thread.lit.setAttribute('stroke', color);
+  thread.lit.style.opacity = litO;
+  thread.glow.setAttribute('stroke-dasharray', dash);
+  thread.glow.setAttribute('stroke', color);
+  thread.glow.style.opacity = 0.55 * litO;
+}
+// Shards of a snapped thread: n slivers of light in a color (an RGB triplet)
+function makeShards(root, n, rgb) {
+  return Array.from({ length: n }, () => E(root, '', '', {
+    width: '5px', height: '20px', borderRadius: '3px', background: `rgb(${rgb})`,
+    boxShadow: glowShadow(rgb, 1, { blur: 12, alpha: 0.8 }),
+  }));
+}
+// The shards burst from (x, y) at `at`: each flies out its own hashed way (seed varies them between bursts), slows
+// down, falls and spins, and fades out within d seconds
+function placeShards(shards, t, at, x, y, { d = 0.9, reach = 260, seed = 0 } = {}) {
+  const u = P(t, at, d, linear);
+  shards.forEach((e, i) => {
+    const angle = (i / shards.length + 0.5 * hash(seed + 3 * i + 1)) * 2 * Math.PI;
+    const dist = reach * (0.45 + 0.55 * hash(seed + 3 * i + 2)) * easeOut(u);
+    const spin = (hash(seed + 3 * i + 3) * 2 - 1) * 540 * u;
+    const shown = u > 0 && u < 1;
+    place(e, x + Math.cos(angle) * dist, y + Math.sin(angle) * dist + 220 * u * u, 1, shown ? (1 - u) ** 1.5 : 0,
+      angle * 180 / Math.PI + 90 + spin);
+  });
+}
+
+// ---------- the step nodes
+// An orb `size` px wide with an `icon` px icon; its label, `label.font` px, in a fixed box `label.gap` px under it;
+// the check of a done node, `check` px, on its ring at the top right
+const NODE = { size: 88, icon: 36, check: 26, label: { gap: 30, w: 320, h: 28, font: 22 } };
+// The look of each state: the ring, icon and label colors, the glow (an RGB triplet), the spinner of a running node,
+// the slow breathing glow of a paused one, the check of a done one
+const NODE_STATES = {
+  idle: { ring: C.line, icon: C.slate, label: C.slate },
+  running: { ring: C.violet, icon: C.ink, label: C.ink, rgb: RGB.violet, spin: true },
+  paused: { ring: C.violet, icon: C.ink, label: C.ink, rgb: RGB.violet, breathe: true },
+  done: { ring: C.neon, icon: C.ink, label: C.ink, check: true },
+  crashed: { ring: C.red, icon: C.red, label: C.red, rgb: RGB.red },
+};
+// A step node: the orb with its icon, the spinner round it, the check and the label under it; place() centers the
+// orb. Solid, so the thread passes under it.
+function makeNode(root, icon, label) {
+  const { size, check } = NODE;
+  const node = E(root, '', '', { width: size + 'px', height: size + 'px' });
+  const ring = size + 18;
+  node.spin = E(node, '', '', {
+    left: (size - ring) / 2 + 'px', top: (size - ring) / 2 + 'px', width: ring + 'px', height: ring + 'px',
+    borderRadius: '50%', border: '3px solid transparent', borderTopColor: C.violet, borderRightColor: C.violet,
+  });
+  node.orb = E(node, ICON(icon, NODE.icon, C.slate, 1.8), '', {
+    width: size + 'px', height: size + 'px', borderRadius: '50%', background: C.bg, border: `2px solid ${C.line}`,
+    display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 1,
+  });
+  node.icon = node.orb.querySelector('svg');
+  // the check's center on the ring, 45 degrees up and right
+  const checkAt = Math.round(size / 2 + size / 2 * Math.SQRT1_2 - check / 2);
+  node.check = E(node, ICON('check', 18, C.bg, 3), '', {
+    left: checkAt + 'px', top: Math.round(size / 2 - size / 2 * Math.SQRT1_2 - check / 2) + 'px',
+    width: check + 'px', height: check + 'px', borderRadius: '50%', background: C.neon, display: 'flex',
+    alignItems: 'center', justifyContent: 'center',
+  });
+  const { gap, w, h, font } = NODE.label;
+  node.label = E(node, label, '', {
+    left: (size - w) / 2 + 'px', top: size + gap + 'px', width: w + 'px', height: h + 'px',
+    lineHeight: h + 'px', textAlign: 'center', fontSize: font + 'px', whiteSpace: 'nowrap', opacity: 1,
+  });
+  return node;
+}
+// Sets a node's state (a key of NODE_STATES); the spinner turns and the paused glow breathes on the ambient clock
+function setNodeState(node, state) {
+  const look = NODE_STATES[state];
+  node.orb.style.borderColor = look.ring;
+  node.icon.setAttribute('stroke', look.icon);
+  node.label.style.color = look.label;
+  const breath = look.breathe ? 0.55 + 0.45 * Math.sin(G * 2.4) : 1;
+  node.orb.style.boxShadow = look.rgb ? glowShadow(look.rgb, breath, { blur: 34, spread: 4, alpha: 0.55 }) : '';
+  node.spin.style.opacity = look.spin ? 1 : 0;
+  node.spin.style.transform = look.spin ? `rotate(${Math.round((G * 320) % 360)}deg)` : '';
+  node.check.style.opacity = look.check ? 1 : 0;
+}
+
+// ---------- the Event History necklace and its beads
+// A bead `size` px wide with an `icon` px step icon; the ring of a saved bead, `ring` px wide
+const BEAD = { size: 44, icon: 22, ring: 58 };
+// The necklace: the string from (x0, y) to (x1, y), its middle `sag` px lower, fading out at its free end; its clasp,
+// the official Temporal symbol `clasp` px wide, against its start; `label` written along it, labelDy px under it; a
+// note under the clasp. slots: the beads' x. Returns the necklace with its string, text, clasp and note, slots (the
+// beads' resting centers, [x, y] in whole pixels) and atX(x) (the point of the string at x).
+function makeNecklace(root, svg, {
+  x0, x1, y, sag, slots, clasp = 64, label = 'EVENT HISTORY', note = "Hors de l'app", labelDy = 54,
+}) {
+  filCount += 1;
+  const gradientId = `fil-string-${filCount}`, labelPathId = `fil-label-${filCount}`;
+  const curve = dy => `M ${x0} ${y + dy} Q ${(x0 + x1) / 2} ${y + 2 * sag + dy} ${x1} ${y + dy}`;
+  svg.querySelector('defs').insertAdjacentHTML('beforeend',
+    `<linearGradient id="${gradientId}" gradientUnits="userSpaceOnUse" x1="${x0}" y1="0" x2="${x1}" y2="0">`
+    + `<stop offset="0" stop-color="${C.slate}" stop-opacity=".7"/>`
+    + `<stop offset=".9" stop-color="${C.slate}" stop-opacity=".7"/>`
+    + `<stop offset="1" stop-color="${C.slate}" stop-opacity="0"/></linearGradient>`
+    + `<path id="${labelPathId}" d="${curve(labelDy)}"/>`);
+  const neck = { x0, x1, y, sag };
+  neck.string = path(svg, curve(0), `url(#${gradientId})`, 2, false);
+  neck.text = document.createElementNS(SVGNS, 'text');
+  neck.text.innerHTML = `<textPath href="#${labelPathId}" startOffset="50%" text-anchor="middle">${label}</textPath>`;
+  Object.entries({ 'font-family': 'Mono', 'font-size': 18, 'letter-spacing': 5.4, fill: C.slate })
+    .forEach(([name, value]) => neck.text.setAttribute(name, value));
+  neck.text.style.opacity = 0;
+  svg.appendChild(neck.text);
+  neck.atX = x => {
+    const u = (x - x0) / (x1 - x0);
+    return [x, y + 4 * u * (1 - u) * sag];
+  };
+  neck.slots = slots.map(x => neck.atX(x).map(Math.round));
+  neck.claspAt = [x0 - clasp / 2 - 6, y];
+  neck.clasp = E(root,
+    `<img src="${assetUrl('assets/temporal-symbol-light-cropped.svg')}" style="display:block;width:${clasp}px;`
+    + `height:${clasp}px">`, '', { width: clasp + 'px', height: clasp + 'px' });
+  neck.clasp.style.filter = `drop-shadow(0 0 14px rgba(${RGB.violet},.55))`;
+  neck.note = E(root, note, 'mono', {
+    width: '220px', height: '20px', lineHeight: '20px', textAlign: 'center', fontSize: '14px',
+    letterSpacing: '.14em', textTransform: 'uppercase', color: C.slate, whiteSpace: 'nowrap',
+  });
+  return neck;
+}
+// Shows the necklace from `at`: the clasp pops, the string draws from it, then its label and note fade in; o: its
+// opacity
+function placeNecklace(neck, t, at, o = 1) {
+  const pop = backPop(t, at - 0.1);
+  place(neck.clasp, neck.claspAt[0], neck.claspAt[1], pop.s, pop.o * o);
+  draw(neck.string, P(t, at, 0.8), o);
+  const label = P(t, at + 0.4, 0.5) * o;
+  neck.text.style.opacity = label;
+  place(neck.note, neck.claspAt[0], neck.claspAt[1] + 58, 1, label);
+}
+// A bead of the necklace, with its step icon: UV for an LLM call, neon for a tool call; its ring shows once saved
+function makeBead(root, icon, isModelCall) {
+  const { size, ring } = BEAD;
+  const bead = E(root, ICON(icon, BEAD.icon, isModelCall ? C.ink : C.bg, 2), '', {
+    width: size + 'px', height: size + 'px', borderRadius: '50%', background: isModelCall ? C.uv : C.neon,
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+  });
+  bead.ring = E(bead, '', '', {
+    left: (size - ring) / 2 + 'px', top: (size - ring) / 2 + 'px', width: ring + 'px', height: ring + 'px',
+    borderRadius: '50%', border: `2px solid ${C.ink}`,
+  });
+  bead.rgb = isModelCall ? RGB.uv : RGB.neon;
+  return bead;
+}
+// How long a bead takes to drop from its node to its slot
+const BEAD_DROP = 0.55;
+// A bead dropped at dropAt from `from` ([x, y]) onto its slot (x, y): it leaves sideways and falls (a curve whose
+// control point is level with its start, above the slot), growing to its size. It lands BEAD_DROP seconds later and
+// freezes there, saved: a flash of its color, and its ring closes in from wide and stays, faint. replayAt: when a
+// replay reads it, a violet flare. o: its opacity. Returns the time it lands.
+function placeBead(bead, t, { x, y, from, dropAt, replayAt = null, o = 1 }) {
+  const landAt = dropAt + BEAD_DROP;
+  if (t < dropAt) {
+    place(bead, x, y, 1, 0);
+    return landAt;
+  }
+  const u = P(t, dropAt, BEAD_DROP, linear);
+  const [x0, y0] = from;
+  const bx = x0 + (x - x0) * (1 - (1 - u) ** 2);
+  const by = y0 + (y - y0) * u * u;
+  const grow = lerp(0.5, 1, P(t, dropAt, BEAD_DROP * 0.5));
+  const flare = replayAt === null ? 0 : P(t, replayAt, 0.08, linear) * (1 - P(t, replayAt + 0.1, 0.6));
+  const bump = swell(t, landAt - 0.1, 0.14) * (1 + 0.16 * flare);
+  place(bead, u < 1 ? bx : x, u < 1 ? by : y, grow * bump, o);
+  const saved = P(t, landAt, 0.35, easeOut);
+  const flash = t >= landAt ? 1 - P(t, landAt, 0.6) : 0;
+  // no transform once it has closed in, so it rasters the same whatever frames came before
+  bead.ring.style.transform = saved < 1 ? `scale(${lerp(2.2, 1, saved).toFixed(3)})` : '';
+  bead.ring.style.opacity = t >= landAt ? Math.max(lerp(1, 0.4, P(t, landAt + 0.35, 0.5)), flare) : 0;
+  bead.ring.style.borderColor = flare > 0.05 ? C.violet : C.ink;
+  const glows = [glowShadow(bead.rgb, Math.max(flash, 0.35), { blur: 26, spread: 4, alpha: 0.8 }),
+    glowShadow(RGB.violet, flare, { blur: 40, spread: 12, alpha: 0.95 })].filter(Boolean);
+  bead.style.boxShadow = glows.join(',');
+  return landAt;
+}
+// The replay's light along the necklace: a spark that reaches slot i at times[i], running along the string from one
+// slot to the next, and fades out just after the last one
+function placeNecklaceRunner(spark, neck, t, times) {
+  const last = times.length - 1;
+  if (t < times[0] - 0.1 || t > times[last] + 0.3) {
+    place(spark, 0, 0, 1, 0);
+    return;
+  }
+  let x = neck.slots[last][0];
+  for (let i = 0; i < last; i++) {
+    if (t < times[i + 1]) {
+      x = lerp(neck.slots[i][0], neck.slots[i + 1][0], clamp((t - times[i]) / (times[i + 1] - times[i])));
+      break;
+    }
+  }
+  const [rx, ry] = neck.atX(x);
+  place(spark, rx, ry, 1, P(t, times[0] - 0.1, 0.1, linear) * (1 - P(t, times[last] + 0.05, 0.25, linear)));
+}
+
+// ---------- the app light
+// The halo, `halo` px wide; the head, `core` px; the name and status of the instance, in a fixed box `label.gap` px
+// above the head; the motes of its context circle the head at `moteR` px, clear of a node's orb and label
+const LIGHT = { halo: 220, core: 16, moteR: 62, mote: 10, label: { gap: 74, w: 200, h: 40 } };
+// The light of an app instance: its halo and head (build it before the nodes, which then cover the head when it
+// reaches one), and its label (name, then status)
+function makeAppLight(root) {
+  const light = {};
+  light.halo = E(root, '', '', { width: LIGHT.halo + 'px', height: LIGHT.halo + 'px', borderRadius: '50%' });
+  light.core = E(root, '', '', {
+    width: LIGHT.core + 'px', height: LIGHT.core + 'px', borderRadius: '50%', background: C.ink,
+  });
+  const { w, h } = LIGHT.label;
+  light.label = E(root, '<div style="height:22px;line-height:22px;font-size:16px;letter-spacing:.14em;'
+    + `color:${C.ink}"></div><div style="height:18px;line-height:18px;font-size:14px;letter-spacing:.12em"></div>`,
+  'mono', { width: w + 'px', height: h + 'px', textAlign: 'center', whiteSpace: 'nowrap' });
+  [light.name, light.status] = light.label.children;
+  return light;
+}
+// halo background in a color (an RGB triplet)
+const lightHalo = rgb => `radial-gradient(circle, rgba(${rgb},.5) 0%, rgba(${rgb},.18) 38%, rgba(${rgb},0) 70%)`;
+// Places the app light with its head at (x, y): o its opacity, s its scale (a birth, a death), rgb the halo's color;
+// name and status in its label (statusColor), labelO the label's opacity; the label's center stays between
+// labelMinX and labelMaxX, so it never leaves the frame
+function placeAppLight(light, x, y, {
+  o = 1, s = 1, rgb = RGB.violet, name = '', status = '', statusColor = C.slate, labelO = o, labelMinX = 220,
+  labelMaxX = 1700,
+} = {}) {
+  const halo = lightHalo(rgb);
+  if (light.halo._bg !== halo) {
+    light.halo.style.background = halo;
+    light.halo._bg = halo;
+  }
+  place(light.halo, x, y, s, o);
+  place(light.core, x, y, s, o);
+  light.core.style.boxShadow = glowShadow(rgb, 1, { blur: 22, spread: 6, alpha: 0.9 });
+  setText(light.name, name);
+  setText(light.status, status);
+  light.status.style.color = statusColor;
+  const { gap, h } = LIGHT.label;
+  place(light.label, Math.round(clamp(x, labelMinX, labelMaxX)), Math.round(y - gap - h / 2), 1, labelO);
+}
+// The context an app light carries: one mote of light per color (RGB triplets), e.g. one per result it holds
+const makeMotes = (root, rgbs) => rgbs.map(rgb => makeGlowDot(root, LIGHT.mote, rgb, { blur: 12, spread: 2 }));
+// Where mote i of n circles a head at (x, y) at ambient time g: evenly spaced on a circle of radius r
+function moteOrbit(x, y, i, n, g, r = LIGHT.moteR) {
+  const angle = g * 1.5 + i * 2 * Math.PI / n;
+  return [x + r * Math.cos(angle), y + r * Math.sin(angle)];
+}
+
+// ---------- the light counters
+// A counter's box, which holds its parts in whole pixels: the value's top, height and font size, the coins' size,
+// gap and left edge
+const COUNTER = { w: 440, h: 96, valueTop: 30, valueH: 66, valueFont: 60, coin: 30, coinGap: 10, coinsLeft: 66 };
+// A counter with no box, COUNTER.w px wide, placed by its left edge and top (placeLightCounter): its label (mono,
+// slate), then its value, large and glowing, with `coins` coins of light after it (the LLM calls billed), and a note
+// (neon) at noteLeft, noteTop px. Returns the counter with its value, coins and note.
+function makeLightCounter(root, label, { coins = 0, noteLeft = 0, noteTop = 104 } = {}) {
+  const { w, h, valueTop, valueH, valueFont, coin, coinGap, coinsLeft } = COUNTER;
+  const e = E(root, `<div class="mono" style="position:absolute;left:0;top:0;height:20px;line-height:20px;`
+    + `font-size:16px;letter-spacing:.14em;color:${C.slate};white-space:nowrap">${label}</div>`, '', {
+    width: w + 'px', height: h + 'px',
+  });
+  e.value = E(e, '', '', {
+    top: valueTop + 'px', height: valueH + 'px', lineHeight: valueH + 'px', fontSize: valueFont + 'px',
+    whiteSpace: 'nowrap', opacity: 1,
+  });
+  e.coins = Array.from({ length: coins }, (_, i) => E(e, ICON('coin', 20, C.ink, 2), '', {
+    left: coinsLeft + i * (coin + coinGap) + 'px', top: valueTop + (valueH - coin) / 2 + 'px', width: coin + 'px',
+    height: coin + 'px', borderRadius: '50%', background: C.uv, display: 'flex', alignItems: 'center',
+    justifyContent: 'center',
+  }));
+  e.note = E(e, '', 'mono', {
+    left: noteLeft + 'px', top: noteTop + 'px', height: '26px', lineHeight: '26px', fontSize: '22px',
+    letterSpacing: '.12em', color: C.neon, whiteSpace: 'nowrap', transformOrigin: '0 50%',
+  });
   return e;
 }
-// n calls billed, one UV cell each; note: the neon text next to the number (e.g. "RIEN DE REFACTURÉ")
-function setBill(b, n, note) {
-  setCounter(b, n, note, { noteColor: C.neon, numColor: C.ink });
-  b.cells.forEach((q, i) => q.style.background = i < n ? C.uv : `rgba(${RGB.ink},.08)`);
+// Places a light counter with its left edge at x and its top at y, at opacity o
+function placeLightCounter(e, x, y, o = 1) {
+  place(e, x + COUNTER.w / 2, y + COUNTER.h / 2, 1, o);
 }
-// The customer's refund, on the scene's REMBOURSEMENTS counter tile (makeCounter, its note under the amount):
-// refunded, whether it is made yet; note: the neon text under the amount (e.g. "UNE SEULE FOIS")
-function setRefunds(e, refunded, note) {
-  setCounter(e, `${refunded ? REFUND : 0}\u00a0€`, note, { noteColor: C.neon, numColor: C.ink });
+// Sets a light counter's value (its text, color and glow: an RGB triplet and a strength k from 0 to 1)
+function setCounterValue(e, text, { color = C.ink, rgb = RGB.violet, glow = 0 } = {}) {
+  setText(e.value, text);
+  e.value.style.color = color;
+  e.value.style.textShadow = glowShadow(rgb, glow, { blur: 28, alpha: 0.9 });
 }
-
-// ---------- the crash and the takeover of chapter 1 (adapted from durable-ai-agents' placeTakeover)
-// Instance A runs the agent from runAt, crashes at crashAt (CRASH, a red context panel, VIDE from emptyAt), shaken by
-// [sx, sy], then leaves like a dead machine from aDrop: it greys, drops and fades out with its context panel. A new
-// copy, instance B, slides in to the same place at bIn, the panel with it. The scene sets B's status.
-// s: the scene's instance panels A and B, its context panel mem and blocks mblocks. app, mem: the centers of the
-// instance and context panels, mem.w the context panel's width and mem.slotY the line of its blocks. aIn: A's pop-in
-// (a backPop); memIn: the context panel's fade-in; blockA(i): [grow, fall] of A's block i; blockB(i): the grow of B's.
-// Returns B's arrivingInstance: its dx moves what slides in with it.
-function placeTakeover(s, t, opts) {
-  const { app, mem, shake: [sx, sy], aIn, runAt, crashAt, emptyAt, aDrop, bIn, memIn, blockA, blockB } = opts;
-  const dead = t >= crashAt;
-  const leave = leavingInstance(t, aDrop);
-  place(s.A, app.x + sx, app.y + sy + leave.dy, aIn.s, aIn.o * leave.o);
-  if (dead) setAppStatus(s.A, CRASHED_STATUS, 'crashed');
-  else setAppStatus(s.A, RUNNING_STATUS, t >= runAt ? 'running' : 'idle');
-  const arrive = arrivingInstance(t, bIn);
-  place(s.B, app.x + arrive.dx, app.y, 1, arrive.o);
-  // the context panel moves with the instance on screen (A, then B), so it never floats without its app
-  const rider = takeoverRider(t, aDrop, bIn, [sx, sy]);
-  place(s.mem, mem.x + rider.dx, mem.y + rider.dy, 1, memIn * rider.o);
-  s.mem.style.borderColor = dead && !rider.onB ? C.red : C.line;
-  s.mem.empty.style.opacity = rider.onB ? 0 : P(t, emptyAt, 0.4);
-  s.A.style.filter = rider.grey;
-  s.mem.style.filter = rider.grey;
-  // the blocks of A have all fallen before A leaves
-  s.mblocks.forEach((b, i) => {
-    const x = memSlotX(mem.x - mem.w / 2, i, MEM_BLOCK);
-    if (rider.onB) {
-      placeMemBlock(b, x, mem.slotY, blockB(i), 0);
-    } else {
-      const [grow, fall] = blockA(i);
-      placeMemBlock(b, x, mem.slotY, grow, fall, { dx: sx, dy: sy });
+// Coins of light: coin i drops into its place at times[i] (none before), from just above it, and lands with a flash
+// of light; the coins with no time stay hidden
+function placeCoins(e, t, times) {
+  e.coins.forEach((coin, i) => {
+    const at = times[i];
+    if (at === undefined || t < at) {
+      coin.style.opacity = 0;
+      return;
     }
+    const fall = P(t, at, 0.3, easeIn);
+    coin.style.opacity = P(t, at, 0.12, linear);
+    coin.style.transform = `translateY(${Math.round(-16 * (1 - fall))}px) scale(${swell(t, at + 0.2, 0.2).toFixed(3)})`;
+    const flash = fall >= 1 ? 1 - P(t, at + 0.3, 0.6) : 0;
+    coin.style.boxShadow = glowShadow(RGB.uv, Math.max(flash, 0.4), { blur: 18, spread: 2, alpha: 0.9 });
   });
-  return arrive;
+}
+// The note of a light counter: its text, slammed in at `at` (slam()) with a neon glow
+function slamNote(e, t, text, at) {
+  setText(e.note, text);
+  const hit = slam(t, at, 1.4);
+  popScale(e.note, hit);
+  e.note.style.textShadow = glowShadow(RGB.neon, hit.glow, { blur: 18, alpha: 0.9 });
 }
 
 // ---------- effects

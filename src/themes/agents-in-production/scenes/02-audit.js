@@ -1,7 +1,7 @@
 // ===================== 2. UN AGENT AUDITABLE
 // Chapter 1's Event History, read as an audit trail in the Temporal Web UI. The scene opens on chapter 1's last frame
-// (a hard cut, see TEMPORAL_SCENE): everything but the Event History card slides out to the left and fades, while the
-// card sheds its chapter 1 tags and crash marks, narrows to its rows and travels to the left of the stage. A window in
+// (a hard cut, see TEMPORAL_SCENE): chapter 1's thread and necklace slide out to the left and fade, while the Event
+// History grows out of the necklace as a card of its rows, narrows and travels to the left of the stage. A window in
 // the look of the Temporal Web UI (dark mode) slides in on the right: the Event History tab of the agent's Workflow,
 // support-ticket-4821, COMPLETED. The highlight scans the card's rows down to "Appel LLM : rembourser", the agent's
 // decision to refund the customer; a UV line ties it to the same moment in the UI, event 31, the Activity Task
@@ -27,12 +27,14 @@
   // with chapter 1's own build() and update(), so the first frame matches chapter 1's last one exactly; chapter 1
   // has no fade-out and this scene no fade-in
   const TEMPORAL_SCENE = scenes.find(sc => sc.chapter === 1);
-  // Chapter 1's Event History card: its center and size (01-temporal.js, HIST: historyInset() of its TEMPORAL panel)
-  const FROM = { x: 1382.5, y: 632, w: 795, h: 440 };
+  // The Event History card: it grows out of the middle of chapter 1's necklace (FIL), from FROM.s times its size,
+  // FROM.w px wide, then narrows; rows 70 px below its top, one every 44 px, 35 px high
+  const FROM = { x: 1240, y: 700, s: 0.4, w: 795, h: 440 };
+  const cardRowTop = i => 70 + i * 44;
   // the row of "Appel LLM : rembourser" (TICKET_HISTORY), the decision under audit, and the middle of that row, from
-  // the card's top (01-temporal.js: rows 70 px down, one every 44 px, 35 px high)
+  // the card's top
   const LIT_ROW = 4;
-  const LIT_ROW_MID = 70 + LIT_ROW * 44 + 17;
+  const LIT_ROW_MID = cardRowTop(LIT_ROW) + 17;
 
   // ---------- layout, in whole pixels on the stage (no shift)
   // The Web UI window (x 628-1800, y 262-814; with the card, the composition spans y 203-814, centered on y 508): a
@@ -348,13 +350,14 @@
     subs: [{ text: SUBTITLE, after: 4.0 }],
     build(stage, s) {
       const root = s.cam = makeCamera(stage);
-      // chapter 1's composition in a full-stage layer that slides out as one, all but its Event History card, which
-      // moves above it to play on in this scene
+      // chapter 1's composition in a full-stage layer that slides out as one, and the Event History card above it
       s.layer = E(root, '', '', { opacity: 1 });
       s.chapter1 = {};
       TEMPORAL_SCENE.build(s.layer, s.chapter1);
-      s.history = s.chapter1.history;
-      root.appendChild(s.history);
+      s.history = makeHistoryCard(root, TICKET_HISTORY, {
+        uvRow: isLLMRow, w: FROM.w, h: FROM.h, rowTop: cardRowTop, font: 21, tagTop: cardRowTop, scanH: 42, scanDy: -2,
+      });
+      s.history.rows.forEach(row => showRow(row, 1));
 
       // the Web UI window, its event table and the expansion of event 31, which pushes the events after it down
       s.win = makeWindow(root);
@@ -410,9 +413,8 @@
       const [jx, jy] = shake(t, stampAt + 0.18, 7, 0.35);
       setCamera(s.cam, t, this.dur, { ...framing, dx: framing.dx + jx, dy: framing.dy + jy, enter: 1 });
 
-      // the hard cut's follow-through: chapter 1 slides out to the left as the Event History card travels into
-      // place, shedding the tags, the crash marks and the TICKET RÉSOLU chip of chapter 1, then narrowing to its
-      // rows once they are gone
+      // the hard cut's follow-through: chapter 1 slides out to the left as the Event History card grows out of the
+      // necklace and travels into place, then narrows to its rows
       const travel = P(t, 0.15, 1.5);
       s.layer.style.transform = `translateX(${-Math.round(1100 * P(t, 0.1, 1.2, easeIn))}px)`;
       s.layer.style.opacity = 1 - P(t, 0.25, 0.9);
@@ -421,12 +423,8 @@
       card.scan.style.width = width - 36 + 'px';
       // the card and the line leave the shot as the camera pushes in: out of focus
       const offShot = lerp(1, OFF_SHOT, push);
-      place(card, lerp(FROM.x, CARD.x, travel), lerp(FROM.y, CARD.y, travel), lerp(1, ZOOM, travel), offShot);
-      const shed = 1 - P(t, 0.15, 0.4);
-      card.tags.forEach(tag => tag.style.opacity = shed);
-      card.kept.style.opacity = shed;
-      card.cut.style.opacity = shed;
-      card.done.style.opacity = shed;
+      place(card, lerp(FROM.x, CARD.x, travel), lerp(FROM.y, CARD.y, travel), lerp(FROM.s, ZOOM, travel),
+        offShot * P(t, 0.15, 0.6));
 
       // the Web UI window slides in from the right, the way the card travels, onto whole pixels
       const winIn = P(t, 1.1, 0.9, easeOut);
