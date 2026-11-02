@@ -27,21 +27,21 @@ crash, l'agent reprend là où il s'était arrêté : rien n'est refait ni refac
 
 [Watch from 0:34](/themes/agents-in-production/#t=34)
 
-Les échecs sont relancés, et une validation humaine peut attendre des jours.
-Chaque décision est tracée, avec vos SDK d'IA habituels.
+Les appels en échec sont relancés, et une validation humaine peut attendre des
+jours. Chaque décision est tracée, avec vos SDK d'IA habituels.
 
 Source: [Documentation Temporal, Durable AI](https://docs.temporal.io/ai)
 
 ## Chapter 4: Déjà en production
 
-[Watch from 0:45](/themes/agents-in-production/#t=45)
+[Watch from 0:46](/themes/agents-in-production/#t=46)
 
-OpenAI fait tourner Codex sur Temporal, Cursor et Lovable aussi.
+OpenAI fait tourner Codex sur Temporal ; Cursor et Lovable s'y appuient aussi.
 
 Sources: [Blog Temporal, mai 2025](https://temporal.io/blog/improving-java-sdk-codex-openai), [Communiqué Temporal, septembre 2026](https://temporal.io/news/temporal-raises-550m-at-a-12-55b-valuation)
 
 ## Outro
 
-[Watch from 0:51](/themes/agents-in-production/#t=51)
+[Watch from 0:52](/themes/agents-in-production/#t=52)
 
 Temporal : vos agents IA, fiables en production.

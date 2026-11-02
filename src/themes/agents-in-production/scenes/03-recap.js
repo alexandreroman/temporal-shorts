@@ -5,13 +5,13 @@
 // The block keeps every name declared in this file local to this scene.
 {
   const SUBTITLES = [
-    'Les échecs sont relancés, et une validation humaine peut attendre des jours.',
+    'Les appels en échec sont relancés, et une validation humaine peut attendre des jours.',
     "Chaque décision est tracée, avec vos SDK d'IA habituels.",
   ];
   // [icon, label, example] of each tile, left to right, then the subtitle that names it and the words that do; every
   // label takes two lines, so the icons and the lines under the labels stay aligned across the row
   const BENEFITS = [
-    { tile: ['retry', 'Relances<br>automatiques', 'LLM saturé, outil en panne'], sub: 0, words: 'Les échecs' },
+    { tile: ['retry', 'Relances<br>automatiques', 'LLM saturé, outil en panne'], sub: 0, words: 'Les appels en échec' },
     { tile: ['user', 'Validation<br>humaine', 'une validation attend 3 jours'], sub: 0, words: 'une validation' },
     { tile: ['eye', 'Visibilité<br>totale', "l'Event History, pas à pas"], sub: 1, words: 'Chaque décision' },
     { tile: ['code', "Vos SDK<br>d'IA", 'OpenAI Agents SDK, Pydantic AI'], sub: 1, words: 'vos SDK' },

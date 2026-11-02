@@ -669,15 +669,15 @@ below and the card order in [Home page design](feedback_home-page.md).
   end cards), the one exception to the English rule; code, comments,
   docs and commits stay English. Temporal, Workflow, Event History and
   Worker stay English as proper names. French typography: U+00A0 before
-  ":", U+202F before "?", "!" and ";", written as ` ` / ` `
+  ":", U+202F before "?", "!" and ";", written as `\u00A0` / `\u202F`
   escapes in the JS source; straight quotes and apostrophes. The page is
   `lang="fr"` and the JSON-LD `inLanguage` follows the page's lang. The
   latin font subsets lack U+202F: Chromium draws it as a narrow 3 px space
   from a fallback font.
 - A French voice-over comes later (ElevenLabs, branch
   `voiceover-elevenlabs`): every subtitle is a short, complete spoken
-  sentence, and timings move once the voice lands. Burned-in subtitles
-  stay, for a booth screen without sound.
+  sentence, and timings move once the voice lands. The video has burned-in
+  subtitles, for a booth screen without sound.
 - Home card hidden (unlisted, reachable by URL). Shared components take
   French labels through opt-in options whose defaults keep the English
   text (`makeAgentLoop` labels, `makeCallCard` `toolLabel`,

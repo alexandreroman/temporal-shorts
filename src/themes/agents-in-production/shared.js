@@ -48,7 +48,7 @@ function makeBill(p, w = 380) {
 }
 // n calls billed, the last `wasted` of them in red; note: the text next to the number, red while calls are billed
 // again ("+3 refacturés"), else neon (e.g. "RIEN DE REFACTURÉ")
-function setBill(b, n, wasted, note = wasted ? `+${wasted} refacturés` : '') {
+function setBill(b, n, wasted, note = wasted ? `+${wasted} ${wasted > 1 ? 'refacturés' : 'refacturé'}` : '') {
   setCounter(b, n, note, { noteColor: wasted ? C.red : C.neon, numColor: wasted ? C.red : C.ink });
   b.cells.forEach((q, i) => q.style.background = i < n ? (i >= n - wasted ? C.red : C.uv) : `rgba(${RGB.ink},.08)`);
 }

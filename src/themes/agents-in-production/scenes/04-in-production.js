@@ -5,7 +5,7 @@
 // Neon sparks then keep flowing from the logo to each company, the traffic of a system in production.
 // The block keeps every name declared in this file local to this scene.
 {
-  const SUBTITLE = 'OpenAI fait tourner Codex sur Temporal, Cursor et Lovable aussi.';
+  const SUBTITLE = "OpenAI fait tourner Codex sur Temporal\u202f; Cursor et Lovable s'y appuient aussi.";
   // seconds after c[0] when the subtitle reads the given words, at 16 characters per second plus 0.3 s
   const readAt = words => SUBTITLE.indexOf(words) / 16 + 0.3;
 

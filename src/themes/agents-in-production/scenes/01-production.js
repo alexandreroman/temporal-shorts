@@ -193,7 +193,7 @@
       // with instance A
       placeFlash(s.flash, t, crashAt);
       const bp = P(t, crashAt, 0.35, backOut);
-      place(s.bolt, BOLT.x, BOLT.y, bp, win(t, crashAt, crashAt + 1.0, 0.2));
+      place(s.bolt, BOLT.x + sx, BOLT.y + sy, bp, win(t, crashAt, crashAt + 1.0, 0.2));
       place(s.crash, CRASH_TAG.x, TAGS_Y, bp, win(t, crashAt + 0.1, aDrop, 0.25));
       const apiPop = backPop(t, c[1] + 0.8, 0.4);
       place(s.api, API_TAG.x, TAGS_Y, apiPop.s, apiPop.o * (1 - P(t, aDrop, 0.25)));

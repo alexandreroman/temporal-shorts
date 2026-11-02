@@ -90,11 +90,11 @@ Markdown version.
 - **0:16** Les appels au LLM sont refacturés et Léa est remboursée deux fois.
   - Visuals: Instance B runs steps 1 to 3 again from scratch. Each LLM call
     is billed again: the bill jolts and glows red, its number swells and
-    three red cells fill, "+3 refacturés", the border stays red. As
-    Remboursement completes again (a red glow on the tile), a red
-    "+89 €" chip flies in and REMBOURSEMENTS slams to 178 € in red, the
-    tile swelling and jolting with a red halo, "DEUX FOIS !" under the
-    amount.
+    a red cell fills, "+1 refacturé" up to "+3 refacturés", the border
+    stays red. As Remboursement completes again (a red glow on the tile),
+    a red "+89 €" chip flies in and REMBOURSEMENTS slams to 178 € in red,
+    the tile swelling and jolting with a red halo, "DEUX FOIS !" under
+    the amount.
 
 ## 02 L'exécution durable avec Temporal
 
@@ -126,20 +126,21 @@ Markdown version.
 
 ## 03 Prêt pour la production
 
-- **0:34** Les échecs sont relancés, et une validation humaine peut
-  attendre des jours.
+- **0:34** Les appels en échec sont relancés, et une validation humaine
+  peut attendre des jours.
   - Visuals: The recap row of four tiles; each grows in as its words are
     read and lights up in UV until the next one lands: RELANCES
     AUTOMATIQUES ("LLM saturé, outil en panne"), then VALIDATION HUMAINE
     ("une validation attend 3 jours").
-- **0:40** Chaque décision est tracée, avec vos SDK d'IA habituels.
+- **0:41** Chaque décision est tracée, avec vos SDK d'IA habituels.
   - Visuals: VISIBILITÉ TOTALE ("l'Event History, pas à pas"), then VOS
     SDK D'IA ("OpenAI Agents SDK, Pydantic AI"), lit for a moment before
     the row rests.
 
 ## 04 Déjà en production
 
-- **0:45** OpenAI fait tourner Codex sur Temporal, Cursor et Lovable aussi.
+- **0:46** OpenAI fait tourner Codex sur Temporal ; Cursor et Lovable s'y
+  appuient aussi.
   - Visuals: The Temporal logo on the left; on the right, the company
     names as text (no logos), each sliding in as it is read at the end of
     a UV line drawn from the logo: OpenAI, with CODEX under it in violet,
@@ -150,6 +151,6 @@ Markdown version.
 
 ## Outro
 
-- **0:51** Temporal : vos agents IA, fiables en production.
+- **0:52** Temporal : vos agents IA, fiables en production.
   - Visuals: The LLM orb pops in and looks up at the title "Agents IA en
     production", tagline "FIABLES, DE LA DÉMO À LA PROD", Temporal logo.
