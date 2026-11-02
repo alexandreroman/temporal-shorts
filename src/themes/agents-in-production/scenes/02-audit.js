@@ -1,20 +1,22 @@
 // ===================== 2. UN AGENT AUDITABLE
-// Chapter 1's Event History, read as an audit trail in the Temporal Web UI. The scene opens on chapter 1's last frame
-// (a hard cut, see TEMPORAL_SCENE): chapter 1's thread and necklace slide out to the left and fade, while the Event
-// History grows out of the necklace as a card of its rows, narrows and travels to the left of the stage. A window in
-// the look of the Temporal Web UI (dark mode) slides in on the right: the Event History tab of the agent's Workflow,
-// support-ticket-4821, COMPLETED. The highlight scans the card's rows down to "Appel LLM : rembourser", the agent's
-// decision to refund the customer; a UV line ties it to the same moment in the UI, event 31, the Activity Task
-// Completed of its callLlm Activity, which expands as in the real UI: event 29 with the call's Input (the customer's
-// message, the ticket, the tools the agent may call), beside event 31 with its Result (the refund_payment tool call
-// the LLM decided).
-// Camera (one direction): wide on the card and the window, then, as the event expands, a push-in onto the window,
-// which fills the content frame so the JSON reads large; the card and the line, out of shot, dim. The Input, the
-// Result and the times light up in turn (a scan sweeps each payload), each held to read, then AUDITABLE slams onto
-// the event like a stamp, with a neon flash and rings. The default fade-out plays the camera zoom-through
+// Chapter 1's Event History, read as an audit trail in the Temporal Web UI, in the thread language of the theme's
+// shared.js. The scene opens on chapter 1's last frame (a hard cut, see TEMPORAL_SCENE). The app side recedes: the
+// thread and its nodes drift up, shrink, blur and dim, the counters slide out to the left; the Event History
+// necklace comes forward to the middle of the frame. A magnifier lens, a ring of light with a handle, glides along
+// the beads, each one larger through its glass, and stops on the fifth, the LLM call that decided the refund. The
+// bead enlarges through the lens as the lens lifts off to the left and the necklace sinks away; then the bead opens
+// into the Temporal Web UI window (dark mode), the one rectangle of the video, the real product UI: it flies out of
+// the lens tilted in 3D and settles flat on the right. A link of light ties the bead to the same event in the UI:
+// event 31 of the Workflow support-ticket-4821, the Activity Task Completed of its callLlm Activity, which expands
+// as in the real UI: event 29 with the call's Input (the customer's message, the ticket, the tools the agent may
+// call), beside event 31 with its Result (the refund_payment tool call the LLM decided).
+// Camera (one direction, always closer): a slow creep toward the lens while it glides, then a push-in onto the
+// window, which fills the content frame so the JSON reads large; the lens and the link, out of shot, dim. The Input,
+// the Result and the times light up in turn (a scan sweeps each payload), each held to read, then AUDITABLE slams
+// onto the event like a stamp, with a neon flash and rings. The default fade-out plays the camera zoom-through
 // (setCamera) into chapter 3.
-// Structure, wording and colors follow the real Web UI (2.54.1), with fewer fields, so the text stays readable on
-// video; the UI text and the JSON stay in English, as in the product, but for the customer's own message.
+// Structure, wording and colors of the window follow the real Web UI (2.54.1), with fewer fields, so the text stays
+// readable on video; the UI text and the JSON stay in English, as in the product, but for the customer's own message.
 // The block keeps every name declared in this file local to this scene.
 {
   const SUBTITLE =
@@ -27,24 +29,37 @@
   // with chapter 1's own build() and update(), so the first frame matches chapter 1's last one exactly; chapter 1
   // has no fade-out and this scene no fade-in
   const TEMPORAL_SCENE = scenes.find(sc => sc.chapter === 1);
-  // The Event History card: it grows out of the middle of chapter 1's necklace (FIL), from FROM.s times its size,
-  // FROM.w px wide, then narrows; rows 70 px below its top, one every 44 px, 35 px high
-  const FROM = { x: 1240, y: 700, s: 0.4, w: 795, h: 440 };
-  const cardRowTop = i => 70 + i * 44;
-  // the row of "Appel LLM : rembourser" (TICKET_HISTORY), the decision under audit, and the middle of that row, from
-  // the card's top
-  const LIT_ROW = 4;
-  const LIT_ROW_MID = cardRowTop(LIT_ROW) + 17;
+  // The bead under audit: the LLM call "rembourser" (TICKET_HISTORY), the agent's decision to refund
+  const AUDITED = 4;
+
+  // ---------- chapter 1's composition, split in three groups that move apart
+  // The app side recedes: it drifts RECEDE.dy px up, shrinks to RECEDE.k round the stage center, blurs and dims to
+  // RECEDE.dim (still there, out of focus), then fades out as the lens lifts off. The counters slide COUNTERS.dx px
+  // to the left and fade out.
+  const RECEDE = { at: 0.1, d: 1.3, dy: -110, k: 0.85, blur: 4, dim: 0.14 };
+  const COUNTERS = { at: 0.1, d: 0.9, dx: -200 };
+  // The necklace comes forward: its middle (necklaceMiddle()) moves to FORWARD.to as it grows to FORWARD.k
+  const FORWARD = { at: 0.15, d: 1.3, k: 1.2, to: [960, 560] };
+  // as the lens lifts off, the necklace sinks SINK.dy px, shrinks by SINK.k and fades out within SINK.d seconds
+  const SINK = { d: 0.8, dy: 60, k: 0.12 };
+
+  // ---------- the magnifier lens: its glass `d` px wide in a ring of light `ring` px thick, its handle `handle` px,
+  // down and to the right; through it the beads read `zoom` times larger, and the audited bead, once the lens lifts
+  // off, `big` times its size. It pops in on bead 0 at LENS_IN, glides from GLIDE_AT along the necklace and comes to
+  // rest on the audited bead a little before the subtitle reads "décision" (see update).
+  const LENS = { d: 200, ring: 4, handle: { w: 18, h: 96 }, zoom: 1.8, big: 2.9 };
+  const LENS_IN = 1.3;
+  const GLIDE_AT = 1.4;
 
   // ---------- layout, in whole pixels on the stage (no shift)
-  // The Web UI window (x 628-1800, y 262-814; with the card, the composition spans y 203-814, centered on y 508): a
-  // collapsed sidebar, icons only, then the page, whose parts span CONTENT_W px from `pad` px inside it. Its size is
-  // set by the final push-in (PUSH_SHOT): 1.32 times larger, it fills the content frame (screen y 151-879), and the
-  // JSON's 14 px read as 18.5 px. Its height: the table's top (PAGE.tableTop), the table (TABLE_H, 438) and 14 px
-  // under it.
+  // The Web UI window (x 628-1800, y 262-814, with the lens on its left the composition spans y 262-814, centered on
+  // y 538): a collapsed sidebar, icons only, then the page, whose parts span CONTENT_W px from `pad` px inside it.
+  // Its size is set by the final push-in (PUSH_SHOT): 1.32 times larger, it fills the content frame (screen y
+  // 151-879), and the JSON's 14 px read as 18.5 px. Its height: the table's top (PAGE.tableTop), the table (TABLE_H,
+  // 438) and 14 px under it.
   const WIN = { left: 628, top: 262, w: 1172, h: 552, side: 52, pad: 20 };
   const CONTENT_W = WIN.w - WIN.side - 2 * WIN.pad; // 1080
-  const TABLE_LEFT = WIN.left + WIN.side + WIN.pad; // 700, where the UV line ends
+  const TABLE_LEFT = WIN.left + WIN.side + WIN.pad; // 700, where the link ends
   // the page, tops from the window's top: the title row, the tabs and the event table (head band, then the rows)
   const PAGE = { titleTop: 12, titleH: 34, tabsTop: 56, tabsH: 34, tableTop: 100, headH: 30, rowH: 32 };
   // the event table's columns, from its left edge
@@ -54,16 +69,15 @@
   // label and a JSON box of `lineH` px lines, `boxPad` px inside it; `inset` px inside its column.
   const BLOCK = { padTop: 8, titleH: 22, gap: 6, metaH: 20, metaGap: 6, labelH: 16, labelGap: 4, lineH: 17, boxPad: 8,
     padBottom: 8, inset: 14, split: 700, font: 14 };
-  // the Event History card, narrowed to its rows and scaled down, its row 5 level with event 31 of the window (the
-  // UV line between them stays level): x 120-588, y 203-599
-  const ZOOM = 0.9;
-  const CARD_W = 520;
 
-  // ---------- camera: wide (the stage at rest, as chapter 1 ends), then the push-in, centered on the window: it
-  // starts PUSH.at seconds after the event starts to open and lasts PUSH.d seconds
+  // ---------- camera: wide (the stage at rest, as chapter 1 ends), a slow creep toward the lens while it glides,
+  // then the push-in, centered on the window: it starts PUSH.at seconds after the event starts to open and lasts
+  // PUSH.d seconds
   const WIDE_SHOT = [960, 515, 1];
+  const CREEP_SHOT = [1000, 520, 1.03];
+  const CREEP = { at: 1.2, d: 3.0 };
   const PUSH_SHOT = [WIN.left + WIN.w / 2, WIN.top + WIN.h / 2, 1.32];
-  const PUSH = { at: 0.6, d: 1.3 };
+  const PUSH = { at: 0.4, d: 1.3 };
   // how long the Input and the Result each stay the lit part, so that the key line of their JSON reads
   const LIT_HOLD = 1.6;
 
@@ -197,9 +211,7 @@
   // each block's column: its left edge and width in the table
   const COLUMNS = [{ left: 0, w: BLOCK.split }, { left: BLOCK.split, w: CONTENT_W - BLOCK.split }];
 
-  // the line from the card's highlighted row to event 31, and the card's center, which puts that row on the line
-  const LINE_Y = WIN.top + PAGE.tableTop + rowTop(OPEN) + PAGE.rowH / 2;
-  const CARD = { x: 120 + CARD_W * ZOOM / 2, y: LINE_Y - (LIT_ROW_MID - FROM.h / 2) * ZOOM };
+
   // AUDITABLE, stamped on the lower right of the Input box, right of its short "tools" lines, so it covers no text:
   // its edges `right` and `bottom` px inside the box, tilted `tilt` degrees
   const STAMP = { right: 40, bottom: 22, tilt: -6 };
@@ -342,22 +354,161 @@
     background: UI.json, border: `3px solid ${C.neon}`, borderRadius: '6px',
   });
 
+  // ---------- the lens
+  // Where the lens rests once lifted off the necklace: level with event 31 of the window, so the link between the
+  // audited bead and the event stays level; the link runs from the lens's ring to the table
+  const LINE_Y = WIN.top + PAGE.tableTop + rowTop(OPEN) + PAGE.rowH / 2;
+  const ANCHOR = [330, LINE_Y];
+  const LINK_LEFT = ANCHOR[0] + LENS.d / 2 + LENS.ring + 4;
+  // The middle of chapter 1's necklace, read from its layout (FIL): from the clasp's left edge to the string's free
+  // end, from the clasp's top to the bottom of the label under the string's lowest point
+  const necklaceMiddle = neck => {
+    const claspHalf = parseFloat(neck.clasp.style.width) / 2;
+    const left = neck.claspAt[0] - claspHalf, top = neck.claspAt[1] - claspHalf;
+    const bottom = neck.y + neck.sag + 60;
+    return [Math.round((left + neck.x1) / 2), Math.round((top + bottom) / 2)];
+  };
+  // the window's center at rest, where it flies to from the lens
+  const WIN_CENTER = [WIN.left + WIN.w / 2, WIN.top + WIN.h / 2];
+
+  // The lens: its glass, a dark disc that clips what it magnifies (a copy of the necklace's string and a copy of each
+  // bead, then a sheen), the ring of light round it and its handle. Place it with placeLens(), fill its glass with
+  // placeLensView().
+  const makeLens = root => {
+    const { d, ring, handle } = LENS;
+    const lens = {};
+    lens.glass = E(root, '', '', {
+      width: d + 'px', height: d + 'px', borderRadius: '50%', overflow: 'hidden',
+      background: `radial-gradient(circle at 50% 42%, #221C33 0%, ${C.bg} 72%)`,
+    });
+    lens.svg = document.createElementNS(SVGNS, 'svg');
+    lens.svg.setAttribute('width', d);
+    lens.svg.setAttribute('height', d);
+    lens.svg.classList.add('layer');
+    lens.glass.appendChild(lens.svg);
+    lens.string = path(lens.svg, 'M 0 0', C.slate, 2, false);
+    lens.string.setAttribute('stroke-opacity', 0.7);
+    lens.beads = TICKET_HISTORY.map((_, i) => makeBead(lens.glass, TICKET_STEPS[Math.floor(i / 2)].icon, isLLMRow(i)));
+    E(lens.glass, '', '', {
+      width: d + 'px', height: d + 'px', borderRadius: '50%', opacity: 1,
+      background: `radial-gradient(circle at 32% 26%, rgba(${RGB.ink},.14) 0%, rgba(${RGB.ink},0) 34%)`,
+    });
+    lens.ring = E(root, '', '', {
+      width: d + 2 * ring + 'px', height: d + 2 * ring + 'px', borderRadius: '50%', boxSizing: 'border-box',
+      border: `${ring}px solid ${C.ink}`,
+    });
+    lens.handle = E(root, '', '', {
+      width: handle.w + 'px', height: handle.h + 'px', borderRadius: handle.w / 2 + 'px',
+      background: `linear-gradient(180deg, ${C.violet}, ${C.uv})`,
+      boxShadow: glowShadow(RGB.violet, 1, { blur: 22, alpha: 0.6 }),
+    });
+    return lens;
+  };
+  // Places the lens centered on (x, y), at scale s and opacity o; its ring glows violet, and flares UV with `flare`
+  // (0 to 1)
+  const placeLens = (lens, x, y, s, o, flare) => {
+    place(lens.glass, x, y, s, o);
+    place(lens.ring, x, y, s, o);
+    lens.ring.style.boxShadow = [glowShadow(RGB.violet, 1, { blur: 26, spread: 2, alpha: 0.75 }),
+      `inset ${glowShadow(RGB.violet, 1, { blur: 18, alpha: 0.5 })}`,
+      glowShadow(RGB.uv, flare, { blur: 60, spread: 16, alpha: 0.9 })].filter(Boolean).join(',');
+    // the handle, out of the ring at 45 degrees down and to the right
+    const reach = (LENS.d / 2 + LENS.ring + LENS.handle.h / 2 - 6) * s * Math.SQRT1_2;
+    place(lens.handle, x + reach, y + reach, s, o, -45);
+  };
+  // Fills the glass of a lens centered on `center`: what lies under it, `zoom` times larger. toStage maps a point of
+  // chapter 1's stage to this scene's (the necklace's current place); beads are chapter 1's beads, whose saved look
+  // their copies take; `k` the necklace's current scale. Once locked, as the lens lifts off, the audited bead stays
+  // in the middle of the glass and grows to LENS.big times its size (lift, 0 to 1), while the rest fades out (rest,
+  // 0 to 1). flare: the audited bead's UV flare.
+  const placeLensView = (lens, neck, beads, toStage, k, center, { locked, lift, rest, flare }) => {
+    const { d, zoom, big } = LENS;
+    const [cx, cy] = center;
+    const local = ([x, y]) => [d / 2 + (x - cx) * zoom, d / 2 + (y - cy) * zoom];
+    lens.beads.forEach((copy, i) => {
+      const bead = beads[i];
+      const [sx, sy] = toStage(neck.slots[i]);
+      const audited = i === AUDITED;
+      const [lx, ly] = audited && locked ? [d / 2, d / 2] : local([sx, sy]);
+      const scale = audited ? lerp(k * zoom, big, lift) : k * zoom;
+      // a copy that cannot show through the glass stays hidden: the layout check ignores overflow:hidden
+      const inside = Math.hypot(lx - d / 2, ly - d / 2) < d / 2 + BEAD.ring * scale / 2;
+      place(copy, lx, ly, scale, inside ? (audited ? 1 : rest) : 0);
+      copy.ring.style.opacity = bead.ring.style.opacity;
+      copy.ring.style.borderColor = bead.ring.style.borderColor;
+      const glow = audited ? glowShadow(RGB.uv, flare, { blur: 36, spread: 10, alpha: 0.95 }) : '';
+      copy.style.boxShadow = [bead.style.boxShadow, glow].filter(Boolean).join(',');
+    });
+    // the string, sampled across the glass's width only, so the path stays inside the glass (the layout check
+    // measures a path's whole geometry)
+    const { x0, x1 } = neck;
+    const half = d / 2 / zoom;
+    const toNeckX = sx => (sx - toStage([960, 540])[0]) / k + 960;
+    const from = clamp(toNeckX(cx - half), x0, x1), to = clamp(toNeckX(cx + half), x0, x1);
+    if (to - from < 1 || rest <= 0) {
+      lens.string.style.opacity = 0;
+      return;
+    }
+    const points = Array.from({ length: 13 }, (_, i) => local(toStage(neck.atX(lerp(from, to, i / 12)))));
+    setD(lens.string, points.map(([x, y], i) => `${i ? 'L' : 'M'} ${x.toFixed(1)} ${y.toFixed(1)}`).join(' '));
+    lens.string.setAttribute('stroke-width', (2 * k * zoom).toFixed(2));
+    lens.string.style.opacity = rest;
+  };
+
+  // Places an element centered on (x, y) at scale s and opacity o, turned ry degrees round its vertical axis and rx
+  // round its horizontal one, in perspective: the window flying out of the lens
+  const placeTilted = (e, x, y, s, o, ry, rx) => {
+    e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%) perspective(1600px) `
+      + `rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) scale(${s.toFixed(4)})`;
+    e.style.opacity = clamp(o);
+    e.style.visibility = o <= 0.001 ? 'hidden' : 'visible';
+  };
+
+  // The necklace's shot, as a transform of its group: forward (0 to 1) brings its middle ([x, y], necklaceMiddle())
+  // to FORWARD.to at FORWARD.k times its size, sink (0 to 1) takes it SINK.dy px lower and SINK.k smaller. Returns
+  // { k, dx, dy } for setGroupTransform(), its offsets in whole pixels.
+  const necklaceShot = ([mx, my], forward, sink) => ({
+    k: lerp(1, FORWARD.k, forward) - SINK.k * sink,
+    dx: Math.round(forward * (FORWARD.to[0] - 960 - (mx - 960) * FORWARD.k)),
+    dy: Math.round(forward * (FORWARD.to[1] - 540 - (my - 540) * FORWARD.k) + SINK.dy * sink),
+  });
+  // Where a point [x, y] of chapter 1's stage shows through a group transform { k, dx, dy } (round the stage center)
+  const mapShot = ({ k, dx, dy }, [x, y]) => [960 + (x - 960) * k + dx, 540 + (y - 540) * k + dy];
+
+  // A transform of a group of chapter 1's composition: moved by (dx, dy) and scaled by k round the stage center;
+  // none at rest, so the first frame draws exactly as chapter 1's last one
+  const setGroupTransform = (e, dx, dy, k) => {
+    e.style.transform = dx || dy || k !== 1 ? `translate(${dx}px,${dy}px) scale(${k})` : '';
+  };
+
   scene({
     chapter: 2, title: 'Un agent auditable',
     fadeIn: 0,
     // the Input, the Result and the time light up one after the other, the last two after the subtitle; AUDITABLE
-    // then lands, and the stamped event holds about 1.8 s before the zoom-through into chapter 3
-    subs: [{ text: SUBTITLE, after: 4.0 }],
+    // then lands, and the stamped event holds about 1.7 s, the zoom-through into chapter 3 included
+    subs: [{ text: SUBTITLE, after: 4.2 }],
     build(stage, s) {
       const root = s.cam = makeCamera(stage);
-      // chapter 1's composition in a full-stage layer that slides out as one, and the Event History card above it
+      // chapter 1's composition, in three groups that move apart: the app side (the thread, its nodes and light, the
+      // resolved ticket), the counters, and the necklace on top, a camera of its own (its shot frames it)
       s.layer = E(root, '', '', { opacity: 1 });
-      s.chapter1 = {};
-      TEMPORAL_SCENE.build(s.layer, s.chapter1);
-      s.history = makeHistoryCard(root, TICKET_HISTORY, {
-        uvRow: isLLMRow, w: FROM.w, h: FROM.h, rowTop: cardRowTop, font: 21, tagTop: cardRowTop, scanH: 42, scanDy: -2,
+      const ch1 = s.chapter1 = {};
+      TEMPORAL_SCENE.build(s.layer, ch1);
+      const necklaceParts = new Set([ch1.neckSvg, ch1.neck.clasp, ch1.neck.note, ...ch1.beads, ch1.runner]);
+      const counterParts = new Set([ch1.bill, ch1.refund]);
+      const parts = [...ch1.cam.children];
+      s.appSide = E(ch1.cam, '', '', { opacity: 1, transformOrigin: '960px 540px' });
+      s.counters = E(ch1.cam, '', '', { opacity: 1 });
+      s.necklace = makeCamera(ch1.cam);
+      parts.forEach(part => {
+        const group = necklaceParts.has(part) ? s.necklace : counterParts.has(part) ? s.counters : s.appSide;
+        group.appendChild(part);
       });
-      s.history.rows.forEach(row => showRow(row, 1));
+
+      // the lens, its ripples (the audited bead found, the window bursting out)
+      s.lens = makeLens(root);
+      s.foundRings = makeRipples(root, 2, RGB.uv);
+      s.openRings = makeRipples(root, 2, RGB.violet);
 
       // the Web UI window, its event table and the expansion of event 31, which pushes the events after it down
       s.win = makeWindow(root);
@@ -385,58 +536,109 @@
       });
       s.frame = makeFrame(s.win);
 
-      // the line from the card's highlighted row to event 31, level with both
+      // the link of light from the lens to event 31, level with both: a UV line over a blurred glow, and a spark
+      // that runs ahead of it as it draws
       s.svg = svgLayer(root);
-      s.line = path(s.svg, `M ${CARD.x + CARD_W * ZOOM / 2} ${LINE_Y} H ${TABLE_LEFT}`, C.uv, 3, false);
+      s.svg.querySelector('defs').insertAdjacentHTML('beforeend', '<filter id="audit-link-blur" '
+        + 'filterUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080"><feGaussianBlur stdDeviation="5"/>'
+        + '</filter>');
+      // the glow stops at the window's edge, clear of the sidebar's icons, which the line passes between
+      s.linkGlow = path(s.svg, `M ${LINK_LEFT} ${LINE_Y} H ${WIN.left}`, C.violet, 10, false);
+      const linkD = `M ${LINK_LEFT} ${LINE_Y} H ${TABLE_LEFT}`;
+      s.linkGlow.setAttribute('filter', 'url(#audit-link-blur)');
+      s.link = path(s.svg, linkD, C.uv, 3, false);
+      s.linkSpark = makeSpark(root, 16, RGB.violet);
       // the stamp, its rings, and its neon flash over the whole stage, outside the camera
       s.stamp = makeStamp(root);
       s.rings = makeRipples(root, 2, RGB.neon);
       s.flash = E(stage, '', '', { width: '2400px', height: '1400px', background: C.neon });
     },
     update(t, c, s) {
-      const card = s.history;
+      const ch1 = s.chapter1;
       // chapter 1 as it ends: every element at its final state, then this scene moves them
-      TEMPORAL_SCENE.update(TEMPORAL_SCENE.dur, TEMPORAL_SCENE.cues, s.chapter1);
+      TEMPORAL_SCENE.update(TEMPORAL_SCENE.dur, TEMPORAL_SCENE.cues, ch1);
 
-      // once the subtitle has named the decision, the event expands and the camera pushes in; then the Input, the
-      // Result and the time light up in turn, each held LIT_HOLD seconds so its key line reads; then AUDITABLE slams
-      // in
-      const openAt = c[0] + readAt('décision') + 0.4;
-      const inputAt = openAt + PUSH.at + PUSH.d;
+      // the lens comes to rest on the audited bead just before the subtitle names the decision; it lifts off, the
+      // window flies out of it, then event 31 opens and the camera pushes in; the Input, the Result and the time
+      // light up in turn, each held LIT_HOLD seconds so its key line reads; then AUDITABLE slams in
+      const arriveAt = c[0] + readAt('décision') - 0.3;
+      const liftAt = arriveAt + 0.3;
+      const openWinAt = liftAt + 0.45;
+      const openAt = openWinAt + 0.8;
+      const pushAt = openAt + PUSH.at;
+      const inputAt = pushAt + PUSH.d;
       const litAt = [inputAt, inputAt + LIT_HOLD, inputAt + 2 * LIT_HOLD];
       const stampAt = litAt[2] + 0.7;
 
-      // the camera: wide as chapter 1 ends, then the push-in onto the window as the event expands; the stamp jolts
-      // it. The default fade-out plays the zoom-through into chapter 3.
-      const push = P(t, openAt + PUSH.at, PUSH.d);
-      const framing = shot(t, WIDE_SHOT, [[openAt + PUSH.at, ...PUSH_SHOT, PUSH.d]]);
+      // the camera: wide as chapter 1 ends, a slow creep toward the lens, then the push-in onto the window as the
+      // event expands; the stamp jolts it. The default fade-out plays the zoom-through into chapter 3.
+      const push = P(t, pushAt, PUSH.d);
+      const framing = shot(t, WIDE_SHOT, [[CREEP.at, ...CREEP_SHOT, CREEP.d], [pushAt, ...PUSH_SHOT, PUSH.d]]);
       const [jx, jy] = shake(t, stampAt + 0.18, 7, 0.35);
       setCamera(s.cam, t, this.dur, { ...framing, dx: framing.dx + jx, dy: framing.dy + jy, enter: 1 });
 
-      // the hard cut's follow-through: chapter 1 slides out to the left as the Event History card grows out of the
-      // necklace and travels into place, then narrows to its rows
-      const travel = P(t, 0.15, 1.5);
-      s.layer.style.transform = `translateX(${-Math.round(1100 * P(t, 0.1, 1.2, easeIn))}px)`;
-      s.layer.style.opacity = 1 - P(t, 0.25, 0.9);
-      const width = Math.round(lerp(FROM.w, CARD_W, P(t, 0.6, 0.9)));
-      card.style.width = width + 'px';
-      card.scan.style.width = width - 36 + 'px';
-      // the card and the line leave the shot as the camera pushes in: out of focus
+      // the hard cut's follow-through: the app side drifts up, shrinks, blurs and dims, and fades out as the lens
+      // lifts off; the counters slide out to the left
+      const recede = P(t, RECEDE.at, RECEDE.d);
+      setGroupTransform(s.appSide, 0, Math.round(RECEDE.dy * recede), lerp(1, RECEDE.k, recede));
+      s.appSide.style.filter = recede > 0 ? `blur(${(RECEDE.blur * recede).toFixed(2)}px)` : '';
+      s.appSide.style.opacity = lerp(1, RECEDE.dim, recede) * (1 - P(t, liftAt, 0.6));
+      const out = P(t, COUNTERS.at, COUNTERS.d);
+      setGroupTransform(s.counters, Math.round(COUNTERS.dx * out), 0, 1);
+      s.counters.style.opacity = 1 - out;
+
+      // the necklace comes forward to the middle of the frame, then sinks away and fades as the lens lifts off
+      const forward = P(t, FORWARD.at, FORWARD.d);
+      const sink = P(t, liftAt, SINK.d);
+      const middle = necklaceMiddle(ch1.neck);
+      const { k, dx, dy } = necklaceShot(middle, forward, sink);
+      setGroupTransform(s.necklace, dx, dy, k);
+      s.necklace.style.opacity = 1 - sink;
+      const toStage = point => mapShot({ k, dx, dy }, point);
+      // the lens carries the audited bead away: the necklace's own bead hides under the glass as it lifts off
+      if (t >= liftAt) ch1.beads[AUDITED].style.opacity = 0;
+      // the necklace's label, under the audited bead's neighbors, fades out before the lens comes to rest over it
+      ch1.neck.text.style.opacity = 1 - P(t, arriveAt - 0.7, 0.4);
+
+      // the lens: it pops in on the first bead, glides along the necklace to the audited bead, flares as it finds it,
+      // then lifts off to its place left of the window; out of shot once the camera pushes in
+      const neck = ch1.neck;
+      const glide = P(t, GLIDE_AT, arriveAt - GLIDE_AT);
+      const onNecklace = glide < 1
+        ? toStage(neck.atX(lerp(neck.slots[0][0], neck.slots[AUDITED][0], glide)))
+        : toStage(neck.slots[AUDITED]);
+      const lift = P(t, liftAt, 0.8);
+      // where the lens lifts off from: the audited bead, the necklace forward, before it sinks
+      const [rx, ry] = mapShot(necklaceShot(middle, 1, 0), neck.slots[AUDITED]);
+      const lensAt = lift >= 1 ? [...ANCHOR]
+        : t < liftAt ? onNecklace : [lerp(rx, ANCHOR[0], lift), lerp(ry, ANCHOR[1], lift)];
+      const lensPop = backPop(t, LENS_IN);
       const offShot = lerp(1, OFF_SHOT, push);
-      place(card, lerp(FROM.x, CARD.x, travel), lerp(FROM.y, CARD.y, travel), lerp(FROM.s, ZOOM, travel),
-        offShot * P(t, 0.15, 0.6));
+      const found = P(t, arriveAt, 0.1, linear) * (1 - P(t, arriveAt + 0.1, 0.8));
+      const burst = P(t, openWinAt, 0.1, linear) * (1 - P(t, openWinAt + 0.1, 0.6));
+      placeLens(s.lens, lensAt[0], lensAt[1], lensPop.s, lensPop.o * offShot, Math.max(found, burst));
+      placeLensView(s.lens, neck, ch1.beads, toStage, k, lensAt, {
+        locked: t >= liftAt, lift, rest: 1 - P(t, liftAt, 0.35), flare: Math.max(found, burst, 0.35 * lift),
+      });
+      placeRipples(s.foundRings, t, arriveAt, lensAt[0], lensAt[1], LENS.d, LENS.d + 200, { d: 0.8, step: 0.15 });
+      placeRipples(s.openRings, t, openWinAt, ANCHOR[0], ANCHOR[1], LENS.d, LENS.d + 260, { d: 0.8, step: 0.15 });
 
-      // the Web UI window slides in from the right, the way the card travels, onto whole pixels
-      const winIn = P(t, 1.1, 0.9, easeOut);
-      place(s.win, WIN.left + WIN.w / 2 + Math.round(240 * (1 - winIn)), WIN.top + WIN.h / 2, 1, winIn);
+      // the audited bead opens into the Web UI window: it flies out of the lens, tilted in perspective, and settles
+      // flat in its place, on whole pixels
+      const fly = P(t, openWinAt, 0.85, easeOut);
+      const tilt = 1 - P(t, openWinAt + 0.15, 1.0);
+      if (fly >= 1 && tilt <= 0) {
+        place(s.win, WIN_CENTER[0], WIN_CENTER[1], 1, 1);
+      } else {
+        placeTilted(s.win, lerp(lensAt[0], WIN_CENTER[0], fly), lerp(lensAt[1], WIN_CENTER[1], fly),
+          lerp(0.06, 1, fly), P(t, openWinAt, 0.12, linear), 30 * tilt, 8 * tilt);
+      }
 
-      // once the card rests, the highlight scans its rows down to the decision and stays there; as "décision" is
-      // read, the other rows dim and the line ties the decision to event 31, which expands
-      const scanned = [0, 1, 2, 3, 4].findLastIndex(i => t >= 2.1 + i * 0.25);
-      scanRow(card, Math.min(scanned, LIT_ROW));
-      const dim = 1 - 0.55 * P(t, openAt, 0.5);
-      card.rows.forEach((row, i) => row.style.opacity = i === LIT_ROW ? 1 : dim);
-      draw(s.line, P(t, openAt, 0.5, easeOut), offShot);
+      // once the window has settled, the link of light ties the bead to event 31, which expands
+      const linkDrawn = P(t, openAt, 0.5, easeOut);
+      draw(s.link, linkDrawn, offShot);
+      draw(s.linkGlow, linkDrawn, 0.6 * offShot);
+      sparkOnPath(s.linkSpark, s.link, linkDrawn);
       const marked = P(t, openAt + 0.4, 0.3);
       s.tint.style.opacity = marked;
       const expandedH = Math.round(EXPANDED_H * P(t, openAt + 0.5, 0.8));
@@ -444,7 +646,7 @@
       setHtml(s.chevron, uiIcon(expandedH > 0 ? 'chevronUp' : 'chevronDown', 16, UI.dim, 2));
       s.below.style.transform = `translateY(${expandedH}px)`;
       // a row pushed out of the table is hidden, not only clipped
-      s.belowRows.forEach((row, k) => row.style.opacity = rowTop(OPEN + 1 + k) + expandedH < TABLE_H ? 1 : 0);
+      s.belowRows.forEach((row, i) => row.style.opacity = rowTop(OPEN + 1 + i) + expandedH < TABLE_H ? 1 : 0);
       s.focus.style.height = PAGE.rowH + expandedH + 'px';
 
       // the Input, then the Result light up in UV, a scan band sweeping each from top to bottom; then the times of
