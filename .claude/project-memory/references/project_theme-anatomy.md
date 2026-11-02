@@ -682,8 +682,9 @@ below and the card order in [Home page design](feedback_home-page.md).
   French labels through opt-in options whose defaults keep the English
   text (`makeAgentLoop` labels, `makeCallCard` `toolLabel`,
   `makeMemBlocks` `steps`); the other themes render pixel-identical.
-- Kicker "TECH.ROCKS PARIS", title "Votre agent IA / est-il prêt pour la
-  prod ?" at `titleFont: 100`, tagline "L'EXÉCUTION DURABLE AVEC
+- No event name on screen (the docs name Tech.Rocks). Kicker "POUR LES
+  DÉVELOPPEURS, ARCHITECTES ET CTO", title "Votre agent IA / est-il prêt
+  pour la prod ?" at `titleFont: 100`, tagline "L'EXÉCUTION DURABLE AVEC
   TEMPORAL", the French agent loop on the right. End card "Agents IA en
   production", tagline "FIABLES, DE LA DÉMO À LA PROD". No URL or QR code
   on the end card unless the user asks.
@@ -695,11 +696,15 @@ below and the card order in [Home page design](feedback_home-page.md).
   billed again, REMBOURSEMENTS slams to 178 € "DEUX FOIS !". Ch2 (the
   ch7 layout, compressed): each step saved in the Event History, crash,
   takeover, replay, "RIEN DE REFACTURÉ", 89 € "UNE SEULE FOIS", TICKET
-  RÉSOLU. Ch3 the recap, 4 tiles on `USE_CASE_ROW` lit as read
-  (RELANCES AUTOMATIQUES, VALIDATION HUMAINE, VISIBILITÉ TOTALE, VOS SDK
-  D'IA: OpenAI Agents SDK, Pydantic AI). Ch4 "Déjà en production": the
-  Temporal logo linked to OpenAI (Codex), Cursor and Lovable, names as
-  text, no logos. No "What you can build" chapter. Never mention Replit.
+  RÉSOLU. Ch3 "Un agent auditable" starts on ch2's last frame (hard
+  cut): the Event History card moves to the left, row 5, the LLM call that
+  decided the refund, opens into the same event in a Temporal Web UI
+  window (Input, Result, time), ending on a neon AUDITABLE: traceability
+  is the AI-agent benefit this video shows beyond crashes. Ch4 the recap,
+  4 tiles on `USE_CASE_ROW` lit as read (RELANCES AUTOMATIQUES,
+  VALIDATION HUMAINE, VISIBILITÉ TOTALE, VOS SDK D'IA: OpenAI Agents SDK,
+  Pydantic AI). No customer names or proof-point chapter, no "What you
+  can build" chapter. Never mention Replit.
 - The video plays at the conference: its scenes carry no `sources` field
   (the player shows none); the research sources live only in
   `script.md`, `### Sources`.

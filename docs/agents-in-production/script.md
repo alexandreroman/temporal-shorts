@@ -54,7 +54,10 @@ plays at the conference.
   <https://docs.temporal.io/references/events>; the Event History "also
   serves as an audit log for debugging" (Temporal documentation, Events
   and Event History):
-  <https://docs.temporal.io/workflow-execution/event>
+  <https://docs.temporal.io/workflow-execution/event>; the Web UI shows
+  a Workflow Execution's Event History, each Event's details, and the
+  function arguments and return values of its Input and Results section
+  (Temporal documentation, Web UI): <https://docs.temporal.io/web-ui>
 - Chapter 4, the AI SDKs: Temporal's integrations with the OpenAI Agents
   SDK and Pydantic AI (Temporal documentation, Durable AI):
   <https://docs.temporal.io/ai>
@@ -129,36 +132,45 @@ plays at the conference.
 
 ## 03 Un agent auditable
 
-- **0:34** L'Event History rend un agent IA auditable : entrée, décision,
-  outil, heure.
+- **0:34** Dans l'interface de Temporal, chaque décision est traçable :
+  entrée, résultat, heure.
   - Visuals: The chapter opens on the last frame of chapter 02 (a match
     cut, no fade). Everything but the Event History card slides out to the
     left and fades, while the card sheds its tags, crash marks and TICKET
-    RÉSOLU chip and travels left, growing 1.2 times. The highlight scans
-    its rows down to row 5, "Appel LLM : rembourser", the agent's decision
-    to refund Léa, and stays on it. As "auditable" is read, the other rows
-    dim, a UV line draws from the row and a detail card grows out of its
-    end: ÉVÉNEMENT 5, with a magnifier, its fields sliding in as they are
-    read: ENTRÉE ("Léa demande un remboursement de 89 €", "Commande livrée,
-    éligible"), DÉCISION ("Rembourser 89 €", in violet), OUTIL ("Paiement :
-    89 € remboursés") and HEURE ("14:32:07"). A neon AUDITABLE tag then
-    pops in its header and the card glows neon.
+    RÉSOLU chip, narrows to its rows and travels left, at 0.9 times its
+    size. A window in the look of the Temporal Web UI (dark mode, collapsed
+    sidebar) slides in from the right: the Event History tab of the
+    Workflow `support-ticket-4821`, COMPLETED, 53 events, newest first
+    (Event ID, Timestamp, Event Type, Details). The highlight scans the
+    card's rows down to row 5, "Appel LLM : rembourser", the agent's
+    decision to refund Léa. As "décision" is read (0:37), the other rows
+    dim and a UV line ties row 5 to event 31 of the window, Activity Task
+    Completed of the `callLlm` Activity, framed in UV; it expands as in
+    the real UI, pushing the events below out of the table: event 29,
+    Activity Task Scheduled (Activity Type `callLlm`), with its Input
+    `{"message": "Léa demande un remboursement de 89 €", "order":
+    "Livrée, éligible"}`, and event 31 with its Result `{"decision":
+    "Rembourser 89 €"}`. The Input box, then the Result box light up in
+    UV as "entrée" and "résultat" are read, then the time of event 31,
+    14:32:07.41, as "heure" is read. At 0:40 the frame turns neon and an
+    AUDITABLE tag pops on its top edge, held to the end of the chapter.
+    The UI text stays in English, as in the product.
 
 ## 04 Prêt pour la production
 
-- **0:41** Les appels en échec sont relancés, et une validation humaine
+- **0:42** Les appels en échec sont relancés, et une validation humaine
   peut attendre des jours.
   - Visuals: The recap row of four tiles; each grows in as its words are
     read and lights up in UV until the next one lands: RELANCES
     AUTOMATIQUES ("LLM saturé, outil en panne"), then VALIDATION HUMAINE
     ("une validation attend 3 jours").
-- **0:47** Chaque décision est tracée, avec vos SDK d'IA habituels.
+- **0:48** Chaque décision est tracée, avec vos SDK d'IA habituels.
   - Visuals: VISIBILITÉ TOTALE ("l'Event History, pas à pas"), then VOS
     SDK D'IA ("OpenAI Agents SDK, Pydantic AI"), lit for a moment before
     the row rests.
 
 ## Outro
 
-- **0:52** Temporal : vos agents IA, fiables en production.
+- **0:53** Temporal : vos agents IA, fiables en production.
   - Visuals: The LLM orb pops in and looks up at the title "Agents IA en
     production", tagline "FIABLES, DE LA DÉMO À LA PROD", Temporal logo.

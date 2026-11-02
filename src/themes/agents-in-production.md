@@ -27,11 +27,12 @@ crash, l'agent reprend là où il s'était arrêté : rien n'est refait ni refac
 
 [Watch from 0:34](/themes/agents-in-production/#t=34)
 
-L'Event History rend un agent IA auditable : entrée, décision, outil, heure.
+Dans l'interface de Temporal, chaque décision est traçable : entrée, résultat,
+heure.
 
 ## Chapter 4: Prêt pour la production
 
-[Watch from 0:41](/themes/agents-in-production/#t=41)
+[Watch from 0:42](/themes/agents-in-production/#t=42)
 
 Les appels en échec sont relancés, et une validation humaine peut attendre des
 jours. Chaque décision est tracée, avec vos SDK d'IA habituels.
