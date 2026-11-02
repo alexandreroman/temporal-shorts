@@ -4,9 +4,11 @@
 // call, then the tool call drop a bead (an event) each onto the Event History necklace, outside the app, where it
 // freezes, saved; each LLM call drops a coin into the bill, and the payment lights the refund, 89 €. Then the crash,
 // as step 4's LLM call runs: the thread snaps before its node in shards, with a red flash; the light dies, the context
-// it carried scatters and the lit thread goes dark, but the beads stay, and CONTEXTE CONSERVÉ lights over them: the
-// context lives in the events. Last, instance B's light is born at the thread's start and races along it while a light
-// runs along the saved beads, catching up event by event to the break (the replay: nothing redone, no coin falls):
+// it carried scatters and the lit thread goes dark, but the beads stay, and CONTEXTE CONSERVÉ lights over them while
+// a light runs along the necklace from its clasp and lights it, bead by bead: the context lives in the events, and the
+// necklace stays lit under the dead thread until instance B is born. Last, instance B's light is born at the
+// thread's start and races along it while a light runs along the saved beads, catching up event by event to the
+// break (the replay: nothing redone, no coin falls):
 // AUCUN TOKEN GASPILLÉ, UNE SEULE FOIS. The thread mends at the break, B runs the last step, and TICKET RÉSOLU slams
 // in at the thread's end.
 // Camera (one direction): it opens a little close on the thread's start and drifts along the thread to the wide
@@ -18,7 +20,7 @@
   // ---------- camera: [x, y, scale] as for shot(); the opening framing holds the thread's start and its first nodes,
   // and drifts DRIFT.d seconds from DRIFT.at to the wide one. The crash's punch: the camera kicks PUNCH.k closer
   // round the break, which stays in place, within PUNCH.rise seconds, then settles back over PUNCH.settle seconds.
-  const OPEN_SHOT = [860, 470, 1.07];
+  const OPEN_SHOT = [860, 490, 1.07];
   const WIDE_SHOT = [960, 515, 1];
   const DRIFT = { at: 0.3, d: 6.2 };
   const PUNCH = { k: 0.06, rise: 0.08, settle: 0.6 };
@@ -40,7 +42,11 @@
   const CRASH = { after: 0.4, gap: 140, width: 44 };
   // CONTEXTE CONSERVÉ, KEPT.w px wide, slams in KEPT.after seconds after c[1], as "contexte" is read, centered over
   // the six saved beads at y KEPT.y, and fades out as instance B is born
-  const KEPT = { after: 2.5, y: 552, w: 320 };
+  const KEPT = { after: 2.5, y: 550, w: 320 };
+  // The necklace lit as CONTEXTE CONSERVÉ slams in: a light runs along its string from the clasp to its free end in
+  // LIT.sweep seconds, lighting the string and each saved bead as it passes (a flare that settles to LIT.hold), and
+  // the necklace stays lit until instance B is born
+  const LIT = { sweep: 1.0, hold: 0.55 };
   // The replay: instance B's light is born REPLAY.born seconds after c[2]; REPLAY.after seconds later its head races
   // to the break in REPLAY.race seconds; the notes slam in once it waits there, then the thread mends and the head
   // runs on into the last node
@@ -57,6 +63,24 @@
     const dist = LIGHT.moteR + 150 * (0.5 + 0.5 * hash(i + 41)) * easeOut(u);
     return [Math.cos(angle) * dist, Math.sin(angle) * dist + 360 * u * u];
   };
+  // The necklace's lit string, over its own: a violet glow under a UV to violet line, fading out at its free end as the
+  // string does; draw() runs them from the clasp. Ids carry a count: chapter 2 builds this scene again on its page.
+  let litCount = 0;
+  const makeLitString = (svg, neck) => {
+    litCount += 1;
+    const gradientId = `fil-lit-${litCount}`, blurId = `fil-lit-blur-${litCount}`;
+    svg.querySelector('defs').insertAdjacentHTML('beforeend',
+      `<linearGradient id="${gradientId}" gradientUnits="userSpaceOnUse" x1="${neck.x0}" y1="0" x2="${neck.x1}" y2="0">`
+      + `<stop offset="0" stop-color="${C.violet}"/><stop offset=".5" stop-color="${C.uv}"/>`
+      + `<stop offset=".9" stop-color="${C.violet}"/><stop offset="1" stop-color="${C.violet}" stop-opacity="0"/>`
+      + `</linearGradient><filter id="${blurId}" filterUnits="userSpaceOnUse" x="0" y="0" width="1920" `
+      + 'height="1080"><feGaussianBlur stdDeviation="6"/></filter>');
+    const d = neck.string.getAttribute('d');
+    const glow = path(svg, d, `url(#${gradientId})`, 12, false);
+    glow.setAttribute('filter', `url(#${blurId})`);
+    const line = path(svg, d, `url(#${gradientId})`, 3, false);
+    return { glow, line };
+  };
   // the angle of mote i of n round the head at ambient time g, as in moteOrbit()
   const moteAngle = (i, n, g) => g * 1.5 + i * 2 * Math.PI / n;
   // Right-aligns a light counter's label, value and note in its box: the refund mirrors the bill
@@ -66,6 +90,45 @@
       e.style.right = '0';
       e.style.textAlign = 'right';
       e.style.transformOrigin = '100% 50%';
+    });
+  };
+
+  // The context kept in the events: from keptAt, as CONTEXTE CONSERVÉ slams in, the clasp flares and a light runs
+  // along the necklace's string, which lights up behind it; each of the six saved beads flares violet as the light
+  // passes it, the EVENT HISTORY label brightens as it reaches the middle, and the necklace stays lit, while the dead
+  // thread above stays dark, until it fades back as instance B is born (bornAt). Everything at rest outside that
+  // window, so chapter 2's first frame draws as this scene's last one.
+  const placeContextKept = (s, t, keptAt, bornAt) => {
+    const { neck, lit } = s;
+    const fade = 1 - P(t, bornAt - 0.1, 0.4);
+    // a flare as the light passes, which settles to LIT.hold
+    const flareAt = at => P(t, at, 0.1, linear) * lerp(1, LIT.hold, P(t, at + 0.1, 0.6)) * fade;
+    // when the light reaches the string's point at x
+    const passAt = x => keptAt + LIT.sweep * (x - neck.x0) / (neck.x1 - neck.x0);
+    const sweep = P(t, keptAt, LIT.sweep, linear);
+    draw(lit.glow, sweep, 0.8 * fade);
+    draw(lit.line, sweep, fade);
+    const [sx, sy] = neck.atX(lerp(neck.x0, neck.x1, sweep));
+    place(s.litSpark, sx, sy, 1, P(t, keptAt - 0.05, 0.1, linear) * (1 - P(t, passAt(1500), 0.2, linear)));
+
+    const clasp = flareAt(keptAt - 0.1);
+    neck.clasp.style.filter = clasp > 0
+      ? `drop-shadow(0 0 ${Math.round(14 + 16 * clasp)}px rgba(${RGB.violet},${(0.55 + 0.4 * clasp).toFixed(3)}))`
+      : s.claspFilter;
+    // the label: from slate to ink, with a violet glow
+    const label = flareAt(passAt(960));
+    const ink = [148, 163, 184].map((from, i) => Math.round(lerp(from, [248, 250, 252][i], label)));
+    neck.text.style.fill = label > 0 ? `rgb(${ink})` : '';
+    neck.text.style.filter = label > 0
+      ? `drop-shadow(0 0 ${Math.round(10 * label)}px rgba(${RGB.violet},${(0.9 * label).toFixed(3)}))` : '';
+
+    s.beads.slice(0, 6).forEach((bead, i) => {
+      const light = flareAt(passAt(neck.slots[i][0]));
+      if (light <= 0) return;
+      bead.style.boxShadow = [bead.style.boxShadow, glowShadow(RGB.violet, light, { blur: 30, spread: 6, alpha: 0.85 })]
+        .filter(Boolean).join(',');
+      bead.ring.style.opacity = Math.max(Number(bead.ring.style.opacity), light);
+      bead.ring.style.borderColor = C.violet;
     });
   };
 
@@ -90,6 +153,10 @@
       // outside the app: the Event History necklace and its beads
       s.neckSvg = svgLayer(root);
       s.neck = makeNecklace(root, s.neckSvg, FIL.necklace);
+      // the context kept: the lit string, the light that runs along it, and the clasp's glow at rest
+      s.lit = makeLitString(s.neckSvg, s.neck);
+      s.litSpark = makeSpark(root, 16, RGB.violet);
+      s.claspFilter = s.neck.clasp.style.filter;
       // the app side, shaken as one at the crash: the thread, the light, the nodes and the context motes
       s.app = E(root, '', '', { opacity: 1 });
       s.svg = svgLayer(s.app);
@@ -270,6 +337,7 @@
         });
       });
       placeNecklaceRunner(s.runner, s.neck, t, replayAt);
+      placeContextKept(s, t, keptAt, bornAt);
       // CONTEXTE CONSERVÉ over the six saved beads, from the crash's aftermath to instance B's birth
       const kept = slam(t, keptAt, 1.4);
       const keptX = (s.neck.slots[0][0] + s.neck.slots[5][0]) / 2;

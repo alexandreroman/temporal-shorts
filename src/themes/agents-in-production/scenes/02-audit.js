@@ -68,7 +68,7 @@
   // at `split` px. Each block: its title (event ID and type), a line with its time (and a field), then its payload's
   // label and a JSON box of `lineH` px lines, `boxPad` px inside it; `inset` px inside its column.
   const BLOCK = { padTop: 8, titleH: 22, gap: 6, metaH: 20, metaGap: 6, labelH: 16, labelGap: 4, lineH: 17, boxPad: 8,
-    padBottom: 8, inset: 14, split: 700, font: 14 };
+    boxPadX: 12, padBottom: 8, inset: 14, split: 700, font: 14 };
 
   // ---------- camera: wide (the stage at rest, as chapter 1 ends), a slow creep toward the lens while it glides,
   // then the push-in, centered on the window: it starts PUSH.at seconds after the event starts to open and lasts
@@ -212,9 +212,12 @@
   const COLUMNS = [{ left: 0, w: BLOCK.split }, { left: BLOCK.split, w: CONTENT_W - BLOCK.split }];
 
 
-  // AUDITABLE, stamped on the lower right of the Input box, right of its short "tools" lines, so it covers no text:
-  // its edges `right` and `bottom` px inside the box, tilted `tilt` degrees
-  const STAMP = { right: 40, bottom: 22, tilt: -6 };
+  // AUDITABLE, stamped on the Input box, centered in its free space: right of its short lines (from line `fromLine`,
+  // after the customer's message) and under the message, so it covers no text and keeps clear of the box's edges;
+  // tilted `tilt` degrees
+  const STAMP = { fromLine: 5, tilt: -6 };
+  // the width of a character of the JSON's monospaced font
+  const MONO_CH = 0.6 * BLOCK.font;
 
   // inline style of an absolutely positioned part (plain div in its parent's HTML)
   const at = (left, top) => `position:absolute;left:${left}px;top:${top}px;`;
@@ -317,7 +320,7 @@
   // One block of the expanded event, in its column: title, time and field, then the payload's label and its JSON
   // box, which holds a scan band (box.sweep) that sweeps it as it lights up. Returns the box.
   const makeBlock = (parent, block, { left, w }) => {
-    const { padTop, titleH, gap, metaH, metaGap, labelH, inset, font, boxPad } = BLOCK;
+    const { padTop, titleH, gap, metaH, metaGap, labelH, inset, font, boxPad, boxPadX } = BLOCK;
     const metaTop = padTop + titleH + gap;
     const labelTop = metaTop + metaH + metaGap;
     const field = block.field
@@ -335,8 +338,8 @@
       '', { left: left + 'px', top: 0, width: w + 'px', height: EXPANDED_H + 'px', opacity: 1 });
     const box = E(parent, block.json.map(jsonLine).join(''), 'mono', {
       left: left + inset + 'px', top: BOX_TOP + 'px', width: w - 2 * inset + 'px', height: BOX_H + 'px',
-      boxSizing: 'border-box', padding: `${boxPad}px 12px`, fontSize: font + 'px', lineHeight: BLOCK.lineH + 'px',
-      background: UI.json, borderRadius: '4px', boxShadow: `inset 0 0 0 1px ${UI.jsonEdge}`, overflow: 'hidden',
+      boxSizing: 'border-box', padding: `${boxPad}px ${boxPadX}px`, fontSize: font + 'px',
+      lineHeight: BLOCK.lineH + 'px', background: UI.json, borderRadius: '4px', boxShadow: `inset 0 0 0 1px ${UI.jsonEdge}`, overflow: 'hidden',
       opacity: 1,
     });
     box.sweep = E(box, '', '', {
@@ -360,13 +363,16 @@
   const LINE_Y = WIN.top + PAGE.tableTop + rowTop(OPEN) + PAGE.rowH / 2;
   const ANCHOR = [330, LINE_Y];
   const LINK_LEFT = ANCHOR[0] + LENS.d / 2 + LENS.ring + 4;
-  // The middle of chapter 1's necklace, read from its layout (FIL): from the clasp's left edge to the string's free
-  // end, from the clasp's top to the bottom of the label under the string's lowest point
+  // The middle of chapter 1's necklace, read from its layout (FIL): from the clasp's left edge to its last bead's
+  // ring (the string fades out beyond it), so the necklace comes forward symmetric about x 960; from the clasp's top
+  // to 60 px under the string's lowest point, so the beads, which the lens glides along, come forward to the middle
+  // of the frame, the label and the note hanging lower, clear of the lens
   const necklaceMiddle = neck => {
     const claspHalf = parseFloat(neck.clasp.style.width) / 2;
     const left = neck.claspAt[0] - claspHalf, top = neck.claspAt[1] - claspHalf;
+    const right = neck.slots[neck.slots.length - 1][0] + BEAD.ring / 2;
     const bottom = neck.y + neck.sag + 60;
-    return [Math.round((left + neck.x1) / 2), Math.round((top + bottom) / 2)];
+    return [Math.round((left + right) / 2), Math.round((top + bottom) / 2)];
   };
   // the window's center at rest, where it flies to from the lens
   const WIN_CENTER = [WIN.left + WIN.w / 2, WIN.top + WIN.h / 2];
@@ -494,7 +500,9 @@
       s.layer = E(root, '', '', { opacity: 1 });
       const ch1 = s.chapter1 = {};
       TEMPORAL_SCENE.build(s.layer, ch1);
-      const necklaceParts = new Set([ch1.neckSvg, ch1.neck.clasp, ch1.neck.note, ...ch1.beads, ch1.runner]);
+      const necklaceParts = new Set([
+        ch1.neckSvg, ch1.neck.clasp, ch1.neck.note, ...ch1.beads, ch1.runner, ch1.litSpark,
+      ]);
       const counterParts = new Set([ch1.bill, ch1.refund]);
       const parts = [...ch1.cam.children];
       s.appSide = E(ch1.cam, '', '', { opacity: 1, transformOrigin: '960px 540px' });
@@ -597,8 +605,6 @@
       const toStage = point => mapShot({ k, dx, dy }, point);
       // the lens carries the audited bead away: the necklace's own bead hides under the glass as it lifts off
       if (t >= liftAt) ch1.beads[AUDITED].style.opacity = 0;
-      // the necklace's label, under the audited bead's neighbors, fades out before the lens comes to rest over it
-      ch1.neck.text.style.opacity = 1 - P(t, arriveAt - 0.7, 0.4);
 
       // the lens: it pops in on the first bead, glides along the necklace to the audited bead, flares as it finds it,
       // then lifts off to its place left of the window; out of shot once the camera pushes in
@@ -664,12 +670,17 @@
 
       // the strong moment: AUDITABLE slams onto the event like a stamp (from 2.6 times its size, tilted), the
       // frame round the event turns neon, a neon flash and rings burst from the stamp, and the camera jolts
-      // the stamp's center on the stage: from the Input box's lower right corner
+      // the stamp's center on the stage: the middle of the Input box's free space
       const input = COLUMNS[0];
-      const boxRight = TABLE_LEFT + input.left + input.w - BLOCK.inset;
-      const boxBottom = WIN.top + PAGE.tableTop + EXPANDED_TOP + BOX_TOP + BOX_H;
-      const stampX = boxRight - STAMP.right - s.stamp.offsetWidth / 2;
-      const stampY = boxBottom - STAMP.bottom - s.stamp.offsetHeight / 2;
+      const boxLeft = TABLE_LEFT + input.left + BLOCK.inset;
+      const boxRight = boxLeft + input.w - 2 * BLOCK.inset;
+      const boxTop = WIN.top + PAGE.tableTop + EXPANDED_TOP + BOX_TOP;
+      const shortLines = BLOCKS[0].json.slice(STAMP.fromLine);
+      const longest = Math.max(...shortLines.map(([text, depth]) => 2 * depth + text.length));
+      const freeLeft = boxLeft + BLOCK.boxPadX + longest * MONO_CH;
+      const freeTop = boxTop + BLOCK.boxPad + STAMP.fromLine * BLOCK.lineH;
+      const stampX = Math.round((freeLeft + boxRight) / 2);
+      const stampY = Math.round((freeTop + boxTop + BOX_H) / 2);
       const fall = P(t, stampAt, 0.18, easeIn);
       place(s.stamp, stampX, stampY, lerp(2.6, 1, fall), P(t, stampAt, 0.09, linear), lerp(-14, STAMP.tilt, fall));
       const glow = fall >= 1 ? 1 - P(t, stampAt + 0.18, 0.9) : 0;

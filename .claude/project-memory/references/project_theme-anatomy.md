@@ -690,8 +690,10 @@ below and the card order in [Home page design](feedback_home-page.md).
   100` and the tagline "L'EXÉCUTION DURABLE AVEC TEMPORAL", with the
   French agent loop on the right. End card "Des agents IA résilients",
   tagline "GRÂCE À L'EXÉCUTION DURABLE" (user's choice: the logo under it
-  names Temporal; the home card keeps "Agents IA en production"). No URL
-  or QR code on the end card unless the user asks.
+  names Temporal; the home card keeps "Agents IA en production"). The end
+  card shows the link "temporal.io" in place of the logo (user's
+  request), the Temporal symbol formed by the outro's thread above the
+  title; no QR code.
 - Running example: a support agent handles ticket #4821, a 89 € refund;
   steps Ticket, Commande, Remboursement, Réponse (`TICKET_STEPS`,
   `TICKET_HISTORY`), an LLM call then a tool call each. The customer is
@@ -746,7 +748,11 @@ below and the card order in [Home page design](feedback_home-page.md).
   60 s goes to the existing sections rather than to more topics.
 - No symbol rests on another: the crash bolt, tags, chips, stamps and
   sparks keep clear of tiles' icons, labels and marks whenever they are
-  held on screen (only motion under 0.2 s may cross them).
+  held on screen (only motion under 0.2 s may cross them). Every text
+  and component keeps a generous margin, about 20 px at least and more
+  between groups (the user checks it closely: a stamp drifting below its
+  window, a tag hugging the thread, the necklace's labels under the
+  lens's path all read as faults).
 - The video plays at the conference: its scenes carry no `sources` field
   (the player shows none); the research sources live only in
   `script.md`, `### Sources`.

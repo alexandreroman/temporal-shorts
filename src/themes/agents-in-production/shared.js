@@ -42,28 +42,32 @@ const RUNNING_STATUS = "EXÉCUTE L'AGENT";
 // x 960 and spanning x 220-1700:
 // - the thread winds across the upper half of the frame, from its start (where the app light is born) through the
 //   four step nodes, 360 px apart, troughs and crests of a wave so each node's label sits clear under it, to its
-//   end; the wave is symmetric through its middle (960, 340), each end 200 px beyond its outer node
+//   end; the wave is symmetric through its middle (960, 334), each end 200 px beyond its outer node
 // - the necklace hangs below it: its clasp under the thread's start, its string symmetric about x 960, so its free
 //   end falls near the thread's end; its 8 beads evenly spaced 180 px apart, each step's pair (its LLM call, then
 //   its tool call) 90 px either side of the step's node
 // The counters mirror each other under the necklace's ends: the bill aligned on the thread's start, the refund on
-// its end. Vertical rhythm, 60 px gaps: the thread from y 226 (its crest nodes' tops) to 512 (its trough labels),
-// the necklace from 572 (the clasp's top) to 641 (its ends' beads), the counters from 702 to 832; the necklace's label
-// and note, under its lowest point, reach 730. The composition, y 226-832, or y 156-832 with the app light's label
-// over a crest node, centers within 15 px of y 515.
+// its end. Three rows spread over the content frame, 64 px apart: the thread from y 220 (its crest nodes' tops) to
+// 506 (its trough labels), the necklace from 570 (the clasp's top) to 666 (its lowest beads' rings), the counters from
+// 730 to 860. The necklace's label and note hang between the counters, level with their values, from y 766 to 815:
+// well under the beads, so that chapter 2's magnifier lens, ring and handle, glides along the beads clear above them.
+// The composition, y 150-860 with the app light's label over a crest node (y 220-860 without), fills the frame.
 const FIL = {
-  start: [220, 340],
-  nodes: [[420, 410], [780, 270], [1140, 410], [1500, 270]],
-  end: [1700, 340],
-  // the string from x0 to x1, its ends at y, its middle `sag` px lower; the beads' x, one per row of TICKET_HISTORY
-  necklace: { x0: 258, x1: 1662, y: 604, sag: 36, slots: [330, 510, 690, 870, 1050, 1230, 1410, 1590] },
+  start: [220, 334],
+  nodes: [[420, 404], [780, 264], [1140, 404], [1500, 264]],
+  end: [1700, 334],
+  // the string from x0 to x1, its ends at y, its middle `sag` px lower; the beads' x, one per row of TICKET_HISTORY;
+  // its label's baseline labelDy px under the string (at the lowest point, y 779)
+  necklace: {
+    x0: 258, x1: 1662, y: 602, sag: 36, slots: [330, 510, 690, 870, 1050, 1230, 1410, 1590], labelDy: 141,
+  },
   // the necklace's note ("Hors de l'app"), centered under its label, at the string's lowest point
-  note: [960, 720],
+  note: [960, 805],
   // the counters, their top: the bill by its left edge, the refund, right-aligned, by its right edge
-  bill: { left: 220, top: 702 },
-  refund: { right: 1700, top: 702 },
+  bill: { left: 220, top: 730 },
+  refund: { right: 1700, top: 730 },
   // TICKET RÉSOLU, under the thread's end
-  done: { x: 1660, y: 432 },
+  done: { x: 1660, y: 426 },
 };
 // the thread's points: its start, the nodes, its end
 FIL.points = [FIL.start, ...FIL.nodes, FIL.end];
