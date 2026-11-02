@@ -52,10 +52,9 @@ function setBill(b, n, wasted, note = wasted ? `+${wasted} refacturés` : '') {
   setCounter(b, n, note, { noteColor: wasted ? C.red : C.neon, numColor: wasted ? C.red : C.ink });
   b.cells.forEach((q, i) => q.style.background = i < n ? (i >= n - wasted ? C.red : C.uv) : `rgba(${RGB.ink},.08)`);
 }
-// Léa's refunds: a counter tile of the amount refunded so far (REMBOURSEMENTS); w: width in px
-const makeRefunds = (p, w = 380) => makeCounter(p, 'Remboursements', w, { h: 200 });
-// count refunds made so far (0, 1 or 2): the amount reads 89 € a refund, red from the second one, as is the note
-// then; note: the text next to the amount, neon unless refunded twice (e.g. "UNE SEULE FOIS", "DEUX FOIS !")
+// Léa's refunds, on the scene's REMBOURSEMENTS counter tile (makeCounter, its note under the amount): count refunds
+// made so far (0, 1 or 2), the amount reads 89 € a refund, red from the second one, as is the note then; note: the
+// text under the amount, neon unless refunded twice (e.g. "UNE SEULE FOIS", "DEUX FOIS !")
 function setRefunds(e, count, note = '') {
   const twice = count > 1;
   setCounter(e, `${count * REFUND}\u00a0€`, note, {

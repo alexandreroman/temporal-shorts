@@ -658,6 +658,49 @@ below and the card order in [Home page design](feedback_home-page.md).
   zoom-through (`setCamera`) at every chapter boundary, and a match cut
   from the intro into ch1 (the orb flies to its place on the board).
 
+### agents-in-production
+
+- A video of 60 s at most for the Teck.Rocks event in Paris: the benefits
+  of Temporal for AI agents in production, for developers, architects and
+  CTOs, light on technique, no code. `make timeline` must report a TOTAL
+  of 60 s or less (aim 55-58): subtitles are rephrased or trimmed before
+  any time is added.
+- The video text is French (subtitles, chapter titles, labels, title and
+  end cards), the one exception to the English rule; code, comments,
+  docs and commits stay English. Temporal, Workflow, Event History and
+  Worker stay English as proper names. French typography: U+00A0 before
+  ":", U+202F before "?", "!" and ";", written as ` ` / ` `
+  escapes in the JS source; straight quotes and apostrophes. The page is
+  `lang="fr"` and the JSON-LD `inLanguage` follows the page's lang. The
+  latin font subsets lack U+202F: Chromium draws it as a narrow 3 px space
+  from a fallback font.
+- A French voice-over comes later (ElevenLabs, branch
+  `voiceover-elevenlabs`): every subtitle is a short, complete spoken
+  sentence, and timings move once the voice lands. Burned-in subtitles
+  stay, for a booth screen without sound.
+- Home card hidden (unlisted, reachable by URL). Shared components take
+  French labels through opt-in options whose defaults keep the English
+  text (`makeAgentLoop` labels, `makeCallCard` `toolLabel`,
+  `makeMemBlocks` `steps`); the other themes render pixel-identical.
+- Kicker "TECK.ROCKS PARIS", title "Votre agent IA / est-il prêt pour la
+  prod ?" at `titleFont: 100`, tagline "L'EXÉCUTION DURABLE AVEC
+  TEMPORAL", the French agent loop on the right. End card "Agents IA en
+  production", tagline "FIABLES, DE LA DÉMO À LA PROD". No URL or QR code
+  on the end card unless the user asks.
+- Running example: a support agent handles ticket #4821, Léa asks for a
+  89 € refund; steps Ticket, Commande, Remboursement, Réponse
+  (`TICKET_STEPS`, `TICKET_HISTORY`), an LLM call then a tool call each.
+  Ch1 (without Temporal, the durable-ai-agents ch6 layout): crash and 429
+  API SATURÉE, context lost, a new instance restarts from zero, LLM calls
+  billed again, REMBOURSEMENTS slams to 178 € "DEUX FOIS !". Ch2 (the
+  ch7 layout, compressed): each step saved in the Event History, crash,
+  takeover, replay, "RIEN DE REFACTURÉ", 89 € "UNE SEULE FOIS", TICKET
+  RÉSOLU. Ch3 the recap, 4 tiles on `USE_CASE_ROW` lit as read
+  (RELANCES AUTOMATIQUES, VALIDATION HUMAINE, VISIBILITÉ TOTALE, VOS SDK
+  D'IA: OpenAI Agents SDK, Pydantic AI). Ch4 "Déjà en production": the
+  Temporal logo linked to OpenAI (Codex), Cursor and Lovable, names as
+  text, no logos. No "What you can build" chapter. Never mention Replit.
+
 **Why:** the themes form one series under the Temporal brand, reviewed
 closely frame by frame: a viewer moving between them meets the same title
 card, header, layout, vocabulary and end card, and each new theme starts

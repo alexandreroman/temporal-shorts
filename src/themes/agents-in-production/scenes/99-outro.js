@@ -7,7 +7,7 @@
     pre: 0.4, post: 2.6,
     // orb and end card, centered on y 515
     shift: [0, 51],
-    subs: [{ text: "Temporal : vos agents IA, fiables en production." }],
+    subs: [{ text: "Temporal\u00a0: vos agents IA, fiables en production." }],
     build(root, s) {
       s.t = makeEndCard(root, 'Agents IA en production', 'FIABLES, DE LA DÉMO À LA PROD');
       s.llm = makeLLM(root, 120, '');

@@ -7,7 +7,7 @@
 // The block keeps every name declared in this file local to this scene.
 {
   // Layout grid, in whole pixels, on the stage itself (no shift): the composition spans x 120-1800 and y 152-872
-  // (the "Depuis le début" arc to the bottom of the panels), centered on the content frame's middle, y 512.
+  // (the "Depuis le début" arc to the bottom of the panels), centered on y 512, near the content frame's middle.
   // Columns: the instance panel (x 120-925) and the TEMPORAL panel (x 965-1800), 40 px apart. The TEMPORAL panel is
   // the wider one: its Event History card (x 985-1780) needs 795 px for "Appel LLM : vérifier la commande" and
   // "RÉUTILISÉ, PAS REFACTURÉ" to keep 20 px between them. The 4 step tiles, 260 wide and 40 apart, put the gap
@@ -125,7 +125,8 @@
       place(s.temporal, TEMPORAL.x, TEMPORAL.y, 1, P(t, c[0] + 0.2, 0.45));
       place(s.history, HIST.x, HIST.y, 1, P(t, c[0] + 0.35, 0.45));
 
-      // steps: 1 running, 2 done, 3 failed; step 4 starts just before the crash, which cuts it off
+      // step states (stepState): 0 idle, 1 running, 2 done, 3 failed; step 4 starts just before the crash, which cuts
+      // it off
       const states = [0, 1, 2, 3].map(i => {
         if (t < bIn) {
           if (i === 3) return dead ? 3 : t >= saved[5] + 0.2 ? 1 : 0;

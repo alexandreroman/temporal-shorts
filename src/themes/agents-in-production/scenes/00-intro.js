@@ -16,11 +16,11 @@
   scene({
     pre: 1.0,
     subs: [
-      { text: "Votre agent IA marche en démo. Mais en production ?" },
+      { text: "Votre agent IA marche en démo. Mais en production\u202f?" },
     ],
     build(root, s) {
       s.svg = svgLayer(root);
-      s.t = makeTitleBlock(root, 'TECK.ROCKS PARIS', 'Votre agent IA<br>est-il prêt pour la prod ?',
+      s.t = makeTitleBlock(root, 'TECK.ROCKS PARIS', 'Votre agent IA<br>est-il prêt pour la prod\u202f?',
         "L'EXÉCUTION DURABLE AVEC TEMPORAL", { titleFont: TITLE.font, titleLineHeight: 1.04, box: TITLE.box });
       s.loop = makeAgentLoop(root, s.svg, LOOP.cx, LOOP.cy, LOOP.r, {
         node: LOOP.node, labels: ['Réfléchir', 'Agir', 'Observer'], centerLabel: 'Boucle<br>agentique',
