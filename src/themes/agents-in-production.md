@@ -17,20 +17,27 @@ crash, l'agent reprend là où il s'était arrêté : rien n'est refait ni refac
 
 ## Chapter 2: Un agent auditable
 
-[Watch from 0:18](/themes/agents-in-production/#t=18)
+[Watch from 0:19](/themes/agents-in-production/#t=19)
 
 Dans l'interface de Temporal, chaque décision est traçable : entrée, résultat,
 heure.
 
-## Chapter 3: Prêt pour la production
+## Chapter 3: Une validation humaine
 
-[Watch from 0:26](/themes/agents-in-production/#t=26)
+[Watch from 0:28](/themes/agents-in-production/#t=28)
+
+Dès 500 €, l'agent attend un manager, même des jours. Validé : l'agent reprend
+là où il attendait.
+
+## Chapter 4: Prêt pour la production
+
+[Watch from 0:37](/themes/agents-in-production/#t=37)
 
 Les appels en échec sont relancés, et une validation humaine peut attendre des
 jours. Chaque décision est tracée, avec vos SDK d'IA habituels.
 
 ## Outro
 
-[Watch from 0:37](/themes/agents-in-production/#t=37)
+[Watch from 0:48](/themes/agents-in-production/#t=48)
 
 Temporal : vos agents IA, résilients en production.

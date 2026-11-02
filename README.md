@@ -57,8 +57,9 @@ Each video is a theme:
   architects and CTOs, how Durable Execution with Temporal keeps an AI
   agent's progress through a crash, with nothing redone or billed again,
   then the Event History as the agent's audit trail in the Temporal UI
-  (input, result, time of each decision), and a recap of what it brings to
-  production.
+  (input, result, time of each decision), a human validation (above a
+  threshold, the agent waits days for a manager with no compute, then
+  resumes on the Signal), and a recap of what it brings to production.
 
 ![Durable AI Agents at 2:40: after a crash, the agent resumes on another
 app instance and Temporal returns the saved results from the Event

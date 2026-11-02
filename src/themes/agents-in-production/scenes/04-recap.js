@@ -1,9 +1,9 @@
-// ===================== 3. PRÊT POUR LA PRODUCTION
-// The recap, after the two topic chapters: four benefits of Durable Execution for an agent in production, one tile
+// ===================== 4. PRÊT POUR LA PRODUCTION
+// The recap, after the three topic chapters: four benefits of Durable Execution for an agent in production, one tile
 // each on the row of USE_CASE_ROW, as in ai-agent-security's recap. The first subtitle names tiles 1 and 2, the second
 // tiles 3 and 4: each tile drops into its slot as its words are read, tilting flat as it falls, lands with a UV pulse
 // and a light sweep across it, and its border stays lit (UV) until the next one lands. The camera zooms through from
-// chapter 2, pushes in slowly as the row fills, kicks as the last tile lands, when a UV wave runs back across the
+// chapter 3, pushes in slowly as the row fills, kicks as the last tile lands, when a UV wave runs back across the
 // row, then rests and zooms through into the outro (setCamera).
 // The block keeps every name declared in this file local to this scene.
 {
@@ -80,7 +80,7 @@
   };
 
   scene({
-    chapter: 3, title: 'Prêt pour la production',
+    chapter: 4, title: 'Prêt pour la production',
     subs: SUBTITLES.map(text => ({ text })),
     build(stage, s) {
       const root = s.cam = makeCamera(stage);
