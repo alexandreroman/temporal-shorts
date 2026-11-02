@@ -20,10 +20,20 @@ voiceOver({
     token: 'tokène',
   },
   music: {
-    prompt: 'Modern, confident, cinematic electronic underscore for a tech conference keynote video: warm pulsing '
-      + 'synths, a subtle build, light and restrained percussion, no vocals, no lead melody competing with speech, '
-      + 'a mono-safe mix, building gently to a clear, conclusive ending: a resolved final chord that rings out in the '
-      + 'last two seconds, no fade-out',
+    // A composition plan, so that the ending is a section of its own, in the last three seconds of the video
+    plan: {
+      styles: [
+        'modern, confident, cinematic electronic underscore for a tech conference keynote video',
+        'warm pulsing synths', 'a subtle build', 'light and restrained percussion', 'instrumental', 'mono-safe mix',
+      ],
+      negativeStyles: ['vocals', 'singing', 'lead melody competing with speech', 'fade-out', 'early ending'],
+      endingStyles: [
+        'clear, conclusive ending', 'a resolved final chord struck at the start of the section', 'the chord rings out',
+        'instrumental',
+      ],
+      endingNegativeStyles: ['vocals', 'fade-out', 'continuing groove', 'new melody'],
+      endingDuration: 3,
+    },
     level: -8,
     duck: 6,
     ending: true,

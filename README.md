@@ -420,7 +420,8 @@ voiceOver({
 
 - One stable track per theme: `make voice` composes it once, about 10 s
   longer than the video, in `voice/music-<hash>.mp3`, named after a hash
-  of the prompt, model and output format, and commit it with the clips.
+  of the prompt (or plan), model and output format, and commit it with
+  the clips.
   A text edit keeps the same music: it is composed again only for a new
   prompt or model, when the video outgrows it, or with
   `VOICE_ARGS=--force-music` (or `--force`). It does not follow the
@@ -433,12 +434,34 @@ voiceOver({
   `scripts/voice_track.py`), or when forced: the ending must land on the
   last frame, and each new composition costs credits again. The
   render plays it with no fade-out, `fadeOut` stays 0 (any other value
-  is an error), and aligns its real end, its last sample above -60 dB,
-  ring-out included, on the end of the video: the music starts later, in
-  silence, when it ends early, or its start is cut when it ends late; the
-  fade-in follows its start. Ask the prompt for the ending as well, such
-  as "a resolved final chord that rings out in the last two seconds, no
-  fade-out".
+  is an error), and lands its final chord, the last loud onset of the
+  track, at the start of the final section of a `plan` (below), or else
+  2.5 s before the end of the video (`MUSIC_CHORD_LEAD`): the music
+  starts later, in silence, or its start is cut, by 1 s at most
+  (`MUSIC_MAX_SHIFT`); the fade-in follows its start. A chord further
+  off plays unshifted, with a warning to compose the track again.
+- A prompt alone rarely places the ending at the right second: with
+  `ending: true`, a `plan` replaces the `prompt` (one or the other, as in
+  the API) and composes from a composition plan of the `music_v2` and
+  `music_v2_5` models: a main part, split in sections of 2 min at most,
+  then a final section of `endingDuration` seconds (3 to 120, default 3)
+  that holds the ending. Styles are short musical directions; a plan
+  has no `force_instrumental`, so keep the vocals out in the negative
+  styles:
+
+  ```js
+  music: {
+    plan: {
+      styles: ['cinematic electronic underscore', 'warm pulsing synths'],
+      negativeStyles: ['vocals', 'fade-out'],          // default []
+      endingStyles: ['a resolved final chord', 'the chord rings out'],
+      endingNegativeStyles: ['continuing groove'],     // default []
+      endingDuration: 3,                               // seconds, default 3
+    },
+    ending: true,
+  },
+  ```
+
 - `level`, `duck` and the fades apply when the track is mixed: changing
   them costs nothing. The music is matched to the loudness of the voice
   minus `level`, then ducked by `duck` around every voiced span: down
