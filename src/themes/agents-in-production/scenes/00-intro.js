@@ -4,7 +4,7 @@
 // in the visual language of the theme ("le fil de l'exécution", shared.js). The title slams in with a jolt of the
 // camera and a violet glow; the orb pops in, the orbit draws round it and the tools pop onto it. As the subtitle
 // says the agent works in a demo, a comet of light runs round the orbit, each tool flaring as it passes, the orb
-// thinking and following it with its eyes. As "Mais en production ?" is read, the orbit breaks: it glitches red,
+// thinking and following it with its eyes. As "Mais en production ?" is said, the orbit breaks: it glitches red,
 // then snaps in four places in shards, the tools are knocked out of their orbit and stall, red, the orb turns red
 // and puzzled ("?"), "prod ?" red in the title, with a red flash and a camera jolt. It then reboots: the breaks
 // close, the orbit flares violet, the tools glide back into orbit and the comet sets off again from the top; the
@@ -36,22 +36,23 @@
     after: 0.1, speed: Math.PI, reach: 0.35,
     tail: [[1.1, 0.16], [0.6, 0.4], [0.24, 1]],
   };
-  // the break, in seconds: the orbit glitches over the 0.35 s of crashGlitch() from the moment "Mais" is read and
-  // snaps at its end (breakAt), with GAP px gaps between the tools; the tools are knocked KICK px out and stall; the
-  // orbit reboots REBOOT seconds after the snap, the tools gliding back into orbit over REBOOT_D seconds, the comet
-  // setting off again from the top COMET_RESTART seconds after the reboot; all calm before the subtitle ends
+  // the break, in seconds: the orbit glitches over the 0.35 s of crashGlitch() in the voice's pause before "Mais"
+  // and snaps as "Mais" is said (breakAt), with GAP px gaps between the tools; the tools are knocked KICK px out and
+  // stall; the orbit reboots REBOOT seconds after the snap, the tools gliding back into orbit over REBOOT_D seconds,
+  // the comet setting off again from the top COMET_RESTART seconds after the reboot; all calm as the subtitle ends
+  // (the theme's social.png) and during its `after` hold
   const GLITCH_D = 0.35;
   const GAP = 44;
   const KICK = 36;
-  const REBOOT = 0.55;
+  const REBOOT = 0.45;
   const REBOOT_D = 0.4;
   const COMET_RESTART = 0.15;
   // where the orb looks once rebooted: at the title, the question it is asked
   const REST_LOOK = -0.6;
 
   const SUBTITLE = 'Votre agent IA marche en démo. Mais en production\u202f?';
-  // seconds after c[0] when "Mais" is read, at 16 characters per second plus 0.3 s
-  const BREAK_WORD_AT = SUBTITLE.indexOf('Mais') / 16 + 0.3;
+  // when the voice says "Mais": seconds into its clip, and the clip's duration then (spokenAt(), shared.js)
+  const BREAK_WORD = { at: 2.14, dur: 2.839 };
 
   // the orbit's SVG path: a full circle round the orb, clockwise from its top, so that s px along it is at the angle
   // -90 degrees + s / r (screen angles, clockwise from 3 o'clock)
@@ -101,9 +102,9 @@
 
   scene({
     // the title card holds on its own before the subtitle
-    pre: 1.3,
+    pre: 0.8,
     // the rebooted orbit holds, calm, before the zoom-through into chapter 1
-    subs: [{ text: SUBTITLE, after: 0.4 }],
+    subs: [{ text: SUBTITLE, say: `[serious] ${SUBTITLE}`, after: 0.1 }],
     build(stage, s) {
       const root = s.cam = makeCamera(stage);
       // the orbit: its faint track, the violet flare of the reboot, then the comet's glow and tail
@@ -143,8 +144,8 @@
     update(t, c, s) {
       const { L } = s;
       const landAt = SLAM.at + SLAM.d;
-      const wordAt = c[0] + BREAK_WORD_AT;
-      const breakAt = wordAt + GLITCH_D;
+      const breakAt = c[0] + spokenAt(this.subs[0], BREAK_WORD.at, BREAK_WORD.dur);
+      const glitchAt = breakAt - GLITCH_D;
       const rebootAt = breakAt + REBOOT;
       const cometAt = c[0] + COMET.after;
       const restartAt = rebootAt + COMET_RESTART;
@@ -177,8 +178,8 @@
       let cometA = null;
       if (t >= restartAt) cometA = -Math.PI / 2 + COMET.speed * (g - restartAt);
       else if (t >= cometAt && t < breakAt) {
-        // frozen from the moment "Mais" is read
-        const ran = Math.min(g, g - t + wordAt) - cometAt;
+        // frozen from the moment the glitch starts
+        const ran = Math.min(g, g - t + glitchAt) - cometAt;
         cometA = -Math.PI / 2 + COMET.speed * ran;
       }
       const cometO = cometA === null ? 0
@@ -259,10 +260,10 @@
       s.redGlow.style.opacity = redFade;
       s.redBody.style.opacity = redFade;
       const puzzled = P(t, breakAt, 0.15) * (1 - P(t, rebootAt, REBOOT_D / 2));
-      const working = t < wordAt && cometA !== null;
+      const working = t < glitchAt && cometA !== null;
       const look = working ? Math.cos(cometA) : lerp(0, REST_LOOK, P(t, rebootAt + 0.1, 0.4));
       const lookY = working ? 0.6 * Math.sin(cometA) : 0;
-      llmState(s.llm, { think: P(t, cometAt + 0.2, 0.25) * (1 - P(t, wordAt, 0.1)), q: puzzled, look, lookY });
+      llmState(s.llm, { think: P(t, cometAt + 0.2, 0.25) * (1 - P(t, glitchAt, 0.1)), q: puzzled, look, lookY });
       s.llm.q.style.color = C.red;
       placeRipples(s.rings, t, rebootAt, ORB.x, ORB.y, ORB.size, ORBIT.r * 2 + 40, { d: 0.6, step: 0.12 });
 

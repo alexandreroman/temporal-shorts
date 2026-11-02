@@ -4,8 +4,8 @@
 // the head running on along the thread's continuation (FINALE), its trail coming in from the left of the frame. The
 // comet travels on to the right, slows down and closes into a loop. Where it closes, its head flares, the loop
 // tightens onto its center and dissolves there into the official Temporal symbol, which lights up with violet
-// ripples, then a glint crosses it.
-// The end card follows under the symbol in three steps: the title rises in, then the tagline, then the link to
+// ripples, then a glint crosses it, all during the first subtitle.
+// On the second, the end card rises under the symbol in three steps: the title, then the tagline, then the link to
 // temporal.io, which stands in for the official logo: the symbol above already names Temporal. The card then holds,
 // calm, until the video fades out.
 // The block keeps every name declared in this file local to this scene.
@@ -24,9 +24,9 @@
   // where the end card is centered: 15 px above placeEndCard()'s center, as its link line is shorter than the logo,
   // so that its title keeps the usual gap under the symbol
   const CARD = { x: 960, y: 545 };
-  // when each part of the end card starts to rise in (title, tagline, link), seconds after the loop closes, how long
-  // it takes and from how far below
-  const RISE = { title: 0.6, tagline: 1.0, link: 1.4, d: 0.6, dy: 24 };
+  // when each part of the end card starts to rise in (title, tagline, link), seconds after the second subtitle starts,
+  // how long it takes and from how far below
+  const RISE = { title: 0.1, tagline: 0.5, link: 0.9, d: 0.6, dy: 24 };
 
   // A four-pointed star, white with a violet halo: the glint on the symbol
   const makeGlint = (parent, size) => E(parent,
@@ -42,12 +42,21 @@
   };
 
   scene({
-    pre: 0.4, post: 2.4,
+    pre: 0.4, post: 1.8,
     // it opens on chapter 3's last frame
     fadeIn: 0,
     // symbol and end card, centered on y 515
     shift: FINALE.shift,
-    subs: [{ text: "Temporal\u00a0: vos agents IA, résilients en production." }],
+    subs: [
+      {
+        text: "En production, les agents IA ont besoin d'<b>exécution durable</b>.",
+        say: "[serious] En production, les agents IA ont besoin d'exécution durable.",
+      },
+      {
+        text: 'Utilisez Temporal pour rendre vos agents IA résilients.',
+        say: '[confident] Utilisez Temporal pour rendre vos agents IA résilients.',
+      },
+    ],
     build(stage, s) {
       const root = s.cam = makeCamera(stage);
       // the thread's continuation and its head, as chapter 3 draws them
@@ -100,11 +109,11 @@
       const sparkle = Math.sin(Math.PI * g);
       place(s.glint, LOOP.x, LOOP.y, sparkle, g > 0 && g < 1 ? sparkle : 0, 90 * g);
 
-      // the end card: the title, then the tagline, then the link rise in
+      // the end card, on the second subtitle: the title, then the tagline, then the link rise in
       place(s.card, CARD.x, CARD.y, 1, 1);
-      riseIn(s.title, t, closeAt + RISE.title);
-      riseIn(s.tagline, t, closeAt + RISE.tagline);
-      riseIn(s.link, t, closeAt + RISE.link);
+      riseIn(s.title, t, c[1] + RISE.title);
+      riseIn(s.tagline, t, c[1] + RISE.tagline);
+      riseIn(s.link, t, c[1] + RISE.link);
     }
   });
 }

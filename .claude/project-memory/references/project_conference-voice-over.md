@@ -1,6 +1,6 @@
 ---
 name: "Voiced videos for conference playback"
-description: "Voice-over themes play in conference rooms (Teck.Rocks Paris, French voice): mix, voice and licensing choices"
+description: "Voice-over themes play in conference rooms (Tech.Rocks Paris, French voice): mix, voice and licensing choices"
 type: project
 ---
 
@@ -8,7 +8,7 @@ type: project
 
 Voiced themes are made for playback in a conference room, through the
 venue's sound system: the first one is a 1-minute French video on Temporal
-for AI agents in production, for the Teck.Rocks event in Paris.
+for AI agents in production, for the Tech.Rocks event in Paris.
 
 - Voice: ElevenLabs voice `Xy5q4w05TJGcKXPWeWoz`, model `eleven_v4`, a
   serious delivery from audio tags in `say` (`[serious]`, `[confident]`),

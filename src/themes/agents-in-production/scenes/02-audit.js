@@ -11,19 +11,23 @@
 // as in the real UI: event 29 with the call's Input (the customer's message, the ticket, the tools the agent may
 // call), beside event 31 with its Result (the refund_payment tool call the LLM decided).
 // Camera (one direction, always closer): a slow creep toward the lens while it glides, then a push-in onto the
-// window, which fills the content frame so the JSON reads large; the lens and the link, out of shot, dim. The Input,
-// the Result and the times light up in turn (a scan sweeps each payload), each held to read, then AUDITABLE slams
-// onto the event like a stamp, with a neon flash and rings. The default fade-out plays the camera zoom-through
+// window, which fills the content frame so the JSON reads large; the lens and the link, out of shot, dim. As the
+// second subtitle names the LLM calls, the Input lights up, then the Result with the event's times as it says
+// "pourquoi" (a scan sweeps each payload), each held to read, then AUDITABLE slams onto the event like a stamp, with
+// a neon flash and rings. The default fade-out plays the camera zoom-through
 // (setCamera) into chapter 3.
 // Structure, wording and colors of the window follow the real Web UI (2.54.1), with fewer fields, so the text stays
 // readable on video; the UI text and the JSON stay in English, as in the product, but for the customer's own message.
 // The block keeps every name declared in this file local to this scene.
 {
-  const SUBTITLE =
-    "Dans l'<b>interface</b> de Temporal, chaque décision de l'agent est traçable\u00a0: entrée, résultat, heure.";
-  // seconds after c[0] when the subtitle reads the given words, at 16 characters per second plus 0.3 s
+  const SUBTITLE = "Dans l'<b>interface</b> de Temporal, on retrace chaque décision de l'agent, étape par étape.";
   const SPOKEN = SUBTITLE.replace(/<[^>]+>/g, '');
-  const readAt = words => SPOKEN.indexOf(words) / 16 + 0.3;
+  // the second subtitle, over the lit Input and Result: why the trail matters for an agent
+  const WHY = "Chaque appel au <b>LLM</b> y est enregistré\u00a0: on comprend pourquoi l'agent a pris sa décision.";
+  // When the voice says the words the beats are keyed to: seconds into the clip, and the clip's duration then
+  // (spokenAt(), shared.js): "décision" in the first subtitle, "pourquoi" in the second
+  const DECISION_WORD = { at: 2.32, dur: 4.364 };
+  const WHY_WORD = { at: 3.08, dur: 4.635 };
 
   // Chapter 1, already defined (its script comes first): this scene builds its composition and draws it as it ends,
   // with chapter 1's own build() and update(), so the first frame matches chapter 1's last one exactly; chapter 1
@@ -46,10 +50,12 @@
   // ---------- the magnifier lens: its glass `d` px wide in a ring of light `ring` px thick, its handle `handle` px,
   // down and to the right; through it the beads read `zoom` times larger, and the audited bead, once the lens lifts
   // off, `big` times its size. It pops in on bead 0 at LENS_IN, glides from GLIDE_AT along the necklace and comes to
-  // rest on the audited bead a little before the subtitle reads "décision" (see update).
+  // rest on the audited bead a little before the voice says "décision", where it holds LENS_HOLD seconds (see
+  // update).
   const LENS = { d: 200, ring: 4, handle: { w: 18, h: 96 }, zoom: 1.8, big: 2.9 };
-  const LENS_IN = 1.3;
-  const GLIDE_AT = 1.4;
+  const LENS_IN = 1.2;
+  const GLIDE_AT = 1.3;
+  const LENS_HOLD = 0.6;
 
   // ---------- layout, in whole pixels on the stage (no shift)
   // The Web UI window (x 628-1800, y 262-814, with the lens on its left the composition spans y 262-814, centered on
@@ -77,9 +83,11 @@
   const CREEP_SHOT = [1000, 520, 1.03];
   const CREEP = { at: 1.2, d: 3.0 };
   const PUSH_SHOT = [WIN.left + WIN.w / 2, WIN.top + WIN.h / 2, 1.32];
-  const PUSH = { at: 0.4, d: 1.3 };
-  // how long the Input and the Result each stay the lit part, so that the key line of their JSON reads
-  const LIT_HOLD = 1.6;
+  const PUSH = { at: 0.3, d: 1.2 };
+  // how long the Result stays lit before the stamp starts, at least, so that the key line of its JSON reads on a big
+  // screen; the Input lights up INPUT_AFTER seconds after the second subtitle starts, as it says "Chaque appel au LLM"
+  const RESULT_HOLD = 1.5;
+  const INPUT_AFTER = 0.05;
 
   // Colors sampled from the real Web UI (dark mode), as in durable-execution's Web UI chapter
   const UI = {
@@ -214,8 +222,14 @@
 
   // AUDITABLE, stamped on the Input box, centered in its free space: right of its short lines (from line `fromLine`,
   // after the customer's message) and under the message, so it covers no text and keeps clear of the box's edges;
-  // tilted `tilt` degrees
-  const STAMP = { fromLine: 5, tilt: -6 };
+  // tilted `tilt` degrees. Its slam, from the stamp's start: it shows `from` times its size, tilted `fromTilt`
+  // degrees, and rears back to `rear` times its size over `anticipate` seconds, then falls onto the box over `fall`
+  // seconds, landing a touch past its tilt, which settles over `settle` seconds as it squashes; the neon flash, the
+  // rings and the camera's jolt burst as it lands. It then holds `hold` seconds before the zoom-through out.
+  const STAMP = {
+    fromLine: 5, tilt: -6, from: 2.2, rear: 2.35, fromTilt: -16, anticipate: 0.2, fall: 0.5, overshoot: 3,
+    settle: 0.3, hold: 1.6,
+  };
   // the width of a character of the JSON's monospaced font
   const MONO_CH = 0.6 * BLOCK.font;
 
@@ -231,7 +245,7 @@
     + `padding:0 16px;font-size:15px;border-radius:4px;white-space:nowrap;color:${primary ? '#FFFFFF' : UI.link};`
     + (primary ? `background:${UI.primary}">` : `box-shadow:inset 0 0 0 1.5px ${UI.outline}">`)
     + text + (primary ? '' : uiIcon('chevronDown', 16, UI.link, 2)) + '</div>';
-  // a time that lights up as "heure" is read: its background turns UV (see update)
+  // a time that lights up with the Result: its background turns UV (see update)
   const stamp = time => `<span class="stamp" style="padding:1px 6px;margin:0 -6px;border-radius:4px">`
     + `${timestamp(time)}</span>`;
 
@@ -490,9 +504,15 @@
   scene({
     chapter: 2, title: 'Un agent auditable',
     fadeIn: 0,
-    // the Input, the Result and the time light up one after the other, the last two after the subtitle; AUDITABLE
-    // then lands, and the stamped event holds about 1.7 s, the zoom-through into chapter 3 included
-    subs: [{ text: SUBTITLE, after: 3.6 }],
+    // the voice starts as chapter 1's composition moves apart, so the lens has time to glide to the audited bead
+    pre: 0.6,
+    // the first subtitle holds while the window opens and the camera pushes in; over the second the Input, then the
+    // Result light up; AUDITABLE then lands, and the stamped event holds STAMP.hold seconds before the zoom-through
+    // into chapter 3
+    subs: [
+      { text: SUBTITLE, say: `[confident] ${SPOKEN}` },
+      { text: WHY, say: `[serious] ${WHY.replace(/<[^>]+>/g, '')}`, after: 2.0 },
+    ],
     build(stage, s) {
       const root = s.cam = makeCamera(stage);
       // chapter 1's composition, in three groups that move apart: the app side (the thread, its nodes and light, the
@@ -531,7 +551,7 @@
         background: UI.panel, opacity: 1, boxShadow: `inset 0 1px 0 ${UI.rule}`,
       });
       s.payloads = BLOCKS.map((block, i) => makeBlock(s.expanded, block, COLUMNS[i]));
-      // the times of event 31, in its row and in its block, lit as "heure" is read
+      // the times of event 31, in its row and in its block, lit with the Result
       s.stamps = [...table.querySelectorAll('.stamp')].filter(e => e.textContent.includes(EVENTS[OPEN].time));
       // video annotations over the UI: the open row's UV tint and the frame round the row and its expansion
       s.tint = E(table, '', '', {
@@ -566,23 +586,28 @@
       // chapter 1 as it ends: every element at its final state, then this scene moves them
       TEMPORAL_SCENE.update(TEMPORAL_SCENE.dur, TEMPORAL_SCENE.cues, ch1);
 
-      // the lens comes to rest on the audited bead just before the subtitle names the decision; it lifts off, the
-      // window flies out of it, then event 31 opens and the camera pushes in; the Input, the Result and the time
-      // light up in turn, each held LIT_HOLD seconds so its key line reads; then AUDITABLE slams in
-      const arriveAt = c[0] + readAt('décision') - 0.3;
-      const liftAt = arriveAt + 0.3;
+      // the lens glides along the beads as the voice retraces the decisions and comes to rest on the audited bead
+      // just before it says "décision"; it lifts off, the window flies out of it as the voice says "étape par
+      // étape", then event 31 opens and the camera pushes in; the second subtitle lights the Input as it names the
+      // LLM calls, then the Result and the times on "pourquoi"; AUDITABLE starts its slam once the Result has held
+      // RESULT_HOLD seconds and the voice has ended, landing at landAt
+      const [traceSub, whySub] = this.subs;
+      const arriveAt = c[0] + spokenAt(traceSub, DECISION_WORD.at, DECISION_WORD.dur) - 0.3;
+      const liftAt = arriveAt + LENS_HOLD;
       const openWinAt = liftAt + 0.45;
       const openAt = openWinAt + 0.8;
       const pushAt = openAt + PUSH.at;
-      const inputAt = pushAt + PUSH.d;
-      const litAt = [inputAt, inputAt + LIT_HOLD, inputAt + 2 * LIT_HOLD];
-      const stampAt = litAt[2] + 0.7;
+      const inputAt = Math.max(pushAt + PUSH.d, c[1] + INPUT_AFTER);
+      const resultAt = c[1] + spokenAt(whySub, WHY_WORD.at, WHY_WORD.dur);
+      const litAt = [inputAt, resultAt, resultAt];
+      const stampAt = Math.max(resultAt + RESULT_HOLD, whySub.end - this.start - VOICE_PAD);
+      const landAt = stampAt + STAMP.anticipate + STAMP.fall;
 
       // the camera: wide as chapter 1 ends, a slow creep toward the lens, then the push-in onto the window as the
       // event expands; the stamp jolts it. The default fade-out plays the zoom-through into chapter 3.
       const push = P(t, pushAt, PUSH.d);
       const framing = shot(t, WIDE_SHOT, [[CREEP.at, ...CREEP_SHOT, CREEP.d], [pushAt, ...PUSH_SHOT, PUSH.d]]);
-      const [jx, jy] = shake(t, stampAt + 0.18, 7, 0.35);
+      const [jx, jy] = shake(t, landAt, 10, 0.45);
       setCamera(s.cam, t, this.dur, { ...framing, dx: framing.dx + jx, dy: framing.dy + jy, enter: 1 });
 
       // the hard cut's follow-through: the app side drifts up, shrinks, blurs and dims, and fades out as the lens
@@ -655,8 +680,8 @@
       s.belowRows.forEach((row, i) => row.style.opacity = rowTop(OPEN + 1 + i) + expandedH < TABLE_H ? 1 : 0);
       s.focus.style.height = PAGE.rowH + expandedH + 'px';
 
-      // the Input, then the Result light up in UV, a scan band sweeping each from top to bottom; then the times of
-      // event 31
+      // the Input, then the Result light up in UV, a scan band sweeping each from top to bottom, the times of event
+      // 31 with the Result
       s.payloads.forEach((box, i) => {
         const lit = P(t, litAt[i], 0.4);
         box.style.boxShadow = `inset 0 0 0 ${lit > 0.5 ? 2 : 1}px ${lit > 0.5 ? C.uv : UI.jsonEdge},`
@@ -668,8 +693,8 @@
       const timeLit = P(t, litAt[2], 0.4);
       s.stamps.forEach(e => e.style.background = `rgba(${RGB.uv},${(0.55 * timeLit).toFixed(3)})`);
 
-      // the strong moment: AUDITABLE slams onto the event like a stamp (from 2.6 times its size, tilted), the
-      // frame round the event turns neon, a neon flash and rings burst from the stamp, and the camera jolts
+      // the strong moment: AUDITABLE rears back, then slams onto the event like a stamp (STAMP), the frame round the
+      // event turns neon, a neon flash and rings burst from the stamp, and the camera jolts
       // the stamp's center on the stage: the middle of the Input box's free space
       const input = COLUMNS[0];
       const boxLeft = TABLE_LEFT + input.left + BLOCK.inset;
@@ -681,16 +706,21 @@
       const freeTop = boxTop + BLOCK.boxPad + STAMP.fromLine * BLOCK.lineH;
       const stampX = Math.round((freeLeft + boxRight) / 2);
       const stampY = Math.round((freeTop + boxTop + BOX_H) / 2);
-      const fall = P(t, stampAt, 0.18, easeIn);
-      place(s.stamp, stampX, stampY, lerp(2.6, 1, fall), P(t, stampAt, 0.09, linear), lerp(-14, STAMP.tilt, fall));
-      const glow = fall >= 1 ? 1 - P(t, stampAt + 0.18, 0.9) : 0;
+      const rear = P(t, stampAt, STAMP.anticipate, easeOut);
+      const fall = P(t, stampAt + STAMP.anticipate, STAMP.fall, easeIn);
+      const settle = P(t, landAt, STAMP.settle, easeOut);
+      const stampScale = lerp(lerp(STAMP.from, STAMP.rear, rear), 1, fall) * swell(t, landAt - 0.1, -0.06);
+      const landTilt = STAMP.tilt + STAMP.overshoot;
+      const stampTilt = fall < 1 ? lerp(STAMP.fromTilt, landTilt, fall) : lerp(landTilt, STAMP.tilt, settle);
+      place(s.stamp, stampX, stampY, stampScale, P(t, stampAt, 0.15, linear), stampTilt);
+      const glow = fall >= 1 ? 1 - P(t, landAt, 1.2) : 0;
       s.stamp.style.boxShadow = glowShadow(RGB.neon, Math.max(glow, 0.35 * fall), { blur: 30, alpha: 0.7 });
-      const audited = P(t, stampAt + 0.18, 0.2);
+      const audited = P(t, landAt, 0.2);
       s.focus.style.opacity = marked;
       s.focus.style.borderColor = audited > 0.5 ? C.neon : C.uv;
       s.focus.style.boxShadow = glowShadow(RGB.neon, audited, { blur: 30, alpha: 0.35 });
-      placeFlash(s.flash, t, stampAt + 0.18, 0.13);
-      placeRipples(s.rings, t, stampAt + 0.18, stampX, stampY, 160, 560, { d: 0.8, step: 0.15 });
+      placeFlash(s.flash, t, landAt, 0.15);
+      placeRipples(s.rings, t, landAt, stampX, stampY, 160, 560, { d: 1.0, step: 0.18 });
     }
   });
 }

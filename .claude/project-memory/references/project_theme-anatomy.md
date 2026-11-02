@@ -661,11 +661,12 @@ below and the card order in [Home page design](feedback_home-page.md).
 ### agents-in-production
 
 - A video of 60 s at most for the Tech.Rocks conference in Paris, played
-  in the room: the benefits of Temporal for AI agents in production, for
-  developers, architects and CTOs, light on technique, no code. `make
-  timeline` must report a TOTAL of 60 s or less, close to it: a beat
-  that does not fit is rephrased or trimmed rather than stretching the
-  video past 60 s.
+  on a big screen in the room: the benefits of Temporal for AI agents in
+  production, for developers, architects and CTOs, light on technique,
+  no code. The TOTAL of `make timeline` aims at 58-60 s, never above
+  60 s: time left under 60 s goes to slowing the key beats so they read
+  on a big screen, and a beat that does not fit is trimmed rather than
+  stretching the video past 60 s.
 - The video text is French (subtitles, chapter titles, labels, title and
   end cards), the one exception to the English rule; code, comments,
   docs and commits stay English. Temporal, Workflow, Event History and
@@ -676,38 +677,37 @@ below and the card order in [Home page design](feedback_home-page.md).
   The page is `lang="fr"` and the JSON-LD `inLanguage` follows the page's
   lang. The latin font subsets lack U+202F: Chromium draws it as a narrow
   3 px space from a fallback font.
-- Every subtitle is a short, complete spoken sentence, ready for a French
-  voice-over (see [Voiced videos for conference
-  playback](project_conference-voice-over.md)). The video has burned-in
-  subtitles.
-- Home card hidden (unlisted, reachable by URL). Shared components take
-  French labels through opt-in options whose defaults keep the English
-  text (`makeAgentLoop` labels, `makeCallCard` `toolLabel`,
-  `makeMemBlocks` `steps`, `makeTitleBlock` `kicker: null`); the other
-  themes render pixel-identical.
+- The video has a French voice-over and a music bed (see [Voiced videos
+  for conference playback](project_conference-voice-over.md)) and
+  burned-in subtitles; every subtitle is a short, complete spoken
+  sentence.
+- Home card hidden (unlisted, reachable by URL), titled "Agents IA en
+  production". Shared code takes this theme's needs through opt-in
+  options whose defaults keep the other themes pixel-identical:
+  `makeTitleBlock` `kicker: null`, `makeEndCard` `link`, the engine's
+  scene option `segsOut`.
 - No event name and no kicker on screen: the title card holds the logo,
   the title "Votre agent IA / est-il prêt pour la prod ?" at `titleFont:
-  100` and the tagline "L'EXÉCUTION DURABLE AVEC TEMPORAL", with the
-  French agent loop on the right. End card "Des agents IA résilients",
-  tagline "GRÂCE À L'EXÉCUTION DURABLE" (user's choice: the logo under it
-  names Temporal; the home card keeps "Agents IA en production"). The end
-  card shows the link "temporal.io" in place of the logo (user's
-  request), the Temporal symbol formed by the outro's thread above the
-  title; no QR code.
+  100` and the tagline "L'EXÉCUTION DURABLE AVEC TEMPORAL", with the agent
+  on the right as a living orb whose four tools orbit it on a thread of
+  light. The end card reads "Des agents IA résilients", tagline "GRÂCE À
+  L'EXÉCUTION DURABLE", then the link "temporal.io" in place of the
+  logo, under the Temporal symbol that the outro's thread forms above
+  the title.
 - Running example: a support agent handles ticket #4821, a 89 € refund;
-  steps Ticket, Commande, Remboursement, Réponse (`TICKET_STEPS`,
-  `TICKET_HISTORY`), an LLM call then a tool call each. The customer is
-  never named, on screen or in subtitles: the audience has no time to
-  learn who a person is.
+  steps Ticket, Commande, Remboursement, Réponse (`TICKET_STEPS`), an
+  LLM call then a tool call each. No person is named or shown, on screen
+  or in subtitles: the audience has no time to learn who someone is.
 - Visual language "le fil de l'exécution" (user's choice: creative, no
   square boxes, no grid layouts): the agent's run is a glowing thread
-  winding node to node on the starry sky (step nodes are orbs with an icon
-  and a label), the Event History a necklace of beads below it (UV bead
-  per LLM call, neon bead per tool call, the official Temporal symbol as
-  clasp, "HORS DE L'APP"), the app an orb of light driving the thread's
-  head, counters made of light. Helpers in the theme's `shared.js`, "le
-  fil" section; `FIL` holds ch1's layout. The Temporal Web UI window is
-  the one rectangle, as the real product UI.
+  winding node to node on the starry sky (step nodes are orbs with an
+  icon and a label), the Event History a necklace of beads below it (UV
+  bead per LLM call, neon bead per tool call, the official Temporal
+  symbol as clasp, "HORS DE L'APP"), the app an orb of light driving the
+  thread's head, counters made of light. Helpers in the theme's
+  `shared.js`, "le fil" section; `FIL` holds ch1's layout. The only
+  rectangles are two product screens: the Temporal Web UI window (ch2)
+  and the approval screen (ch3).
 - Symmetry everywhere (user's rule): the thread and the necklace share
   one span centered on x 960, the necklace mirroring the thread, each
   step's bead pair under its node, labels and counters mirrored about
@@ -717,52 +717,52 @@ below and the card order in [Home page design](feedback_home-page.md).
   step as an event in the Event History; an agent that dies mid-run
   loses no context, since it lives in those events; another instance
   takes over by replaying the steps already done to catch up, then
-  carries on.
-- Ch3 teaches the human-in-the-loop pattern and the durable timer: the
-  agent can wait for a human validation indefinitely and, even
-  restarted days later, keeps its context. No manager appears, in text
-  or as an icon: the agent waits for a "validation humaine" (user's
-  choice; a person icon read as confusing). Its subtitles name the
-  pattern, not the example's amounts; the 1 200 € and the 500 €
-  threshold appear on the approval screen only.
+  carries on. Ch1's outcome notes say "AUCUN TOKEN GASPILLÉ" and "UNE
+  SEULE FOIS".
 - The video opens on the solution: no chapter shows the crash without
   Temporal. Ch1: beads string on as each step saves; the thread snaps at
-  the crash; instance B's light replays along the necklace, "AUCUN
-  TOKEN GASPILLÉ" (user's wording: wasted tokens speak louder than
-  re-billing), 89 € "UNE SEULE FOIS", TICKET RÉSOLU. Ch2 "Un agent
-  auditable" starts on ch1's last frame (hard cut, pixel-exact: it builds
-  ch1's scene and calls its update at its end): a lens glides along the
+  the crash; "CONTEXTE CONSERVÉ" lights the whole necklace; instance B's
+  light replays along it, then TICKET RÉSOLU. Ch2 "Un agent auditable"
+  starts on ch1's last frame (hard cut, pixel-exact: it builds ch1's
+  scene and calls its update at its end): a lens glides along the
   necklace to the 5th bead, the LLM call that decided the refund, which
   opens into a Temporal Web UI window (Workflow `support-ticket-4821`,
   Event History tab, the event expanded with Input and Result as
-  realistic JSON of an LLM-call Activity, the messages in, a structured
-  `refund_payment` tool call out, never plain strings), the camera
-  pushes in, and a neon AUDITABLE stamp lands. Ch3 the human validation:
-  a 1 200 € refund above the agent's 500 € threshold pauses on a
-  Validation node, the app's light sleeps (the agent does not need to be
-  active while waiting), the sun and the moon cross the sky J+1 to J+3,
-  "Approuver" is tapped on an approval screen and a Signal pulse
-  resumes the thread. Then the outro: ch3's thread runs on to the right, the
-  camera following it, and closes into the Temporal symbol above the end
-  card. The video has no recap (user's choice: it takes too long), no
-  customer names, no proof-point chapter and no "What you can build"
-  chapter. Never mention Replit.
+  realistic JSON of an LLM-call Activity: the messages in, a structured
+  `refund_payment` tool call out), the camera pushes in, and a neon
+  AUDITABLE stamp lands in the Input box's free space.
+- Ch3 teaches the human-in-the-loop pattern and the durable timer: the
+  agent can wait for a "validation humaine" indefinitely and, even
+  restarted days later, keeps its context. Its subtitles say why
+  Temporal fits (a human validation can take days; the agent waits
+  without blocking anything) and never use the English phrase "human in
+  the loop", which the French voice mispronounces; the example (a
+  1 200 € refund above the agent's 500 € threshold) shows on the
+  approval screen only. The thread pauses on a
+  Validation node, the app's light sleeps ("L'AGENT N'A PAS BESOIN
+  D'ÊTRE ACTIF"), a timer dial counts the days while the sun and the
+  moon cross the sky, a restart mid-wait rebuilds the context from the
+  necklace, then "Approuver" is tapped and a Signal pulse resumes the
+  thread. The outro follows in one move: ch3's thread runs on to the
+  right, the camera following it, and closes into the Temporal symbol
+  above the end card. The video has no recap, no proof-point chapter
+  and no "What you can build" chapter. Never mention Replit.
 - Cinematic like security: a camera layer per scene, the camera
   zoom-through (`setCamera`) at every boundary but ch1 to ch2 (a hard
-  cut) and ch3 to the outro (one move to the right along the thread), one
-  dramatic beat per scene (the intro's loop breaking red on "en
+  cut) and ch3 to the outro (one move to the right along the thread),
+  one dramatic beat per scene (the intro's orbit snapping red on "en
   production ?", the crash, AUDITABLE, the days flying, the end card's
-  glint). Dynamic means punchy beats, not speed: the pacing stays
-  unhurried, every state (a saved row, a replayed row, the JSON's key
-  line, a tag) held long enough to read in a room, and the time under
-  60 s goes to the existing sections rather than to more topics.
-- No symbol rests on another: the crash bolt, tags, chips, stamps and
-  sparks keep clear of tiles' icons, labels and marks whenever they are
-  held on screen (only motion under 0.2 s may cross them). Every text
-  and component keeps a generous margin, about 20 px at least and more
-  between groups (the user checks it closely: a stamp drifting below its
-  window, a tag hugging the thread, the necklace's labels under the
-  lens's path all read as faults).
+  glint). Dynamic means punchy beats, not speed: every state (a saved
+  bead, a replayed bead, the JSON's key line, a tag) holds long enough
+  to read in a room.
+- Every text and component keeps a generous margin, about 20 px at
+  least and more between groups: tags and stamps sit in a deliberate
+  relation to what they label, notes and labels clear the thread and the
+  necklace, the lens passes above the necklace's labels. Only motion
+  under 0.2 s may cross another element.
+- The outro states the thesis, then a direct call to action: AI agents
+  in production need durable execution; "Utilisez Temporal pour rendre
+  vos agents IA résilients."
 - The video plays at the conference: its scenes carry no `sources` field
   (the player shows none); the research sources live only in
   `script.md`, `### Sources`.

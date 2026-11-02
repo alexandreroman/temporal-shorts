@@ -3,12 +3,12 @@
 // l'exécution"): a refund of 1 200 €, above the agent's 500 € threshold (shown on the approval screen only). The app
 // light runs the thread through its first two nodes, each dropping its LLM call and its tool call as beads onto the
 // Event History necklace, then reaches the Validation node, the middle of the flat wave, where the LLM's decision to
-// refund drops a bead and the thread stops on "attend": the node pauses, breathing violet, EN ATTENTE DE VALIDATION
-// slams in under its label, and the app light dims to a sleeping glow; L'AGENT N'A PAS BESOIN D'ÊTRE ACTIF shows on
-// the right wing of the sky, all through the wait, and a day counter pops in on the left wing, its mirror, at J,
-// 09:30. On "validation" the request rises from the paused node to the middle of the sky as a violet pulse, where it
-// blooms after "humaine". On "aussi longtemps" the days start to fly: the counter races on while the sun and the moon
-// arc across the dome, the sky glowing faintly each day and darkening a touch each night.
+// refund drops a bead and the thread stops on "des jours": the node pauses, breathing violet, EN ATTENTE DE
+// VALIDATION slams in under its label, and the app light dims to a sleeping glow; a day counter pops in on the left
+// wing of the sky, at J, 09:30, and L'AGENT N'A PAS BESOIN D'ÊTRE ACTIF shows on the right wing, its mirror, on "sans
+// rien bloquer", all through the wait. As the thread stops, the request rises from the paused node to the middle of
+// the sky as a violet pulse, where it blooms; on "jours" the days start to fly: the counter races on while the sun
+// and the moon arc across the dome, the sky glowing faintly each day and darkening a touch each night.
 // On "timer durable" the durable timer shows as a dial round the paused node, which fills over each day and keeps
 // counting. The dramatic beat, on "redémarré", days into the wait: the sleeping light flares red and dies and the lit
 // thread goes dark, while the paused node, its tag and the timer carry on; a new light is born at the thread's start
@@ -24,17 +24,29 @@
 // then pans right after the head into the outro.
 // The block keeps every name declared in this file local to this scene.
 {
-  // The second subtitle holds `after` seconds, with no subtitle, on the approval, the resumed thread, the resolved
-  // ticket and the head's exit into the outro
+  // The second subtitle holds `after` seconds, with no subtitle, on the restart, the approval, the resumed thread,
+  // the resolved ticket and the head's exit into the outro
   const SUBTITLES = [
     {
-      text: '<b>Human in the loop</b>\u00a0: l\'agent attend une <b>validation humaine</b>, '
-        + 'aussi longtemps qu\'il faut.',
+      text: "Une <b>validation humaine</b> peut prendre des jours\u00a0: avec Temporal, l'agent l'attend sans rien "
+        + 'bloquer.',
+      say: "[serious] Une validation humaine peut prendre des jours\u00a0: avec Temporal, l'agent l'attend sans rien "
+        + 'bloquer.',
     },
-    { text: 'Grâce à un <b>timer durable</b>, même redémarré des jours plus tard, il garde son contexte.', after: 2.5 },
+    {
+      text: 'Grâce à un <b>timer durable</b>, même redémarré des jours plus tard, l\'agent garde son contexte.',
+      say: "[serious] Grâce à un timer durable, même redémarré des jours plus tard, l'agent garde son contexte.",
+      after: 3.4,
+    },
   ];
-  // Seconds after its start when subtitle i reads the given words, at 16 characters per second plus 0.3 s
-  const readAt = (i, words) => SUBTITLES[i].text.replace(/<[^>]+>/g, '').indexOf(words) / 16 + 0.3;
+  // When the voice says the words the beats are keyed to: seconds into the clip of subtitle `sub`, and the clip's
+  // duration then (see spokenAt(), shared.js)
+  const WORDS = [
+    { dur: 4.78, jours: 1.72, sansRien: 3.96 },
+    { dur: 4.626, timer: 0.62, redemarre: 1.84 },
+  ];
+  // Seconds after its start when subtitle i says the word `word` (a key of WORDS[i])
+  const saidAt = (i, word) => spokenAt(SUBTITLES[i], WORDS[i][word], WORDS[i].dur);
 
   // ---------- layout, in whole pixels on the stage, round x 960, in three bands with 64 px between them:
   // - the sky, y 160-405: a dome over the middle column, where the sun and the moon arc during the wait, then the
@@ -161,19 +173,20 @@
   // The run: the head leaves the thread's start RUN.lead seconds before c[0], takes RUN.travel seconds from one node
   // to the next and stays RUN.stay seconds on each, where the LLM call's bead drops RUN.llm seconds after it arrives,
   // then the tool call's RUN.tool seconds after. Brisk: the audience knows the thread from chapter 1, and the wait
-  // that follows reads longer for it.
-  const RUN = { lead: 0.4, travel: 0.4, stay: 0.45, llm: 0.05, tool: 0.3 };
-  // The resumed run through the last two nodes, after the Signal: a touch brisker still
-  const RESUME = { travel: 0.35, stay: 0.35 };
+  // that follows reads longer for it. It leaves as the scene starts, so the thread stops on "des jours".
+  const RUN = { lead: 0.5, travel: 0.35, stay: 0.4, llm: 0.05, tool: 0.25 };
+  // The resumed run through the last two nodes, after the Signal
+  const RESUME = { travel: 0.3, stay: 0.3 };
   // The restart, on "redémarré": the sleeping light dies (RESTART.die seconds before the word, over RESTART.dieD
   // seconds), a new light is born RESTART.born seconds after the death starts, its head leaves the thread's start
   // RESTART.lead seconds later and races back to the paused node in RESTART.race seconds, reading the necklace back;
   // CONTEXTE CONSERVÉ slams in as it arrives, over the saved beads at y RESTART.keptY
-  const RESTART = { die: 0.5, dieD: 0.4, born: 0.4, lead: 0.2, race: 0.85, keptY: 676 };
+  const RESTART = { die: 0.5, dieD: 0.6, born: 0.5, lead: 0.2, race: 0.85, keptY: 676 };
   // The approval: the screen comes forward APPROVAL.screen seconds after CONTEXTE CONSERVÉ, the pointer taps
-  // Approuver APPROVAL.tap seconds later (TICKET RÉSOLU then holds until the head's exit: the second subtitle's
-  // `after` sets how long)
-  const APPROVAL = { screen: 0.35, tap: 0.65 };
+  // Approuver APPROVAL.tap seconds later, the Signal leaves the button APPROVAL.signal seconds after the tap and
+  // lands on the node APPROVAL.land seconds later; the light wakes APPROVAL.wake seconds after (TICKET RÉSOLU then
+  // holds until the head's exit: the second subtitle's `after` sets how long, about 1.1 s)
+  const APPROVAL = { screen: 0.4, tap: 0.6, signal: 0.25, land: 0.45, wake: 0.25 };
   // The durable timer: a dial round the paused node, `r` px in radius, its arc `width` px wide
   const TIMER = { r: 52, width: 5 };
   // The camera pushes in to PUSH round (960, 515), the middle of the content frame, while the days fly: the
@@ -440,20 +453,21 @@
     },
     update(t, c, s) {
       const { thread, nodeLen } = s;
-      // c[0]: the run reaches the Validation node by "attend" (16 characters per second), the thread stops there
-      // (waitAt), the request rises on "validation" and blooms where the screen will open after "humaine" (askedAt);
-      // the days start to
-      // fly on "aussi longtemps" (ffAt), slow at first
+      // c[0]: the run reaches the Validation node as the voice says "des jours", the thread stops there (waitAt),
+      // the request rises from it at once (askAt) and blooms where the screen will open (askedAt); the days start to
+      // fly as "jours" is said (ffAt), slow at first; L'AGENT N'A PAS BESOIN D'ÊTRE ACTIF shows on "sans rien
+      // bloquer" (sleepLabelAt)
       const arrive = [0, 1, 2].map(k => c[0] - RUN.lead + RUN.travel + k * (RUN.stay + RUN.travel));
       const waitAt = arrive[PAUSED] + 0.3;
       const sleepAt = waitAt + 0.4;
-      const askAt = c[0] + readAt(0, 'validation') - 0.2, askedAt = c[0] + readAt(0, 'humaine') + 0.2;
-      const ffAt = c[0] + readAt(0, 'aussi longtemps');
+      const askAt = waitAt + 0.2, askedAt = askAt + 0.9;
+      const ffAt = Math.max(waitAt + 0.1, c[0] + saidAt(0, 'jours'));
+      const sleepLabelAt = Math.max(sleepAt + 0.2, c[0] + saidAt(0, 'sansRien'));
       // c[1]: the timer shows on "timer durable" (timerAt); the restart on "redémarré": the light dies (dieAt), a new
       // one is born (bornAt) and races back to the paused node (raceAt to raceEnd), CONTEXTE CONSERVÉ slams in
       // (keptAt); then the approval screen comes forward (screenAt) and the pointer taps Approuver (approveAt)
-      const timerAt = c[1] + readAt(1, 'timer durable') - 0.1;
-      const dieAt = c[1] + readAt(1, 'redémarré') - RESTART.die;
+      const timerAt = c[1] + saidAt(1, 'timer') - 0.1;
+      const dieAt = c[1] + saidAt(1, 'redemarre') - RESTART.die;
       const bornAt = dieAt + RESTART.born, raceAt = bornAt + RESTART.lead, raceEnd = raceAt + RESTART.race;
       const keptAt = raceEnd + 0.05;
       const screenAt = keptAt + APPROVAL.screen;
@@ -461,9 +475,9 @@
       // the Signal runs down to the node and lands on it (landAt), where the days stop flying (ffEnd); the light
       // wakes and the head leaves (resumeAt), runs through the last two nodes to the thread's end, and TICKET RÉSOLU
       // slams in under the Validation node; the scene lasts until the head's exit, after its hold
-      const signalAt = approveAt + 0.25, landAt = signalAt + 0.45;
+      const signalAt = approveAt + APPROVAL.signal, landAt = signalAt + APPROVAL.land;
       const ffEnd = landAt;
-      const resumeAt = landAt + 0.2;
+      const resumeAt = landAt + APPROVAL.wake;
       arrive[3] = resumeAt + RESUME.travel;
       arrive[4] = arrive[3] + RESUME.stay + RESUME.travel;
       const endAt = arrive[4] + RESUME.stay + RESUME.travel, doneAt = endAt + 0.1;
@@ -531,7 +545,7 @@
       placeRipples(s.deathRings, t, dieAt, hx, hy, 60, 280, { d: 0.6, step: 0.15 });
       const [startX, startY] = LAYOUT.start;
       placeRipples(s.birthRings, t, bornAt, startX, startY, 40, 300, { d: 0.8, step: 0.2 });
-      place(s.sleep, SLEEP.x, SLEEP.y, 1, P(t, sleepAt + 0.2, 0.4) * (1 - P(t, signalAt, 0.3)));
+      place(s.sleep, SLEEP.x, SLEEP.y, 1, P(t, sleepLabelAt, 0.4) * (1 - P(t, signalAt, 0.3)));
 
       // the nodes: each runs while the head stays on it, then is done; the Validation node pauses, breathing, until
       // the Signal lands

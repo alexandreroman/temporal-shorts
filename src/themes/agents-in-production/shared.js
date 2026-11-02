@@ -2,6 +2,39 @@
 // The video text is French (Tech.Rocks Paris): labels below are French, with a no-break space (\u00a0) before ":"
 // and a narrow no-break space (\u202f) before "?", "!" and ";".
 
+// ---------- the voice-over, for playback on a conference room's sound system (README.md, "Voice-over"): a serious
+// French voice, set by the audio tag at the start of each subtitle's `say`; eleven_v4 ignores the API's speed, so
+// `tempo` sets the pace. The lexicon respells, whole words, the English terms a French voice reads the French way
+// ("Event" as the French "évent", "timer" as the verb "timer"), the way a French developer says them. The music
+// bed stays audible in a hall: the default level and duck, which the quieter headphone levels would lose.
+voiceOver({
+  voiceId: 'Xy5q4w05TJGcKXPWeWoz',
+  modelId: 'eleven_v4',
+  language: 'fr',
+  tempo: 1.08,
+  trim: true,
+  lexicon: {
+    LLM: 'elle elle aime',
+    'Event History': 'Ivènnte Histori',
+    timer: 'taïmeur',
+    token: 'tokène',
+  },
+  music: {
+    prompt: 'Modern, confident, cinematic electronic underscore for a tech conference keynote video: warm pulsing '
+      + 'synths, a subtle build, light and restrained percussion, no vocals, no lead melody competing with speech, '
+      + 'a mono-safe mix',
+    level: -8,
+    duck: 6,
+  },
+});
+// Seconds after the start of subtitle `sub` when its voice speaks a word, for the beats keyed to that word: `at`
+// seconds into its clip as timed (word timestamps of the clip, trimmed and at the tempo above), when the clip lasted
+// `dur` seconds; scaled to the clip's duration, so that a new tempo keeps each beat on its word, and `at` as is while
+// the clip is missing. Re-time `at` when the spoken text changes.
+function spokenAt(sub, at, dur) {
+  return sub.voice ? at * sub.voice.dur / dur : at;
+}
+
 // ---------- the running example: a customer support agent handles ticket #4821, a refund request of 89 €
 // Each step: its tile icon and label, its action, then the tool it calls and that tool's result (as LUNCH_STEPS)
 const TICKET_STEPS = [

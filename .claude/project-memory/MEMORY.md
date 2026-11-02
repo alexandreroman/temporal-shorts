@@ -34,5 +34,5 @@
 - [Scene transitions without fades](references/feedback_scene-transitions.md) — hard cuts on the last frame, motion between contents
 - [Live follow-up of a theme in progress](references/feedback_live-follow-up.md) — HTML player served and rebuilt while a theme is built
 - [Camera moves within a scene](references/feedback_camera-moves.md) — one direction per scene, no ping-pong; content comes to the camera
-- [Voiced videos for conference playback](references/project_conference-voice-over.md) — Teck.Rocks French voice, eleven_v4 serious tone, room-level music, mono-safe
+- [Voiced videos for conference playback](references/project_conference-voice-over.md) — Tech.Rocks French voice, eleven_v4 serious tone, room-level music, mono-safe
 - [Theme languages](references/project_languages.md) — English source, dictionaries keyed by English text, ?lang= on one page

@@ -18,12 +18,13 @@
 // The block keeps every name declared in this file local to this scene.
 {
   // ---------- camera: [x, y, scale] as for shot(); the opening framing holds the thread's start and its first nodes,
-  // and drifts DRIFT.d seconds from DRIFT.at to the wide one. The crash's punch: the camera kicks PUNCH.k closer
+  // and drifts from DRIFT.at to the wide one, which it reaches DRIFT.before seconds before the crash, so the punch
+  // starts from the wide framing whatever the voice's timings. The crash's punch: the camera kicks PUNCH.k closer
   // round the break, which stays in place, within PUNCH.rise seconds, then settles back over PUNCH.settle seconds.
   const OPEN_SHOT = [860, 490, 1.07];
   const WIDE_SHOT = [960, 515, 1];
-  const DRIFT = { at: 0.3, d: 6.2 };
-  const PUNCH = { k: 0.06, rise: 0.08, settle: 0.6 };
+  const DRIFT = { at: 0.3, before: 0.2 };
+  const PUNCH = { k: 0.06, rise: 0.08, settle: 0.8 };
   // camera offsets of the wide framing scaled round the stage point (x, y), which stays where it is on screen
   // (setCamera() scales round (960, 540))
   const zoomAround = (x, y, scale) => ({
@@ -35,22 +36,26 @@
   // after c[0]; it takes RUN.travel seconds from one node to the next and stays RUN.stay seconds on each, where the
   // bead of the LLM call drops RUN.llm seconds after it arrives, then the bead of the tool call RUN.tool seconds after
   const LIGHT_AT = 0.4;
-  const RUN = { leave: 0.35, travel: 0.45, stay: 1.3, llm: 0.15, tool: 0.8 };
-  // The crash, CRASH.after seconds after c[1] (as "tombe" is read), while step 4's LLM call runs: the thread snaps
-  // CRASH.gap px along it before the node, a gap CRASH.width px wide, far enough for the motes round B's head, which
-  // waits there, to keep clear of the node
-  const CRASH = { after: 0.4, gap: 140, width: 44 };
-  // CONTEXTE CONSERVÉ, KEPT.w px wide, slams in KEPT.after seconds after c[1], as "contexte" is read, centered over
-  // the six saved beads at y KEPT.y, and fades out as instance B is born
-  const KEPT = { after: 2.5, y: 550, w: 320 };
+  const RUN = { leave: 0.35, travel: 0.4, stay: 0.8, llm: 0.15, tool: 0.6 };
+  // The crash as the voice says "tombe" (CRASH.word, spokenAt() in shared.js: seconds into the clip of c[1], and the
+  // clip's duration then), while step 4's LLM call runs: the thread snaps CRASH.gap px along it before the node, a
+  // gap CRASH.width px wide, far enough for the motes round B's head, which waits there, to keep clear of the node
+  const CRASH = { word: { at: 0.6, dur: 3.744 }, gap: 140, width: 44 };
+  // CONTEXTE CONSERVÉ, KEPT.w px wide, slams in as the voice says "contexte" (KEPT.word, as CRASH.word), centered
+  // over the six saved beads at y KEPT.y, and fades out as instance B is born
+  const KEPT = { word: { at: 2.16, dur: 3.744 }, y: 550, w: 320 };
   // The necklace lit as CONTEXTE CONSERVÉ slams in: a light runs along its string from the clasp to its free end in
   // LIT.sweep seconds, lighting the string and each saved bead as it passes (a flare that settles to LIT.hold), and
   // the necklace stays lit until instance B is born
   const LIT = { sweep: 1.0, hold: 0.55 };
   // The replay: instance B's light is born REPLAY.born seconds after c[2]; REPLAY.after seconds later its head races
-  // to the break in REPLAY.race seconds; the notes slam in once it waits there, then the thread mends and the head
-  // runs on into the last node
-  const REPLAY = { born: 0.1, after: 0.5, race: 2.1 };
+  // to the break in REPLAY.race seconds, as the voice says "rejoue", and waits there; AUCUN TOKEN GASPILLÉ slams in
+  // as the next subtitle says "aucun token" (REPLAY.word, as CRASH.word), UNE SEULE FOIS REPLAY.once seconds later,
+  // then the thread mends REPLAY.mend seconds after that and the head runs on into the last node, where it stays
+  // REPLAY.lastStay seconds
+  const REPLAY = {
+    born: 0.1, after: 0.4, race: 3.2, word: { at: 1.8, dur: 3.551 }, once: 0.4, mend: 0.25, lastStay: 0.7,
+  };
   // How long a mote of context takes to fly back from its bead to the head on the replay
   const MOTE_RETURN = 0.4;
 
@@ -137,14 +142,29 @@
     // chapter 2 opens on this scene's last frame: no fade-out
     fadeOut: 0,
     subs: [
-      // the first run: each step strings its two events onto the necklace; step 4 runs as the subtitle ends
-      { text: "Temporal enregistre chaque étape de l'agent comme un <b>événement</b> dans l'<b>Event History</b>." },
-      // the crash, then the context kept in the events
-      { text: "Si l'agent tombe en pleine exécution, son contexte reste dans ces événements." },
-      // instance B's replay, the mend and the last step; TICKET RÉSOLU slams in about 6 s after c[2], and the final
-      // composition holds before chapter 2 cuts in
+      // the first run: each step strings its two events onto the necklace; step 4 starts running in the `after`
+      // hold, and runs as the crash cuts it off
+      {
+        text: "Temporal enregistre chaque étape de l'agent comme un <b>événement</b> dans l'<b>Event History</b>.",
+        say: "[confident] Temporal enregistre chaque étape de l'agent comme un événement dans l'Event History.",
+        after: 0.1,
+      },
+      // the crash, then the context kept in the events, lit, which holds in the `after` hold
+      {
+        text: "Si l'agent tombe en pleine exécution, son contexte reste dans ces événements.",
+        say: "[serious] Si l'agent tombe en pleine exécution, son contexte reste dans ces événements.",
+        after: 0.2,
+      },
+      // instance B's replay: its head races to the break and waits there
       {
         text: "Une autre instance les rejoue pour se remettre à niveau, puis poursuit le traitement.",
+        say: "[confident] Une autre instance les rejoue pour se remettre à niveau, puis poursuit le traitement.",
+      },
+      // AUCUN TOKEN GASPILLÉ on "aucun token", UNE SEULE FOIS, the mend and the last step; TICKET RÉSOLU slams in
+      // as the voice ends, and the final composition holds before chapter 2 cuts in
+      {
+        text: "Le contexte étant sauvegardé, aucun <b>token</b> n'est gaspillé à la reprise.",
+        say: "[confident] Le contexte étant sauvegardé, aucun token n'est gaspillé à la reprise.",
         after: 0.9,
       },
     ],
@@ -201,7 +221,9 @@
       // the crash and the context kept, then instance B: born at bornAt, its head races from raceAt to the break
       // (raceEnd), passing node k at passB[k]; the notes slam in, the thread mends at mendAt, and the head reaches the
       // last node at lastAt, then the thread's end at endAt
-      const crashAt = c[1] + CRASH.after, keptAt = c[1] + KEPT.after;
+      const crashSub = this.subs[1];
+      const crashAt = c[1] + spokenAt(crashSub, CRASH.word.at, CRASH.word.dur);
+      const keptAt = c[1] + spokenAt(crashSub, KEPT.word.at, KEPT.word.dur);
       const bornAt = c[2] + REPLAY.born;
       const raceAt = bornAt + REPLAY.after, raceEnd = raceAt + REPLAY.race;
       const passB = nodeLen.slice(0, 3).map(len => raceAt + len / breakLen * REPLAY.race);
@@ -210,9 +232,11 @@
         const k = Math.floor(i / 2);
         return i % 2 ? (passB[k] + (passB[k + 1] ?? raceEnd)) / 2 : passB[k];
       });
-      const notBilledAt = raceEnd + 0.15, onceAt = notBilledAt + 0.7;
-      const mendAt = onceAt + 0.5, lastAt = mendAt + 0.3;
-      const endAt = lastAt + RUN.stay + RUN.travel, doneAt = endAt + 0.1;
+      const notBilledAt = Math.max(raceEnd + 0.15, c[3] + spokenAt(this.subs[3], REPLAY.word.at, REPLAY.word.dur));
+      const onceAt = notBilledAt + REPLAY.once;
+      const mendAt = onceAt + REPLAY.mend, lastAt = mendAt + 0.3;
+      const lastDone = lastAt + REPLAY.lastStay;
+      const endAt = lastDone + RUN.travel, doneAt = endAt + 0.1;
       // when each bead drops: steps 1 to 3 in the first run, step 4 once the thread is mended
       const dropAt = TICKET_HISTORY.map((_, i) => {
         const k = Math.floor(i / 2);
@@ -226,10 +250,10 @@
       const punch = P(t, crashAt, PUNCH.rise, linear) * (1 - P(t, crashAt + PUNCH.rise, PUNCH.settle));
       const camera = punch > 0
         ? zoomAround(bx, by, 1 + PUNCH.k * punch)
-        : shot(t, OPEN_SHOT, [[DRIFT.at, ...WIDE_SHOT, DRIFT.d]]);
+        : shot(t, OPEN_SHOT, [[DRIFT.at, ...WIDE_SHOT, crashAt - DRIFT.before - DRIFT.at]]);
       setCamera(s.cam, t, this.dur, { ...camera, exit: 1 });
       // the app side shakes hard at the crash; the necklace, outside the app, stays still
-      const [ax, ay] = shake(t, crashAt, 20, 0.6);
+      const [ax, ay] = shake(t, crashAt, 20, 0.8);
       s.app.style.transform = ax || ay ? `translate(${ax}px,${ay}px)` : '';
       const glitch = crashGlitch(t, crashAt);
 
@@ -238,24 +262,24 @@
       const headLen = !reborn
         ? along(t, 0, arrive.map((at, k) => [at - RUN.travel, nodeLen[k], RUN.travel]))
         : along(t, 0, [[raceAt, breakLen, REPLAY.race, linear], [mendAt, nodeLen[3], lastAt - mendAt],
-          [lastAt + RUN.stay, thread.L, RUN.travel]]);
+          [lastDone, thread.L, RUN.travel]]);
       const [hx, hy] = thread.at(headLen);
       const gap = CRASH.width * P(t, crashAt, 0.12) * (1 - P(t, mendAt, 0.3));
       setThread(thread, {
         track: P(t, 0.15, 0.9, easeOut), lit: headLen, gapAt: breakLen, gap,
-        dark: reborn ? 0 : P(t, crashAt + 0.15, 0.6), red: !reborn && (glitch.red || dead),
+        dark: reborn ? 0 : P(t, crashAt + 0.15, 0.9), red: !reborn && (glitch.red || dead),
       });
 
       // the app light: A is born at the start, runs, flares red and dies at the crash; B is born at the start
       const statusB = t < raceAt ? 'NOUVELLE INSTANCE' : t < mendAt ? 'REJOUE…' : RUNNING_STATUS;
       if (!reborn) {
         const born = backPop(t, LIGHT_AT, 0.5);
-        const dying = P(t, crashAt, 0.7);
+        const dying = P(t, crashAt, 1.0);
         placeAppLight(s.light, hx + glitch.dx, hy, {
           s: born.s * lerp(1, 1.5, dying), o: born.o * (1 - dying), rgb: glitch.red || dead ? RGB.red : RGB.violet,
           name: 'INSTANCE A', status: dead ? 'CRASH' : RUNNING_STATUS,
           statusColor: glitch.red || dead ? C.red : C.slate,
-          labelO: P(t, LIGHT_AT + 0.1, 0.3) * (1 - P(t, crashAt + 1.0, 0.4)),
+          labelO: P(t, LIGHT_AT + 0.1, 0.3) * (1 - P(t, crashAt + 1.3, 0.4)),
         });
       } else {
         const born = backPop(t, bornAt, 0.5);
@@ -272,16 +296,16 @@
       const stateOf = k => {
         if (!reborn) {
           if (k === 3) return dead || glitch.red ? 'crashed' : t >= arrive[3] ? 'running' : 'idle';
-          if (t >= crashAt + 0.35) return 'idle';
+          if (t >= crashAt + 0.6) return 'idle';
           return t >= arrive[k] + RUN.stay ? 'done' : t >= arrive[k] ? 'running' : 'idle';
         }
-        if (k === 3) return t >= lastAt + RUN.stay ? 'done' : t >= lastAt ? 'running' : 'idle';
+        if (k === 3) return t >= lastDone ? 'done' : t >= lastAt ? 'running' : 'idle';
         return t >= passB[k] ? 'done' : 'idle';
       };
       s.nodes.forEach((node, k) => {
         const [nx, ny] = FIL.nodes[k];
         const pop = backPop(t, 0.2 + 0.1 * k);
-        const doneSwell = swell(t, arrive[k] + RUN.stay, 0.12) * swell(t, k < 3 ? passB[k] : lastAt + RUN.stay, 0.12);
+        const doneSwell = swell(t, arrive[k] + RUN.stay, 0.12) * swell(t, k < 3 ? passB[k] : lastDone, 0.12);
         const jolt = k === 3 ? swell(t, crashAt, 0.14) : 1;
         setNodeState(node, stateOf(k));
         place(node, nx + (k === 3 ? glitch.dx : 0), ny, pop.s * doneSwell * jolt, pop.o);
@@ -296,7 +320,7 @@
       s.motes.forEach((mote, i) => {
         const [ox, oy] = moteOrbit(hx, hy, i, n, G, LIGHT.moteR * (1 - merge));
         if (!reborn && dead) {
-          const u = P(t, crashAt, 0.9, linear);
+          const u = P(t, crashAt, 1.2, linear);
           const [dx, dy] = scatter(i, moteAngle(i, n, crashG), u);
           place(mote, hx + dx, hy + dy, 1, i < 6 && u < 1 ? (1 - u) ** 1.5 : 0);
         } else if (!reborn) {
