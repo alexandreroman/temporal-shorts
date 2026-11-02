@@ -387,8 +387,8 @@ function voiceOver(config) {
 }
 
 // The music bed of voiceOver(), with its defaults, or null. config: prompt (required, what ElevenLabs composes),
-// modelId (default 'music_v2_5'), level (dB, default -14: the music's loudness relative to the voice, where no one
-// speaks), duck (dB, default 8: how much lower the music plays under the voice), fadeIn and fadeOut (seconds,
+// modelId (default 'music_v2_5'), level (dB, default -8: the music's loudness relative to the voice, where no one
+// speaks), duck (dB, default 6: how much lower the music plays under the voice), fadeIn and fadeOut (seconds,
 // default 1 and 3, at the start and at the end of the video). `make voice` generates the track once, a little longer
 // than the video; the render fades it out at the end. It changes no timing: the engine only passes it on.
 function voiceMusic(config) {
@@ -403,8 +403,8 @@ function voiceMusic(config) {
   const music = {
     prompt: config.prompt,
     modelId: config.modelId ?? 'music_v2_5',
-    level: config.level ?? -14,
-    duck: config.duck ?? 8,
+    level: config.level ?? -8,
+    duck: config.duck ?? 6,
     fadeIn: config.fadeIn ?? 1,
     fadeOut: config.fadeOut ?? 3,
   };

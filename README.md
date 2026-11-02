@@ -378,8 +378,8 @@ voiceOver({
     prompt: 'Minimal, serious ambient electronic underscore for a tech '
       + 'explainer, soft pulsing synths, no drums, no vocals',  // required
     modelId: 'music_v2_5',  // default
-    level: -14,             // dB from the voice where no one speaks
-    duck: 8,                // dB lower while the voice speaks
+    level: -8,              // dB from the voice where no one speaks
+    duck: 6,                // dB lower while the voice speaks
     fadeIn: 1,              // seconds, from the start
     fadeOut: 3,             // seconds, ending with the video
   },
