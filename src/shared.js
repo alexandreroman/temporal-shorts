@@ -440,13 +440,9 @@ const LOOP_DEG = { think: -90, act: 30, observe: 150 };
 // with pos(deg), the point at an angle on the circle, and nodePos(deg), where a node and its label sit: pos on whole
 // pixels, as ACT and OBSERVE sit at fractional points of the circle. Options: `seed`, the blink phase of the THINK
 // orb (see makeLLM()); `node`, the size of the nodes in px; `comet`, the number of sparks trailing the token (0 for
-// none); `labels`, the THINK, ACT and OBSERVE labels; `thinkLabelDx`, how far right of its usual place THINK's
-// label sits, in px (negative: further left, for a longer label to keep its clear space from the orb);
-// `centerLabel`, the HTML of the label in the middle.
-function makeAgentLoop(root, svg, cx, cy, r = 220, {
-  seed, node = 130, comet = 6, labels = ['Think', 'Act', 'Observe'], thinkLabelDx = 0, centerLabel = 'Agentic<br>loop',
-} = {}) {
-  const loop = { cx, cy, node, thinkLabelDx };
+// none).
+function makeAgentLoop(root, svg, cx, cy, r = 220, { seed, node = 130, comet = 6 } = {}) {
+  const loop = { cx, cy, node };
   loop.pos = deg => {
     const a = deg * Math.PI / 180;
     return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
@@ -467,8 +463,8 @@ function makeAgentLoop(root, svg, cx, cy, r = 220, {
   loop.think = makeLLM(root, node, '', { seed });
   loop.act = iconTile(root, 'play', '', node, node, C.neon); loop.act.style.borderColor = C.neon;
   loop.observe = iconTile(root, 'eye', '', node, node, C.ink); loop.observe.style.borderColor = C.uv;
-  loop.labels = labels.map(text => E(root, text, 'lbl', { color: 'var(--ink)' }));
-  loop.center = E(root, centerLabel, 'lbl', {
+  loop.labels = ['Think', 'Act', 'Observe'].map(text => E(root, text, 'lbl', { color: 'var(--ink)' }));
+  loop.center = E(root, 'Agentic<br>loop', 'lbl', {
     textAlign: 'center', color: 'var(--ink)', fontSize: '24px', lineHeight: 1.4,
   });
   return loop;
@@ -489,12 +485,11 @@ function placeAgentLoop(loop, t, a, opts = {}) {
     place(e, x + dx, y + dy, p.s * (1 + 0.12 * near(d)), p.o * o);
   });
   llmState(loop.think, { think: near(LOOP_DEG.think) > 0.2 ? 1 : 0, look: 0.5 });
-  // THINK's label sits left of the orb (shifted by thinkLabelDx), the others under their tiles, centered 33 px below
-  // their bottom edge
+  // THINK's label sits left of the orb, the others under their tiles, centered 33 px below their bottom edge
   const [tx, ty] = loop.nodePos(LOOP_DEG.think), [ax, ay] = loop.nodePos(LOOP_DEG.act);
   const [ox, oy] = loop.nodePos(LOOP_DEG.observe);
   const below = loop.node / 2 + 33;
-  const labelAt = [[tx - loop.node + loop.thinkLabelDx, ty], [ax, ay + below], [ox, oy + below]];
+  const labelAt = [[tx - loop.node, ty], [ax, ay + below], [ox, oy + below]];
   loop.labels.forEach((e, i) => place(e, labelAt[i][0] + dx, labelAt[i][1] + dy, 1, P(t, a + 0.3 + i * 0.2, 0.4) * o));
   loop.arcs.forEach((arc, i) => draw(arc, P(t, a + 0.7 + i * 0.3, 0.45), o));
   place(loop.center, loop.cx + dx, loop.cy + dy, 1, P(t, centerAt, 0.5) * centerO * o);
@@ -552,13 +547,12 @@ function makeMemory(p, w, h, { label = 'Context', labelAt = [22, 16], emptyText 
   e.empty = e.querySelector('.empty');
   return e;
 }
-// context blocks held by the app, one per row of the agent's Event History: LLM results and tool results alternate,
-// each centring the icon of its step (same colours as the Event History rows). steps: the agent's steps, each with
-// its icon (LUNCH_STEPS by default)
-function makeMemBlocks(p, n, w, h, { steps = LUNCH_STEPS } = {}) {
+// context blocks held by the app, one per row of LUNCH_HISTORY: LLM results and tool results alternate, each
+// centring the icon of its step (same colours as the Event History rows)
+function makeMemBlocks(p, n, w, h) {
   return Array.from({ length: n }, (_, i) => {
     const isTool = !isLLMRow(i);
-    const icon = ICON(steps[Math.floor(i / 2)].icon, Math.round(h / 2), isTool ? C.bg : C.uv, 1.8);
+    const icon = ICON(LUNCH_STEPS[Math.floor(i / 2)].icon, Math.round(h / 2), isTool ? C.bg : C.uv, 1.8);
     const b = E(p, icon, '', {
       width: w + 'px', height: h + 'px', background: isTool ? C.neonTint : C.uvTint, borderRadius: 'var(--rs)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -1003,10 +997,10 @@ function makeResultCard(p, uv = true, label = 'RESULT') {
     borderLeft: `5px solid ${uv ? C.uv : C.neonDark}`, borderRadius: 'var(--rs)', whiteSpace: 'nowrap',
   });
 }
-// Result card of a model call (UV, labelled modelLabel) or of a tool call (green, labelled toolLabel); w: a fixed
-// width, the label centered in it (null: as wide as the label)
-function makeCallCard(p, isModelCall, { modelLabel = 'LLM CALL', toolLabel = 'TOOL CALL', w = null } = {}) {
-  const e = makeResultCard(p, isModelCall, isModelCall ? modelLabel : toolLabel);
+// Result card of a model call (UV, labelled modelLabel) or of a tool call (green, TOOL CALL); w: a fixed width, the
+// label centered in it (null: as wide as the label)
+function makeCallCard(p, isModelCall, { modelLabel = 'LLM CALL', w = null } = {}) {
+  const e = makeResultCard(p, isModelCall, isModelCall ? modelLabel : 'TOOL CALL');
   if (w) Object.assign(e.style, { width: w + 'px', textAlign: 'center' });
   return e;
 }

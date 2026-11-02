@@ -413,6 +413,7 @@ voiceOver({
     duck: 6,                // dB lower while the voice speaks
     fadeIn: 1,              // seconds, from the start
     fadeOut: 3,             // seconds, ending with the video
+    ending: false,          // true: the music's own ending on the last frame
   },
 });
 ```
@@ -424,6 +425,20 @@ voiceOver({
   prompt or model, when the video outgrows it, or with
   `VOICE_ARGS=--force-music` (or `--force`). It does not follow the
   chapters, and fades out with the video.
+- `ending: true` gives the video a real musical ending instead of the
+  fade-out: `make voice` composes the track at the video's length, in
+  `voice/music-<hash>-<length>ms.mp3`, the name recording the length it
+  asked for, and composes it again only when the video's length moves
+  more than 0.5 s away from it (`MUSIC_ENDING_TOLERANCE` in
+  `scripts/voice_track.py`), or when forced: the ending must land on the
+  last frame, and each new composition costs credits again. The
+  render plays it with no fade-out, `fadeOut` stays 0 (any other value
+  is an error), and aligns its real end, its last sample above -60 dB,
+  ring-out included, on the end of the video: the music starts later, in
+  silence, when it ends early, or its start is cut when it ends late; the
+  fade-in follows its start. Ask the prompt for the ending as well, such
+  as "a resolved final chord that rings out in the last two seconds, no
+  fade-out".
 - `level`, `duck` and the fades apply when the track is mixed: changing
   them costs nothing. The music is matched to the loudness of the voice
   minus `level`, then ducked by `duck` around every voiced span: down
@@ -434,9 +449,10 @@ voiceOver({
   prints the seconds it composes; `--dry-run` the seconds it would. A
   composition that times out or fails on the server side is not retried,
   as it may already be billed: check the ElevenLabs history first.
-- The render refuses a missing music track, or one shorter than the
-  video, with `run: make voice THEME=<theme>`; the SRT and Markdown
-  exports do not, as the music changes no timing.
+- The render refuses a missing music track, one shorter than the
+  video, or with `ending`, one composed for a length more than 0.5 s
+  away from the video's, with `run: make voice THEME=<theme>`; the SRT
+  and Markdown exports do not, as the music changes no timing.
 
 **Render.** `make render` mixes the clips into one stereo audio track,
 each clip trimmed and sped up as `trim` and `tempo` say, placed at the

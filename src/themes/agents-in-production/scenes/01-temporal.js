@@ -1,16 +1,15 @@
 // ===================== 1. L'EXÉCUTION DURABLE AVEC TEMPORAL
-// The agent's execution as a thread of light (the theme's shared.js, "le fil de l'exécution"), told in three beats,
-// one per subtitle. Every step is an event: instance A's light runs the thread node to node, and at each step the LLM
-// call, then the tool call drop a bead (an event) each onto the Event History necklace, outside the app, where it
-// freezes, saved; each LLM call drops a coin into the bill, and the payment lights the refund, 89 €. Then the crash,
-// as step 4's LLM call runs: the thread snaps before its node in shards, with a red flash; the light dies, the context
-// it carried scatters and the lit thread goes dark, but the beads stay, and CONTEXTE CONSERVÉ lights over them while
-// a light runs along the necklace from its clasp and lights it, bead by bead: the context lives in the events, and the
-// necklace stays lit under the dead thread until instance B is born. Last, instance B's light is born at the
-// thread's start and races along it while a light runs along the saved beads, catching up event by event to the
-// break (the replay: nothing redone, no coin falls):
-// AUCUN TOKEN GASPILLÉ, UNE SEULE FOIS. The thread mends at the break, B runs the last step, and TICKET RÉSOLU slams
-// in at the thread's end.
+// The agent's execution as a thread of light (the theme's shared.js, "le fil de l'exécution"), told in three beats over
+// four subtitles, keyed to the words of the voice (spokenAt()). Every step is an event: instance A's light runs the
+// thread node to node, and at each step the LLM call, then the tool call drop a bead (an event) each onto the Event
+// History necklace, outside the app, where it freezes, saved; each LLM call drops a coin into the bill, and the payment
+// lights the refund, 89 €. Then the crash, as step 4's LLM call runs: the thread snaps before its node in shards, with
+// a red flash; the light dies, the context it carried scatters and the lit thread goes dark, but the beads stay, and
+// CONTEXTE CONSERVÉ lights over them while a light runs along the necklace from its clasp and lights it, bead by bead:
+// the context lives in the events, and the necklace stays lit under the dead thread until instance B is born. Last,
+// instance B's light is born at the thread's start and races along it while a light runs along the saved beads,
+// catching up event by event to the break (the replay: nothing redone, no coin falls): AUCUN TOKEN GASPILLÉ, UNE SEULE
+// FOIS. The thread mends at the break, B runs the last step, and TICKET RÉSOLU slams in at the thread's end.
 // Camera (one direction): it opens a little close on the thread's start and drifts along the thread to the wide
 // framing while the first run unfolds; the crash punches it toward the break for a moment and shakes the app side
 // (the thread, its nodes, the light) while the necklace, outside the app, stays still. The scene ends on the wide
@@ -58,6 +57,8 @@
   };
   // How long a mote of context takes to fly back from its bead to the head on the replay
   const MOTE_RETURN = 0.4;
+  // The status of an app light while its instance runs the agent
+  const RUNNING_STATUS = "EXÉCUTE L'AGENT";
 
   // ---------- effects
   // How far along the thread the head is at t: from `start` px, it eases to each stop [at, len, d, f = ease] in turn
@@ -185,10 +186,11 @@
       s.breakLen = s.nodeLen[3] - CRASH.gap;
       s.light = makeAppLight(s.app);
       s.nodes = TICKET_STEPS.map(step => makeNode(s.app, step.icon, step.action));
-      const rgbs = TICKET_HISTORY.map((_, i) => isLLMRow(i) ? RGB.uv : RGB.neon);
+      const rgbs = Array.from({ length: TICKET_EVENTS }, (_, i) => isLLMRow(i) ? RGB.uv : RGB.neon);
       s.motes = makeMotes(s.app, rgbs);
       // the beads, above the thread and its labels as they drop
-      s.beads = TICKET_HISTORY.map((_, i) => makeBead(root, TICKET_STEPS[Math.floor(i / 2)].icon, isLLMRow(i)));
+      s.beads = Array.from({ length: TICKET_EVENTS },
+        (_, i) => makeBead(root, TICKET_STEPS[Math.floor(i / 2)].icon, isLLMRow(i)));
       s.runner = makeSpark(root, 18, RGB.violet);
       // the snapped ends of the thread, glowing red while instance A lies dead
       s.embers = [makeSpark(root, 10, RGB.red), makeSpark(root, 10, RGB.red)];
@@ -238,7 +240,7 @@
       const lastDone = lastAt + REPLAY.lastStay;
       const endAt = lastDone + RUN.travel, doneAt = endAt + 0.1;
       // when each bead drops: steps 1 to 3 in the first run, step 4 once the thread is mended
-      const dropAt = TICKET_HISTORY.map((_, i) => {
+      const dropAt = Array.from({ length: TICKET_EVENTS }, (_, i) => {
         const k = Math.floor(i / 2);
         return (k < 3 ? arrive[k] : lastAt) + (isLLMRow(i) ? RUN.llm : RUN.tool);
       });

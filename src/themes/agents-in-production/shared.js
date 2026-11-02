@@ -22,9 +22,11 @@ voiceOver({
   music: {
     prompt: 'Modern, confident, cinematic electronic underscore for a tech conference keynote video: warm pulsing '
       + 'synths, a subtle build, light and restrained percussion, no vocals, no lead melody competing with speech, '
-      + 'a mono-safe mix',
+      + 'a mono-safe mix, building gently to a clear, conclusive ending: a resolved final chord that rings out in the '
+      + 'last two seconds, no fade-out',
     level: -8,
     duck: 6,
+    ending: true,
   },
 });
 // Seconds after the start of subtitle `sub` when its voice speaks a word, for the beats keyed to that word: `at`
@@ -36,27 +38,21 @@ function spokenAt(sub, at, dur) {
 }
 
 // ---------- the running example: a customer support agent handles ticket #4821, a refund request of 89 €
-// Each step: its tile icon and label, its action, then the tool it calls and that tool's result (as LUNCH_STEPS)
+// Each step: its icon and its action, the label of its node
 const TICKET_STEPS = [
-  { icon: 'ticket', label: 'Ticket', action: 'Lire le ticket', tool: 'Ticket',
-    result: 'remboursement de 89\u00a0€' },
-  { icon: 'box', label: 'Commande', action: 'Vérifier la commande', tool: 'Commande', result: 'livrée, éligible' },
-  { icon: 'coin', label: 'Remboursement', action: 'Rembourser', tool: 'Paiement', result: '89\u00a0€ remboursés' },
-  { icon: 'mail', label: 'Réponse', action: 'Répondre', tool: 'E-mail', result: 'réponse envoyée' },
+  { icon: 'ticket', action: 'Lire le ticket' },
+  { icon: 'box', action: 'Vérifier la commande' },
+  { icon: 'coin', action: 'Rembourser' },
+  { icon: 'mail', action: 'Répondre' },
 ];
-// The agent's Event History: the LLM call of each step (its action, lowercase), then its tool result. Rows alternate
-// as in LUNCH_HISTORY, so isLLMRow() (src/shared.js) tells the LLM rows
-const TICKET_HISTORY = TICKET_STEPS.flatMap(step => [
-  `Appel LLM\u00a0: ${step.action[0].toLowerCase()}${step.action.slice(1)}`, `${step.tool}\u00a0: ${step.result}`,
-]);
+// The number of events in the agent's Event History: the LLM call of each step, then its tool call. Events alternate
+// as the rows of LUNCH_HISTORY, so isLLMRow() (src/shared.js) tells the LLM calls
+const TICKET_EVENTS = 2 * TICKET_STEPS.length;
 // The refund the customer asks for, in euros
 const REFUND = 89;
 
-// The status of the agent's Worker while it runs the agent (chapter 3)
-const RUNNING_STATUS = "EXÉCUTE L'AGENT";
-
 // ===================== "le fil de l'exécution": the visual language of the video
-// One language for every scene, drawn on the starry sky, with no boxes and no grid:
+// One language for every scene, drawn on the starry sky with no grid, boxes kept for the product's own screens:
 // - the thread (makeThread, setThread): the agent's execution, a curve whose lit part, a violet to UV gradient with a
 //   glow, runs from its start to its head over a dim track (the route ahead); the lit part can go dark, turn red, and
 //   the thread can snap, a gap opening at a point (makeShards: the slivers of light it bursts into)
@@ -89,7 +85,7 @@ const FIL = {
   start: [220, 334],
   nodes: [[420, 404], [780, 264], [1140, 404], [1500, 264]],
   end: [1700, 334],
-  // the string from x0 to x1, its ends at y, its middle `sag` px lower; the beads' x, one per row of TICKET_HISTORY;
+  // the string from x0 to x1, its ends at y, its middle `sag` px lower; the beads' x, one per event (TICKET_EVENTS);
   // its label's baseline labelDy px under the string (at the lowest point, y 779)
   necklace: {
     x0: 258, x1: 1662, y: 602, sag: 36, slots: [330, 510, 690, 870, 1050, 1230, 1410, 1590], labelDy: 141,
@@ -121,10 +117,11 @@ function waveD(points) {
 // Number of threads and necklaces built so far: it makes the ids of their gradients and filters unique
 let filCount = 0;
 // The thread along the SVG path d, in the SVG layer svg: a dim track, then the lit part, a violet to UV gradient
-// across the path's width, over a blurred glow. width: the lit stroke's width. Returns { track, glow, lit, L (the
-// path's length), at(len) (the point at len px along it, [x, y]), lengthAtX(x) (for a path that runs left to right:
-// how far along it x is) }.
-function makeThread(svg, d, { width = 4 } = {}) {
+// across the path's width, over a blurred glow. Returns { track, glow, lit, L (the path's length), at(len) (the point
+// at len px along it, [x, y]), lengthAtX(x) (for a path that runs left to right: how far along it x is) }.
+function makeThread(svg, d) {
+  // the lit stroke's width, px; the glow under it is four times as wide
+  const width = 4;
   filCount += 1;
   const gradientId = `fil-gradient-${filCount}`, blurId = `fil-blur-${filCount}`;
   const track = path(svg, d, `rgba(${RGB.ink},.16)`, 3, false);
@@ -166,13 +163,12 @@ function gapDash(shown, L, gapAt, gap) {
   return `${before} ${gap} ${shown - after} ${2 * L}`;
 }
 // Draws the thread: its track up to `track` (0 to 1) of its length, its lit part from its start to `lit` px along it;
-// a gap `gap` px wide at `gapAt` px through both (a snap); dark (0 to 1) fades the lit part out, red turns it red;
-// o: the whole thread's opacity
-function setThread(thread, { track = 1, lit = 0, gapAt = 0, gap = 0, dark = 0, red = false, o = 1 }) {
+// a gap `gap` px wide at `gapAt` px through both (a snap); dark (0 to 1) fades the lit part out, red turns it red
+function setThread(thread, { track = 1, lit = 0, gapAt = 0, gap = 0, dark = 0, red = false }) {
   const { L } = thread;
   thread.track.setAttribute('stroke-dasharray', gapDash(track * L, L, gapAt, gap));
-  thread.track.style.opacity = track > 0 ? o : 0;
-  const litO = lit > 0.5 ? o * (1 - dark) : 0;
+  thread.track.style.opacity = track > 0 ? 1 : 0;
+  const litO = lit > 0.5 ? 1 - dark : 0;
   const dash = gapDash(lit, L, gapAt, gap);
   const color = red ? C.red : thread.gradient;
   thread.lit.setAttribute('stroke-dasharray', dash);
@@ -262,12 +258,12 @@ function setNodeState(node, state) {
 // A bead `size` px wide with an `icon` px step icon; the ring of a saved bead, `ring` px wide
 const BEAD = { size: 44, icon: 22, ring: 58 };
 // The necklace: the string from (x0, y) to (x1, y), its middle `sag` px lower, fading out at its free end; its clasp,
-// the official Temporal symbol `clasp` px wide, against its start; `label` written along it, labelDy px under it; a
-// note under the clasp. slots: the beads' x. Returns the necklace with its string, text, clasp and note, slots (the
-// beads' resting centers, [x, y] in whole pixels) and atX(x) (the point of the string at x).
-function makeNecklace(root, svg, {
-  x0, x1, y, sag, slots, clasp = 64, label = 'EVENT HISTORY', note = "Hors de l'app", labelDy = 54,
-}) {
+// the official Temporal symbol, against its start; EVENT HISTORY written along it, labelDy px under it; its note,
+// HORS DE L'APP, which each scene places. slots: the beads' x. Returns the necklace with its string, text, clasp and
+// note, slots (the beads' resting centers, [x, y] in whole pixels) and atX(x) (the point of the string at x).
+function makeNecklace(root, svg, { x0, x1, y, sag, slots, labelDy }) {
+  // the clasp's width, px
+  const clasp = 64;
   filCount += 1;
   const gradientId = `fil-string-${filCount}`, labelPathId = `fil-label-${filCount}`;
   const curve = dy => `M ${x0} ${y + dy} Q ${(x0 + x1) / 2} ${y + 2 * sag + dy} ${x1} ${y + dy}`;
@@ -280,7 +276,8 @@ function makeNecklace(root, svg, {
   const neck = { x0, x1, y, sag };
   neck.string = path(svg, curve(0), `url(#${gradientId})`, 2, false);
   neck.text = document.createElementNS(SVGNS, 'text');
-  neck.text.innerHTML = `<textPath href="#${labelPathId}" startOffset="50%" text-anchor="middle">${label}</textPath>`;
+  neck.text.innerHTML = `<textPath href="#${labelPathId}" startOffset="50%" text-anchor="middle">`
+    + 'EVENT HISTORY</textPath>';
   Object.entries({ 'font-family': 'Mono', 'font-size': 18, 'letter-spacing': 5.4, fill: C.slate })
     .forEach(([name, value]) => neck.text.setAttribute(name, value));
   neck.text.style.opacity = 0;
@@ -295,21 +292,19 @@ function makeNecklace(root, svg, {
     `<img src="${assetUrl('assets/temporal-symbol-light-cropped.svg')}" style="display:block;width:${clasp}px;`
     + `height:${clasp}px">`, '', { width: clasp + 'px', height: clasp + 'px' });
   neck.clasp.style.filter = `drop-shadow(0 0 14px rgba(${RGB.violet},.55))`;
-  neck.note = E(root, note, 'mono', {
+  neck.note = E(root, "Hors de l'app", 'mono', {
     width: '220px', height: '20px', lineHeight: '20px', textAlign: 'center', fontSize: '14px',
     letterSpacing: '.14em', textTransform: 'uppercase', color: C.slate, whiteSpace: 'nowrap',
   });
   return neck;
 }
-// Shows the necklace from `at`: the clasp pops, the string draws from it, then its label and note fade in; o: its
-// opacity
+// Shows the necklace from `at`: the clasp pops, the string draws from it, then its label fades in (the scene fades
+// its note in with it); o: its opacity
 function placeNecklace(neck, t, at, o = 1) {
   const pop = backPop(t, at - 0.1);
   place(neck.clasp, neck.claspAt[0], neck.claspAt[1], pop.s, pop.o * o);
   draw(neck.string, P(t, at, 0.8), o);
-  const label = P(t, at + 0.4, 0.5) * o;
-  neck.text.style.opacity = label;
-  place(neck.note, neck.claspAt[0], neck.claspAt[1] + 58, 1, label);
+  neck.text.style.opacity = P(t, at + 0.4, 0.5) * o;
 }
 // A bead of the necklace, with its step icon: UV for an LLM call, neon for a tool call; its ring shows once saved
 function makeBead(root, icon, isModelCall) {
@@ -330,12 +325,12 @@ const BEAD_DROP = 0.55;
 // A bead dropped at dropAt from `from` ([x, y]) onto its slot (x, y): it leaves sideways and falls (a curve whose
 // control point is level with its start, above the slot), growing to its size. It lands BEAD_DROP seconds later and
 // freezes there, saved: a flash of its color, and its ring closes in from wide and stays, faint. replayAt: when a
-// replay reads it, a violet flare. o: its opacity. Returns the time it lands.
-function placeBead(bead, t, { x, y, from, dropAt, replayAt = null, o = 1 }) {
+// replay reads it, a violet flare.
+function placeBead(bead, t, { x, y, from, dropAt, replayAt = null }) {
   const landAt = dropAt + BEAD_DROP;
   if (t < dropAt) {
     place(bead, x, y, 1, 0);
-    return landAt;
+    return;
   }
   const u = P(t, dropAt, BEAD_DROP, linear);
   const [x0, y0] = from;
@@ -344,7 +339,7 @@ function placeBead(bead, t, { x, y, from, dropAt, replayAt = null, o = 1 }) {
   const grow = lerp(0.5, 1, P(t, dropAt, BEAD_DROP * 0.5));
   const flare = replayAt === null ? 0 : P(t, replayAt, 0.08, linear) * (1 - P(t, replayAt + 0.1, 0.6));
   const bump = swell(t, landAt - 0.1, 0.14) * (1 + 0.16 * flare);
-  place(bead, u < 1 ? bx : x, u < 1 ? by : y, grow * bump, o);
+  place(bead, u < 1 ? bx : x, u < 1 ? by : y, grow * bump, 1);
   const saved = P(t, landAt, 0.35, easeOut);
   const flash = t >= landAt ? 1 - P(t, landAt, 0.6) : 0;
   // no transform once it has closed in, so it rasters the same whatever frames came before
@@ -354,7 +349,6 @@ function placeBead(bead, t, { x, y, from, dropAt, replayAt = null, o = 1 }) {
   const glows = [glowShadow(bead.rgb, Math.max(flash, 0.35), { blur: 26, spread: 4, alpha: 0.8 }),
     glowShadow(RGB.violet, flare, { blur: 40, spread: 12, alpha: 0.95 })].filter(Boolean);
   bead.style.boxShadow = glows.join(',');
-  return landAt;
 }
 // The replay's light along the necklace: a spark that reaches slot i at times[i], running along the string from one
 // slot to the next, and fades out just after the last one
@@ -397,11 +391,10 @@ function makeAppLight(root) {
 // halo background in a color (an RGB triplet)
 const lightHalo = rgb => `radial-gradient(circle, rgba(${rgb},.5) 0%, rgba(${rgb},.18) 38%, rgba(${rgb},0) 70%)`;
 // Places the app light with its head at (x, y): o its opacity, s its scale (a birth, a death), rgb the halo's color;
-// name and status in its label (statusColor), labelO the label's opacity; the label's center stays between
-// labelMinX and labelMaxX, so it never leaves the frame
+// name and status in its label (statusColor), labelO the label's opacity; the label's center stays between x 220 and
+// 1700, so it never leaves the frame
 function placeAppLight(light, x, y, {
-  o = 1, s = 1, rgb = RGB.violet, name = '', status = '', statusColor = C.slate, labelO = o, labelMinX = 220,
-  labelMaxX = 1700,
+  o = 1, s = 1, rgb = RGB.violet, name = '', status = '', statusColor = C.slate, labelO = o,
 } = {}) {
   const halo = lightHalo(rgb);
   if (light.halo._bg !== halo) {
@@ -415,7 +408,7 @@ function placeAppLight(light, x, y, {
   setText(light.status, status);
   light.status.style.color = statusColor;
   const { gap, h } = LIGHT.label;
-  place(light.label, Math.round(clamp(x, labelMinX, labelMaxX)), Math.round(y - gap - h / 2), 1, labelO);
+  place(light.label, Math.round(clamp(x, 220, 1700)), Math.round(y - gap - h / 2), 1, labelO);
 }
 // The context an app light carries: one mote of light per color (RGB triplets), e.g. one per result it holds
 const makeMotes = (root, rgbs) => rgbs.map(rgb => makeGlowDot(root, LIGHT.mote, rgb, { blur: 12, spread: 2 }));
@@ -431,8 +424,8 @@ function moteOrbit(x, y, i, n, g, r = LIGHT.moteR) {
 const COUNTER = { w: 440, h: 96, valueTop: 30, valueH: 66, valueFont: 60, coin: 30, coinGap: 10, coinsLeft: 66 };
 // A counter with no box, COUNTER.w px wide, placed by its left edge and top (placeLightCounter): its label (mono,
 // slate), then its value, large and glowing, with `coins` coins of light after it (the LLM calls billed), and a note
-// (neon) at noteLeft, noteTop px. Returns the counter with its value, coins and note.
-function makeLightCounter(root, label, { coins = 0, noteLeft = 0, noteTop = 104 } = {}) {
+// (neon) under it. Returns the counter with its value, coins and note.
+function makeLightCounter(root, label, { coins = 0 } = {}) {
   const { w, h, valueTop, valueH, valueFont, coin, coinGap, coinsLeft } = COUNTER;
   const e = E(root, `<div class="mono" style="position:absolute;left:0;top:0;height:20px;line-height:20px;`
     + `font-size:16px;letter-spacing:.14em;color:${C.slate};white-space:nowrap">${label}</div>`, '', {
@@ -448,7 +441,7 @@ function makeLightCounter(root, label, { coins = 0, noteLeft = 0, noteTop = 104 
     justifyContent: 'center',
   }));
   e.note = E(e, '', 'mono', {
-    left: noteLeft + 'px', top: noteTop + 'px', height: '26px', lineHeight: '26px', fontSize: '22px',
+    left: 0, top: '104px', height: '26px', lineHeight: '26px', fontSize: '22px',
     letterSpacing: '.12em', color: C.neon, whiteSpace: 'nowrap', transformOrigin: '0 50%',
   });
   return e;
@@ -488,9 +481,10 @@ function slamNote(e, t, text, at) {
 }
 
 // ---------- effects
-// A "slam" (chapters 1 and 3): the element drops onto its place from `from` times its size within d seconds (easeIn),
+// A "slam" (chapters 1 and 3): the element drops onto its place from `from` times its size within 0.2 s (easeIn),
 // already opaque halfway, then a glow (0 to 1) fades out over 0.7 s after the hit. Returns { s, o, glow }.
-function slam(t, at, from = 1.9, d = 0.2) {
+function slam(t, at, from = 1.9) {
+  const d = 0.2;
   const p = P(t, at, d, easeIn);
   return { s: lerp(from, 1, p), o: P(t, at, d / 2, linear), glow: p >= 1 ? 1 - P(t, at + d, 0.7) : 0 };
 }

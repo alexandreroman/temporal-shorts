@@ -59,14 +59,13 @@ venue's sound system (README.md, "Voice-over"):
 The home card is hidden: a French video in an English series stays
 unlisted, reachable by its URL.
 
-The running example: a customer support agent handles ticket #4821, a
-refund request of 89 €. Four steps, Ticket ("Lire le ticket"), Commande
-("Vérifier la commande"), Remboursement ("Rembourser") and Réponse
-("Répondre"), each one LLM call then one tool call: eight Event History
-rows. With Temporal (ch1), a crash does not lose the agent's progress: it
-resumes where it stopped, one refund, nothing redone or billed twice. The
-same Event History (ch2) is the agent's audit trail in the Temporal UI.
-The customer stays unnamed: the audience has no time to learn a name.
+The running example: a customer support agent handles ticket #4821, a refund
+request of 89 €. Four steps, "Lire le ticket", "Vérifier la commande",
+"Rembourser" and "Répondre", each one LLM call then one tool call: eight events
+in the Event History. With Temporal (ch1), a crash does not lose the agent's
+progress: it resumes where it stopped, one refund, nothing redone or billed
+twice. The same Event History (ch2) is the agent's audit trail in the Temporal
+UI. The customer stays unnamed: the audience has no time to learn a name.
 
 Every chapter shows Temporal at work: the video opens on the solution,
 with no chapter on an agent without Temporal. The story is told in
@@ -84,10 +83,10 @@ on the human validation (ch3), whose thread runs on into the end card.
 One visual language runs through the video, drawn on the starry sky: the
 agent's execution is a thread of light through step nodes, and the Event
 History a necklace of beads under it, outside the app. No panels, tiles
-or grids: the only rectangles are two screens, the real Temporal Web UI
-(ch2) and the approval screen (ch3). Every composition is
-symmetric about x 960: the thread and the necklace mirror each other,
-and the wings of chapter 3's sky balance each other.
+or grids: besides the status tags and stamps, the only boxes are two
+screens, the real Temporal Web UI (ch2) and the approval screen (ch3).
+Every composition is symmetric about x 960: the thread and the necklace
+mirror each other, and the wings of chapter 3's sky balance each other.
 
 ### Sources
 
@@ -363,7 +362,7 @@ left, L'AGENT N'A PAS BESOIN D'ÊTRE ACTIF on the right); the thread
     rises from under it through a soft mask and fades in. On "timer
     durable" (0:42.0) the durable timer shows round the paused node with
     violet ripples: a dial whose violet arc fills over each day and keeps
-    counting. The dramatic beat, on "redémarré", in J+2's small hours:
+    counting. The dramatic beat, on "redémarré", on J+2's morning:
     the sleeping light flares red with red ripples and dies, and the lit
     thread goes dark (0:42.8), while the paused node, its tag, the timer
     and the counter carry on. A new light is born at the thread's start
@@ -386,11 +385,12 @@ left, L'AGENT N'A PAS BESOIN D'ÊTRE ACTIF on the right); the thread
     path, and lands (0:46.1) with neon ripples: the node turns done, the
     timer turns neon and fades, the counter stops on J+3, 09:30, with a
     small swell, three days to the minute after the request, the waiting
-    tag and CONTEXTE CONSERVÉ are knocked out, SIGNAL : APPROUVÉ slams in
-    under the node, and the Signal drops a violet bead onto the necklace,
-    next to the decision's. The light wakes and the thread resumes
-    through Rembourser 1 200 € (its payment bead, neon, right under the
-    node) and Répondre (its LLM and tool beads), nine beads in all;
+    tag and CONTEXTE CONSERVÉ are knocked out, SIGNAL : APPROUVÉ, neon in
+    a neon frame, slams in under the node, and the Signal drops a violet
+    bead onto the necklace, next to the decision's. The light wakes and
+    the thread resumes through Rembourser 1 200 € (its payment bead,
+    neon, right under the node) and Répondre (its LLM and tool beads),
+    nine beads in all;
     SIGNAL : APPROUVÉ fades out as the thread leaves Rembourser. As the
     light reaches the thread's end, TICKET RÉSOLU slams in under the
     Validation node with neon rings (0:48.0), held about 1.1 s with no

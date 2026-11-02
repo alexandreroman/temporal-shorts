@@ -14,18 +14,18 @@
 // thread goes dark, while the paused node, its tag and the timer carry on; a new light is born at the thread's start
 // and races back along it to the paused node as a light reads the necklace back, bead by bead (as in chapter 1);
 // CONTEXTE CONSERVÉ slams in over the beads, and the new light falls asleep in turn. Then, on J+3's last night, the
-// approval screen opens where the request bloomed, in the middle of the sky (Validation demandée, the
-// request, Refuser and Approuver); the pointer taps Approuver, which turns
-// neon (Approuvé), and a neon pulse, the Signal, runs from the button down to the node: the node turns done, the
-// timer and the counter stop, SIGNAL : APPROUVÉ slams in under it, the Signal drops a violet bead, the app light
-// wakes and the thread resumes through Rembourser 1 200 € and Répondre, beads stringing on, until it reaches its end
-// and TICKET RÉSOLU slams in under the Validation node. Then the head runs on into the outro (FINALE).
+// approval screen opens where the request bloomed, in the middle of the sky (Validation demandée, the request,
+// Refuser and Approuver); the pointer taps Approuver, which turns neon (Approuvé), and a neon pulse, the Signal, runs
+// from the button down to the node: the node turns done, the timer and the counter stop, SIGNAL : APPROUVÉ slams in
+// under it, the Signal drops a violet bead, the app light wakes and the thread resumes through Rembourser 1 200 € and
+// Répondre, beads stringing on, until it reaches its end and TICKET RÉSOLU slams in under the Validation node. Then
+// the head runs on into the outro (FINALE).
 // Camera (one direction): it zooms through from chapter 2, pushes in slowly while the days fly, holds that framing,
 // then pans right after the head into the outro.
 // The block keeps every name declared in this file local to this scene.
 {
-  // The second subtitle holds `after` seconds, with no subtitle, on the restart, the approval, the resumed thread,
-  // the resolved ticket and the head's exit into the outro
+  // The second subtitle holds `after` seconds, with no subtitle, on the end of the approval, the resumed thread, the
+  // resolved ticket and the head's exit into the outro
   const SUBTITLES = [
     {
       text: "Une <b>validation humaine</b> peut prendre des jours\u00a0: avec Temporal, l'agent l'attend sans rien "
@@ -107,9 +107,9 @@
   // last node, on two lines
   const SLEEP = { x: NODE_X[4], w: 280, lineH: 24 };
   SLEEP.y = SKY_BOTTOM - SLEEP.lineH;
-  // The approval screen, centered above the Validation node once the days stop, resting on the sky band's
-  // bottom: its size, padding and corner, its text rows' tops and sizes, and its two buttons, side by side along its
-  // bottom (Refuser on the left, Approuver on the right)
+  // The approval screen, centered above the Validation node, resting on the sky band's bottom: its size, padding and
+  // corner, its text rows' tops and sizes, and its two buttons, side by side along its bottom (Refuser on the left,
+  // Approuver on the right)
   const SCREEN = { w: 300, h: 176, pad: 18, radius: 16 };
   SCREEN.left = 960 - SCREEN.w / 2;
   SCREEN.top = SKY_BOTTOM - SCREEN.h;
@@ -192,8 +192,8 @@
   // The camera pushes in to PUSH round (960, 515), the middle of the content frame, while the days fly: the
   // composition, y 158-870, stays inside it
   const PUSH = 1.02;
-  // The pointer glides onto Approuver in POINTER.glide seconds, from POINTER.from px right of it and
-  // down, clear of the Validation node
+  // The pointer glides onto Approuver in POINTER.glide seconds, from POINTER.from px right of it and down, clear of
+  // the Validation node
   const POINTER = { glide: 0.45, from: [110, 40] };
 
   // ---------- helpers
@@ -320,9 +320,8 @@
     dial.svg.style.filter = o > 0 ? `drop-shadow(0 0 8px rgba(${rgb},.9))` : '';
   };
 
-  // The approval screen, a compact app panel, dark and rounded (a real product screen: the one box of the
-  // chapter): its title, the request in three rows, then the Refuser (outline) and Approuver (primary) buttons.
-  // place() centers it.
+  // The approval screen, a compact app panel, dark and rounded, as a real product screen: its title, the request in
+  // three rows, then the Refuser (outline) and Approuver (primary) buttons. place() centers it.
   const makeScreen = root => {
     const { w, h, pad, radius } = SCREEN;
     const texts = [
@@ -363,8 +362,8 @@
     screen.approve.style.transform = Math.abs(scale - 1) > 1e-4 ? `scale(${scale.toFixed(4)})` : '';
     screen.refuse.style.opacity = 1 - 0.6 * P(t, at + 0.1, 0.3);
   };
-  // The pointer: an arrow, white with a dark edge; place() centers its 40 px box, whose top left corner is
-  // the arrow's tip, so it is placed POINTER_TIP px down and right of the point it taps
+  // The pointer: an arrow, white with a dark edge; place() centers its 40 px box, whose top left corner is the arrow's
+  // tip, so it is placed POINTER_TIP px down and right of the point it taps
   const POINTER_TIP = 20;
   const makePointer = root => E(root,
     '<svg width="40" height="40" viewBox="0 0 40 40" style="display:block;overflow:visible">'
@@ -419,13 +418,11 @@
         }
         return bead;
       });
-      // the request and the Signal on the link, the pill riding the Signal
+      // the request on its link, the Signal on its path, and SIGNAL : APPROUVÉ, neon on black with a neon border
       s.requestSpark = makeSpark(root, 16, RGB.violet);
       s.signalSpark = makeSpark(root, 18, RGB.neon);
-      s.signalTag = statusTag(root, { font: WAIT_TAG.font, padX: 14, padY: 0, icon: 20, border: false });
-      Object.assign(s.signalTag.style, {
-        height: WAIT_TAG.h + 'px', boxSizing: 'border-box', gap: '10px', border: `1px solid ${C.neon}`,
-      });
+      s.signalTag = statusTag(root, { font: WAIT_TAG.font, padX: 14, padY: 0, icon: 20 });
+      Object.assign(s.signalTag.style, { height: WAIT_TAG.h + 'px', boxSizing: 'border-box', gap: '10px' });
       // the restart: the old light's death, the new light's birth, the replay's light along the necklace, CONTEXTE
       // CONSERVÉ over the beads
       s.deathRings = makeRipples(root, 2, RGB.red);
@@ -478,9 +475,12 @@
       const signalAt = approveAt + APPROVAL.signal, landAt = signalAt + APPROVAL.land;
       const ffEnd = landAt;
       const resumeAt = landAt + APPROVAL.wake;
+      // how long the head stays on each node, which runs meanwhile: the first run's, then the resumed run's (the
+      // Validation node's own stay is the wait, until the Signal lands)
+      const stay = [RUN.stay, RUN.stay, RUN.stay, RESUME.stay, RESUME.stay];
       arrive[3] = resumeAt + RESUME.travel;
-      arrive[4] = arrive[3] + RESUME.stay + RESUME.travel;
-      const endAt = arrive[4] + RESUME.stay + RESUME.travel, doneAt = endAt + 0.1;
+      arrive[4] = arrive[3] + stay[3] + RESUME.travel;
+      const endAt = arrive[4] + stay[4] + RESUME.travel, doneAt = endAt + 0.1;
       // when each bead drops: on its node's LLM or tool beat; the Signal's as it lands
       const dropAt = BEADS.map(({ node, kind }) => {
         if (kind === 'signal') return landAt + 0.05;
@@ -520,8 +520,8 @@
       const headLen = reborn
         ? along(t, 0, [
           [raceAt, nodeLen[PAUSED], RESTART.race, linear],
-          [resumeAt, nodeLen[3], RESUME.travel], [arrive[3] + RESUME.stay, nodeLen[4], RESUME.travel],
-          [arrive[4] + RESUME.stay, thread.L, RESUME.travel],
+          [resumeAt, nodeLen[3], RESUME.travel], [arrive[3] + stay[3], nodeLen[4], RESUME.travel],
+          [arrive[4] + stay[4], thread.L, RESUME.travel],
         ])
         : along(t, 0, arrive.slice(0, 3).map((at, k) => [at - RUN.travel, nodeLen[k], RUN.travel]));
       const [hx, hy] = thread.at(headLen);
@@ -554,13 +554,13 @@
           if (t >= landAt) return 'done';
           return t >= waitAt ? 'paused' : t >= arrive[k] ? 'running' : 'idle';
         }
-        return t >= arrive[k] + RUN.stay ? 'done' : t >= arrive[k] ? 'running' : 'idle';
+        return t >= arrive[k] + stay[k] ? 'done' : t >= arrive[k] ? 'running' : 'idle';
       };
       s.nodes.forEach((node, k) => {
         const [nx, ny] = LAYOUT.nodes[k];
         const pop = backPop(t, 0.15 + 0.08 * k);
         const state = stateOf(k);
-        const doneSwell = swell(t, k === PAUSED ? landAt : arrive[k] + RUN.stay, 0.12);
+        const doneSwell = swell(t, k === PAUSED ? landAt : arrive[k] + stay[k], 0.12);
         const waitSwell = k === PAUSED ? swell(t, waitAt, 0.1) : 1;
         const breathing = state === 'paused' ? 1 + 0.025 * Math.sin(G * 2.4) : 1;
         setNodeState(node, state);
@@ -601,8 +601,8 @@
       s.screen.style.boxShadow = glowShadow(RGB.violet, 0.5, { blur: 40, alpha: 0.35 });
       tapApprove(s.screen, t, approveAt);
 
-      // the tap: the pointer glides onto Approuver and presses it on "validé"; it fades out once the
-      // Signal is on its way
+      // the tap: the pointer glides onto Approuver and presses it APPROVAL.tap seconds after the screen opens; it
+      // fades out once the Signal is on its way
       const [ax, ay] = APPROVE_AT;
       const glide = P(t, approveAt - POINTER.glide - 0.1, POINTER.glide);
       const press = win(t, approveAt - 0.08, approveAt + 0.08, 0.08);
@@ -617,9 +617,11 @@
       const down = P(t, signalAt, landAt - signalAt, easeIn);
       draw(s.signalPath, down, 1 - P(t, landAt + 0.3, 0.5));
       sparkOnPath(s.signalSpark, s.signalPath, down);
+      // the 'saved' look, opaque over the waiting tag it knocks out, whose border setStatus() makes transparent
       setStatus(s.signalTag, 'SIGNAL\u00a0: APPROUVÉ', 'saved');
+      s.signalTag.style.borderColor = C.neon;
       const signalIn = slam(t, landAt, 1.2);
-      place(s.signalTag, px, WAIT_TAG.y, signalIn.s, signalIn.o * (1 - P(t, arrive[3] + RUN.stay, 0.3)));
+      place(s.signalTag, px, WAIT_TAG.y, signalIn.s, signalIn.o * (1 - P(t, arrive[3] + stay[3], 0.3)));
       s.signalTag.style.boxShadow = glowShadow(RGB.neon, signalIn.glow, { blur: 24, alpha: 0.7 });
       placeRipples(s.landRings, t, landAt, px, py, 100, 420, { d: 0.8, step: 0.12 });
 

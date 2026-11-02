@@ -5,8 +5,8 @@
 // necklace comes forward to the middle of the frame. A magnifier lens, a ring of light with a handle, glides along
 // the beads, each one larger through its glass, and stops on the fifth, the LLM call that decided the refund. The
 // bead enlarges through the lens as the lens lifts off to the left and the necklace sinks away; then the bead opens
-// into the Temporal Web UI window (dark mode), the one rectangle of the video, the real product UI: it flies out of
-// the lens tilted in 3D and settles flat on the right. A link of light ties the bead to the same event in the UI:
+// into the Temporal Web UI window (dark mode), the real product UI: it flies out of the lens tilted in 3D and
+// settles flat on the right. A link of light ties the bead to the same event in the UI:
 // event 31 of the Workflow support-ticket-4821, the Activity Task Completed of its callLlm Activity, which expands
 // as in the real UI: event 29 with the call's Input (the customer's message, the ticket, the tools the agent may
 // call), beside event 31 with its Result (the refund_payment tool call the LLM decided).
@@ -14,8 +14,7 @@
 // window, which fills the content frame so the JSON reads large; the lens and the link, out of shot, dim. As the
 // second subtitle names the LLM calls, the Input lights up, then the Result with the event's times as it says
 // "pourquoi" (a scan sweeps each payload), each held to read, then AUDITABLE slams onto the event like a stamp, with
-// a neon flash and rings. The default fade-out plays the camera zoom-through
-// (setCamera) into chapter 3.
+// a neon flash and rings. The default fade-out plays the camera zoom-through (setCamera) into chapter 3.
 // Structure, wording and colors of the window follow the real Web UI (2.54.1), with fewer fields, so the text stays
 // readable on video; the UI text and the JSON stay in English, as in the product, but for the customer's own message.
 // The block keeps every name declared in this file local to this scene.
@@ -33,7 +32,7 @@
   // with chapter 1's own build() and update(), so the first frame matches chapter 1's last one exactly; chapter 1
   // has no fade-out and this scene no fade-in
   const TEMPORAL_SCENE = scenes.find(sc => sc.chapter === 1);
-  // The bead under audit: the LLM call "rembourser" (TICKET_HISTORY), the agent's decision to refund
+  // The bead under audit: the LLM call of the step "Rembourser" (TICKET_STEPS), the agent's decision to refund
   const AUDITED = 4;
 
   // ---------- chapter 1's composition, split in three groups that move apart
@@ -93,7 +92,7 @@
   const UI = {
     ...WEB_UI, head: '#222222', altRow: '#1D1D1D', rule: '#343332', cardEdge: '#2E2D2C', text: '#FBFBFA',
     dim: '#C3C2BB', link: '#8DA4EF', navActive: '#1C202D', primary: '#3A5BC7', outline: '#334CA2',
-    tabLine: '#3952A8', chip: '#2A2A2A', chipEdge: '#504D4C', valueChip: '#1D1D1D', valueEdge: '#373635',
+    tabLine: '#3952A8', chip: '#2A2A2A', valueChip: '#1D1D1D', valueEdge: '#373635',
     json: '#1E1E1E', jsonEdge: '#4A4746',
     // event types: Workflow events in blue, Activity events in violet
     workflowEvent: '#5EB1EF', activityEvent: '#BE93E4',
@@ -353,8 +352,8 @@
     const box = E(parent, block.json.map(jsonLine).join(''), 'mono', {
       left: left + inset + 'px', top: BOX_TOP + 'px', width: w - 2 * inset + 'px', height: BOX_H + 'px',
       boxSizing: 'border-box', padding: `${boxPad}px ${boxPadX}px`, fontSize: font + 'px',
-      lineHeight: BLOCK.lineH + 'px', background: UI.json, borderRadius: '4px', boxShadow: `inset 0 0 0 1px ${UI.jsonEdge}`, overflow: 'hidden',
-      opacity: 1,
+      lineHeight: BLOCK.lineH + 'px', background: UI.json, borderRadius: '4px',
+      boxShadow: `inset 0 0 0 1px ${UI.jsonEdge}`, overflow: 'hidden', opacity: 1,
     });
     box.sweep = E(box, '', '', {
       left: 0, width: '100%', height: '60px',
@@ -408,7 +407,8 @@
     lens.glass.appendChild(lens.svg);
     lens.string = path(lens.svg, 'M 0 0', C.slate, 2, false);
     lens.string.setAttribute('stroke-opacity', 0.7);
-    lens.beads = TICKET_HISTORY.map((_, i) => makeBead(lens.glass, TICKET_STEPS[Math.floor(i / 2)].icon, isLLMRow(i)));
+    lens.beads = Array.from({ length: TICKET_EVENTS },
+      (_, i) => makeBead(lens.glass, TICKET_STEPS[Math.floor(i / 2)].icon, isLLMRow(i)));
     E(lens.glass, '', '', {
       width: d + 'px', height: d + 'px', borderRadius: '50%', opacity: 1,
       background: `radial-gradient(circle at 32% 26%, rgba(${RGB.ink},.14) 0%, rgba(${RGB.ink},0) 34%)`,

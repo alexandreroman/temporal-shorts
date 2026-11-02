@@ -348,7 +348,7 @@ const VOICE_PAD = 0.2;
 const VOICE_OPTIONS = [
   'voiceId', 'modelId', 'language', 'settings', 'seed', 'outputFormat', 'lexicon', 'tempo', 'trim', 'music',
 ];
-const MUSIC_OPTIONS = ['prompt', 'modelId', 'level', 'duck', 'fadeIn', 'fadeOut'];
+const MUSIC_OPTIONS = ['prompt', 'modelId', 'level', 'duck', 'fadeIn', 'fadeOut', 'ending'];
 
 // The voiceOver() config of the page language: the English config itself, or its `languages` entry merged over it,
 // with the entry's own language (default: its key) and lexicon only; null for a language without one, which is silent.
@@ -419,8 +419,10 @@ function voiceOver(config) {
 // The music bed of voiceOver(), with its defaults, or null. config: prompt (required, what ElevenLabs composes),
 // modelId (default 'music_v2_5'), level (dB, default -8: the music's loudness relative to the voice, where no one
 // speaks), duck (dB, default 6: how much lower the music plays under the voice), fadeIn and fadeOut (seconds,
-// default 1 and 3, at the start and at the end of the video). `make voice` generates the track once, a little longer
-// than the video; the render fades it out at the end. It changes no timing: the engine only passes it on.
+// default 1 and 3, at the start and at the end of the video) and ending (default false). `make voice` generates the
+// track once, a little longer than the video; the render fades it out at the end. With ending: true, the track is
+// composed at the video's length and plays its own ending to the last frame, with no fade-out (fadeOut then defaults
+// to 0, and any other value is an error). It changes no timing: the engine only passes it on.
 function voiceMusic(config) {
   if (config === null) return null;
   const unknown = Object.keys(config).filter(key => !MUSIC_OPTIONS.includes(key));
@@ -436,7 +438,8 @@ function voiceMusic(config) {
     level: config.level ?? -8,
     duck: config.duck ?? 6,
     fadeIn: config.fadeIn ?? 1,
-    fadeOut: config.fadeOut ?? 3,
+    fadeOut: config.fadeOut ?? (config.ending ? 0 : 3),
+    ending: config.ending ?? false,
   };
   if (typeof music.modelId !== 'string') throw new Error(`voiceOver() music: modelId ${music.modelId} is not a string`);
   if (!Number.isFinite(music.level)) throw new Error(`voiceOver() music: level ${music.level} is not a number of dB`);
@@ -444,6 +447,13 @@ function voiceMusic(config) {
     if (!(Number.isFinite(music[name]) && music[name] >= 0)) {
       throw new Error(`voiceOver() music: ${name} ${music[name]} is not a number from 0 up`);
     }
+  }
+  if (typeof music.ending !== 'boolean') {
+    throw new Error(`voiceOver() music: ending ${music.ending} is not true or false`);
+  }
+  // The music's own ending plays to the last frame: a fade-out would hide it
+  if (music.ending && music.fadeOut) {
+    throw new Error('voiceOver() music: fadeOut does not apply with ending: true, which plays the music to its end');
   }
   return music;
 }
