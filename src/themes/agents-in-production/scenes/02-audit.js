@@ -39,10 +39,12 @@
   // The app side recedes: it drifts RECEDE.dy px up, shrinks to RECEDE.k round the stage center, blurs and dims to
   // RECEDE.dim (still there, out of focus), then fades out as the lens lifts off. The counters slide COUNTERS.dx px
   // to the left and fade out.
-  const RECEDE = { at: 0.1, d: 1.3, dy: -110, k: 0.85, blur: 4, dim: 0.14 };
+  const RECEDE = { at: 0.1, d: 1.3, dy: -79, k: 0.85, blur: 4, dim: 0.14 };
   const COUNTERS = { at: 0.1, d: 0.9, dx: -200 };
-  // The necklace comes forward: its middle (necklaceMiddle()) moves to FORWARD.to as it grows to FORWARD.k
-  const FORWARD = { at: 0.15, d: 1.3, k: 1.2, to: [960, 560] };
+  // The necklace comes forward: its middle (necklaceMiddle()) moves to FORWARD.to as it grows to FORWARD.k. With the
+  // receding app side above it and its label and note under it, the composition centers on the frame's middle as the
+  // lens reaches the audited bead, x 120-1800 wide while the camera creeps (CREEP), the lens 69 px under the app side
+  const FORWARD = { at: 0.15, d: 1.3, k: 1.12, to: [978, 591] };
   // as the lens lifts off, the necklace sinks SINK.dy px, shrinks by SINK.k and fades out within SINK.d seconds
   const SINK = { d: 0.8, dy: 60, k: 0.12 };
 
@@ -57,12 +59,12 @@
   const LENS_HOLD = 0.6;
 
   // ---------- layout, in whole pixels on the stage (no shift)
-  // The Web UI window (x 628-1800, y 262-814, with the lens on its left the composition spans y 262-814, centered on
-  // y 538): a collapsed sidebar, icons only, then the page, whose parts span CONTENT_W px from `pad` px inside it.
+  // The Web UI window (x 628-1800, y 244-796, centered on y 520, which the creep shot frames on the frame's middle,
+  // y 515): a collapsed sidebar, icons only, then the page, whose parts span CONTENT_W px from `pad` px inside it.
   // Its size is set by the final push-in (PUSH_SHOT): 1.32 times larger, it fills the content frame (screen y
   // 151-879), and the JSON's 14 px read as 18.5 px. Its height: the table's top (PAGE.tableTop), the table (TABLE_H,
   // 438) and 14 px under it.
-  const WIN = { left: 628, top: 262, w: 1172, h: 552, side: 52, pad: 20 };
+  const WIN = { left: 628, top: 244, w: 1172, h: 552, side: 52, pad: 20 };
   const CONTENT_W = WIN.w - WIN.side - 2 * WIN.pad; // 1080
   const TABLE_LEFT = WIN.left + WIN.side + WIN.pad; // 700, where the link ends
   // the page, tops from the window's top: the title row, the tabs and the event table (head band, then the rows)
@@ -372,9 +374,10 @@
 
   // ---------- the lens
   // Where the lens rests once lifted off the necklace: level with event 31 of the window, so the link between the
-  // audited bead and the event stays level; the link runs from the lens's ring to the table
+  // audited bead and the event stays level, and as far from the frame's left edge as the window is from its right
+  // one under the creep shot (136 px); the link runs from the lens's ring to the table
   const LINE_Y = WIN.top + PAGE.tableTop + rowTop(OPEN) + PAGE.rowH / 2;
-  const ANCHOR = [330, LINE_Y];
+  const ANCHOR = [304, LINE_Y];
   const LINK_LEFT = ANCHOR[0] + LENS.d / 2 + LENS.ring + 4;
   // The middle of chapter 1's necklace, read from its layout (FIL): from the clasp's left edge to its last bead's
   // ring (the string fades out beyond it), so the necklace comes forward symmetric about x 960; from the clasp's top

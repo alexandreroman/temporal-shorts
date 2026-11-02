@@ -9,7 +9,8 @@
 // the context lives in the events, and the necklace stays lit under the dead thread until instance B is born. Last,
 // instance B's light is born at the thread's start and races along it while a light runs along the saved beads,
 // catching up event by event to the break (the replay: nothing redone, no coin falls): AUCUN TOKEN GASPILLÉ, UNE SEULE
-// FOIS. The thread mends at the break, B runs the last step, and TICKET RÉSOLU slams in at the thread's end.
+// FOIS. The thread mends at the break, B runs the last step to the thread's end, and TICKET RÉSOLU slams in under
+// the last node.
 // Camera (one direction): it opens a little close on the thread's start and drifts along the thread to the wide
 // framing while the first run unfolds; the crash punches it toward the break for a moment and shakes the app side
 // (the thread, its nodes, the light) while the necklace, outside the app, stays still. The scene ends on the wide
@@ -20,7 +21,9 @@
   // and drifts from DRIFT.at to the wide one, which it reaches DRIFT.before seconds before the crash, so the punch
   // starts from the wide framing whatever the voice's timings. The crash's punch: the camera kicks PUNCH.k closer
   // round the break, which stays in place, within PUNCH.rise seconds, then settles back over PUNCH.settle seconds.
-  const OPEN_SHOT = [860, 490, 1.07];
+  // The opening framing centers the composition's height (y 220-836, the necklace's note at the bottom) on the
+  // frame's middle, y 185-844 on screen.
+  const OPEN_SHOT = [860, 528, 1.07];
   const WIDE_SHOT = [960, 515, 1];
   const DRIFT = { at: 0.3, before: 0.2 };
   const PUNCH = { k: 0.06, rise: 0.08, settle: 0.8 };
@@ -41,8 +44,9 @@
   // gap CRASH.width px wide, far enough for the motes round B's head, which waits there, to keep clear of the node
   const CRASH = { word: { at: 0.6, dur: 3.744 }, gap: 140, width: 44 };
   // CONTEXTE CONSERVÉ, KEPT.w px wide, slams in as the voice says "contexte" (KEPT.word, as CRASH.word), centered
-  // over the six saved beads at y KEPT.y, and fades out as instance B is born
-  const KEPT = { word: { at: 2.16, dur: 3.744 }, y: 550, w: 320 };
+  // over the six saved beads (on the axis of the second node) at y KEPT.y, halfway between the trough nodes' labels
+  // (bottom y 486) and the rings of the beads under it (top y 584), and fades out as instance B is born
+  const KEPT = { word: { at: 2.16, dur: 3.744 }, y: 535, w: 320 };
   // The necklace lit as CONTEXTE CONSERVÉ slams in: a light runs along its string from the clasp to its free end in
   // LIT.sweep seconds, lighting the string and each saved bead as it passes (a flare that settles to LIT.hold), and
   // the necklace stays lit until instance B is born
@@ -89,11 +93,13 @@
   };
   // the angle of mote i of n round the head at ambient time g, as in moteOrbit()
   const moteAngle = (i, n, g) => g * 1.5 + i * 2 * Math.PI / n;
-  // Right-aligns a light counter's label, value and note in its box: the refund mirrors the bill
+  // Right-aligns a light counter's label, value and note in its box: the refund mirrors the bill. Each sits `ink` px
+  // past the box's right edge, so that its last letter's ink, not its trailing letter spacing and side bearing, ends
+  // on the edge (measured on REMBOURSEMENT, "€" and UNE SEULE FOIS)
   const alignRight = counter => {
-    [counter.firstElementChild, counter.value, counter.note].forEach(e => {
+    [[counter.firstElementChild, 4], [counter.value, 3], [counter.note, 5]].forEach(([e, ink]) => {
       e.style.left = 'auto';
-      e.style.right = '0';
+      e.style.right = -ink + 'px';
       e.style.textAlign = 'right';
       e.style.transformOrigin = '100% 50%';
     });
@@ -174,6 +180,9 @@
       // outside the app: the Event History necklace and its beads
       s.neckSvg = svgLayer(root);
       s.neck = makeNecklace(root, s.neckSvg, FIL.necklace);
+      // its label and note centered on their letters, not on their trailing letter spacing (5.4 px, .14em)
+      s.neck.text.setAttribute('transform', 'translate(2.7 0)');
+      s.neck.note.style.textIndent = '.14em';
       // the context kept: the lit string, the light that runs along it, and the clasp's glow at rest
       s.lit = makeLitString(s.neckSvg, s.neck);
       s.litSpark = makeSpark(root, 16, RGB.violet);
@@ -201,12 +210,13 @@
       alignRight(s.refund);
       s.kept = E(root, 'CONTEXTE CONSERVÉ', 'mono', {
         width: KEPT.w + 'px', height: '26px', lineHeight: '26px', textAlign: 'center', fontSize: '22px',
-        letterSpacing: '.12em', color: C.neon, whiteSpace: 'nowrap',
+        letterSpacing: '.12em', textIndent: '.12em', color: C.neon, whiteSpace: 'nowrap',
       });
       s.done = E(root, `${ICON('check', 24, C.neon, 2.6)}<span>TICKET RÉSOLU</span>`, 'mono', {
         width: '262px', height: '46px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
-        fontSize: '20px', letterSpacing: '.12em', color: C.neon, background: C.bg, border: `2px solid ${C.neon}`,
-        borderRadius: 'var(--rs)', whiteSpace: 'nowrap',
+        // the left padding balances the trailing letter spacing, so the check and the words center in the frame
+        paddingLeft: '2px', fontSize: '20px', letterSpacing: '.12em', color: C.neon, background: C.bg,
+        border: `2px solid ${C.neon}`, borderRadius: 'var(--rs)', whiteSpace: 'nowrap',
       });
       // the crash's shards, the birth of instance B, the mended break and the resolved ticket
       s.shards = [...makeShards(root, 10, RGB.violet), ...makeShards(root, 6, RGB.red)];
@@ -387,7 +397,7 @@
       else s.refund.note.style.opacity = 0;
       placeLightCounter(s.refund, FIL.refund.right - COUNTER.w, FIL.refund.top, P(t, 0.9, 0.4));
 
-      // TICKET RÉSOLU slams in under the thread's end, neon rings bursting from it
+      // TICKET RÉSOLU slams in under the last node, neon rings bursting from it
       const done = slam(t, doneAt, 2.2);
       place(s.done, FIL.done.x, FIL.done.y, done.s, done.o);
       s.done.style.boxShadow = glowShadow(RGB.neon, done.glow, { blur: 30, alpha: 0.7 });

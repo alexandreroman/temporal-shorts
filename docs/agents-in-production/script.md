@@ -156,7 +156,10 @@ plays at the conference.
     turns back and looks at the title, and the comet sets off again from
     the top. All is calm by 0:03.8: the title card, as the subtitle ends,
     is the theme's link preview image, the four tools on the diagonals.
-    A short hold, then the camera zooms through into chapter 1 (0:04.5).
+    The title block and the orbit share the frame's middle line (y 515),
+    and the composition spans x 120-1800, the tools' path as far from the
+    right edge as the title from the left one. A short hold, then the
+    camera zooms through into chapter 1 (0:04.5).
 
 ## 01 L'exécution durable avec Temporal
 
@@ -179,10 +182,12 @@ tiles, no grid, on the starry sky.
     string sagging gently to its middle, its free end near the thread's
     end; EVENT HISTORY and "HORS DE L'APP" hang well under its middle,
     clear of the beads. Under the necklace's ends, two counters made of
-    light mirror each other, level with that label: APPELS LLM FACTURÉS,
-    0, at the lower left, and REMBOURSEMENT, 0 €, right-aligned at the
-    lower right. Thread, necklace and counters are three rows spread over
-    the frame, equal gaps apart, all symmetric about the middle. Instance
+    light mirror each other: APPELS LLM FACTURÉS, 0, at the lower left,
+    aligned on the thread's start, and REMBOURSEMENT, 0 €, right-aligned
+    on the thread's end at the lower right; EVENT HISTORY sits between
+    them on the line of their values, "HORS DE L'APP" on the line of
+    their notes. Thread, necklace and counters are three rows spread over
+    the frame, 64 px apart, all symmetric about the middle. Instance
     A's light, a violet halo labelled "INSTANCE A / EXÉCUTE L'AGENT", is
     born at the thread's start and drives its head: the lit part, violet
     to UV, runs behind it. On each node (from 0:05.9, one every 1.2 s) the
@@ -205,20 +210,21 @@ tiles, no grid, on the starry sky.
     thread flickers red, then a red flash; the thread snaps just before
     Répondre, bursting into violet and red shards, its two ends glowing
     red; the camera punches in round the break and the app side (thread,
-    nodes, light) shakes while the necklace, outside the app, stays
-    still. Répondre turns red, the label reads "INSTANCE A / CRASH", the
-    light flares red and dies over a second, its motes of context
-    scatter and fall, and the lit thread goes dark with the first three
-    nodes: the app's progress is gone, but the six beads stay, saved. As
-    the voice says "contexte", "CONTEXTE CONSERVÉ" slams in neon over the
-    six beads (0:11.5) and the necklace lights up: the clasp flares, a
-    violet light runs along the string from the clasp to its free end in
-    one second, the string glowing UV and violet behind it, each saved
-    bead flaring with a violet halo as it passes (0:11.5 to 0:12.5), and
-    EVENT HISTORY brightens (0:12.0). The context lives in the events:
-    the necklace stays lit under the dark, dead thread, held over two
-    seconds, until instance B is born, then fades back (0:13.7 to
-    0:14.1).
+    nodes, light) shakes while the necklace, outside the app, stays still.
+    Répondre turns red, the label reads "INSTANCE A / CRASH", the light
+    flares red and dies over a second, its motes of context scatter and
+    fall, and the lit thread goes dark with the first three nodes: the
+    app's progress is gone, but the six beads stay, saved. As the voice
+    says "contexte", "CONTEXTE CONSERVÉ" slams in neon over the six beads
+    (0:11.5), centered over them on the second node's axis, halfway
+    between the trough nodes' labels and the beads, and the necklace
+    lights up: the clasp flares, a violet light runs along the string from
+    the clasp to its free end in one second, the string glowing UV and
+    violet behind it, each saved bead flaring with a violet halo as it
+    passes (0:11.5 to 0:12.5), and EVENT HISTORY brightens (0:12.0). The
+    context lives in the events: the necklace stays lit under the dark,
+    dead thread, held over two seconds, until instance B is born, then
+    fades back (0:13.7 to 0:14.1).
 - **0:13** Une autre instance les rejoue pour se remettre à niveau, puis
   poursuit le traitement.
   - Voice: `[confident] Une autre instance les rejoue pour se remettre à
@@ -241,8 +247,9 @@ tiles, no grid, on the starry sky.
     and the head runs into Répondre (EXÉCUTE L'AGENT): its LLM call, the
     fourth and last coin billed, and its e-mail drop their beads (0:20.6,
     0:21.0). The head reaches the thread's end and the motes merge into
-    the light as TICKET RÉSOLU slams in under it (0:21.6), with neon
-    rings. The final composition holds about 1.3 s, its rings gone, the
+    the light as TICKET RÉSOLU slams in under Répondre (0:21.6), on the
+    line of the trough nodes' labels, mirroring "Lire le ticket", with
+    neon rings. The final composition holds about 1.3 s, its rings gone, the
     camera at rest on the wide framing, and the chapter ends on this
     frame, with no fade-out: chapter 02 opens on it (0:22.9).
 
@@ -257,40 +264,43 @@ tiles, no grid, on the starry sky.
     cut, no fade). The app side recedes: the thread, its nodes, its light
     and TICKET RÉSOLU drift up, shrink, blur and dim, still there out of
     focus; the counters slide out to the left and fade. The Event History
-    necklace comes forward to the middle of the frame, 1.2 times its
-    size. A magnifier lens, a ring of light with a violet handle and no
-    box, pops in on the first bead (0:24.1) and glides along the
-    necklace as the voice retraces the decisions, each bead and the
-    string larger through its glass, passing clear above EVENT HISTORY
-    and "HORS DE L'APP", which hang under the beads and stay readable.
-    The lens comes to rest on the fifth bead, the LLM call that decided
-    the refund, just before the voice says "décision" (0:25.5): the bead
-    flares UV, with UV rings, and the lens holds on it 0.6 s. The lens
-    lifts off to the left (0:26.1), the bead growing to fill its glass,
-    while the necklace sinks and fades and the app side vanishes. As the
-    voice says "étape par étape", the bead opens into the Temporal Web UI
-    window (dark mode, collapsed sidebar), a rectangle as the real
-    product UI is one (0:26.6): it flies out of the lens, tilted in
-    perspective, with violet rings, and settles flat on the right, its
-    event table listing the Workflow's steps. The Event History tab of
-    the Workflow `support-ticket-4821`, COMPLETED, 53 events, newest
-    first (Event ID, Timestamp, Event Type, Details). A link of light
-    draws from the lens to event 31, Activity Task Completed of the
-    `callLlm` Activity, framed in UV (0:27.4); it expands as in the real
-    UI, pushing the events below out of the table. Through the first
-    half the camera creeps toward the lens; then it pushes in onto the
-    window over 1.2 s until it fills the frame (0:28.9), the lens and the
-    link dimming out of shot. Side by side: event 29, Activity Task
-    Scheduled (Activity Type `callLlm`), with its Input, and event 31,
-    Activity Task Completed, with its Result, pretty-printed as the UI
-    does (two-space indent, keys in alphabetical order, keys in the UI's
-    link blue): Input `{"messages": [{"content": "Bonjour, je veux être
-    remboursé de la commande A-1042.", "role": "user"}], "ticketId":
-    4821, "tools": ["check_order", "refund_payment", "send_reply"]}`;
-    Result `{"stopReason": "tool_use", "toolCalls": [{"arguments":
-    {"amount": 89, "currency": "EUR", "orderId": "A-1042"}, "name":
-    "refund_payment"}]}`. The UI text and the JSON stay in English, as
-    in the product, but for the customer's message.
+    necklace comes forward to the middle of the frame, 1.12 times its
+    size, x 120-1800 wide: with the app side above it and its label under
+    it, the composition centers on the frame's middle. A magnifier lens, a
+    ring of light with a violet handle and no box, pops in on the first
+    bead (0:24.1) and glides along the necklace as the voice retraces the
+    decisions, each bead and the string larger through its glass, passing
+    clear above EVENT HISTORY and "HORS DE L'APP", which hang under the
+    beads and stay readable. The lens comes to rest on the fifth bead, the
+    LLM call that decided the refund, just before the voice says
+    "décision" (0:25.5): the bead flares UV, with UV rings, and the lens
+    holds on it 0.6 s. The lens lifts off to the left (0:26.1), to rest as
+    far from the frame's left edge as the window will be from its right
+    one, the bead growing to fill its glass, while the necklace sinks and
+    fades and the app side vanishes. As the voice says "étape par étape",
+    the bead opens into the Temporal Web UI window (dark mode, collapsed
+    sidebar), a rectangle as the real product UI is one (0:26.6): it flies
+    out of the lens, tilted in perspective, with violet rings, and settles
+    flat on the right, centered on the frame's middle line, its event
+    table listing the Workflow's steps. The Event History tab of the
+    Workflow `support-ticket-4821`, COMPLETED, 53 events, newest first
+    (Event ID, Timestamp, Event Type, Details). A link of light draws from
+    the lens to event 31, Activity Task Completed of the `callLlm`
+    Activity, framed in UV (0:27.4); it expands as in the real UI, pushing
+    the events below out of the table. Through the first half the camera
+    creeps toward the lens; then it pushes in onto the window over 1.2 s
+    until it fills the frame (0:28.9), the lens and the link dimming out
+    of shot. Side by side: event 29, Activity Task Scheduled (Activity
+    Type `callLlm`), with its Input, and event 31, Activity Task
+    Completed, with its Result, pretty-printed as the UI does (two-space
+    indent, keys in alphabetical order, keys in the UI's link blue): Input
+    `{"messages": [{"content": "Bonjour, je veux être remboursé de la
+    commande A-1042.", "role": "user"}], "ticketId": 4821, "tools":
+    ["check_order", "refund_payment", "send_reply"]}`; Result
+    `{"stopReason": "tool_use", "toolCalls": [{"arguments": {"amount": 89,
+    "currency": "EUR", "orderId": "A-1042"}, "name": "refund_payment"}]}`.
+    The UI text and the JSON stay in English, as in the product, but for
+    the customer's message.
 - **0:28** Chaque appel au LLM y est enregistré : on comprend pourquoi
   l'agent a pris sa décision.
   - Voice: `[serious] Chaque appel au LLM y est enregistré : on comprend
@@ -312,11 +322,15 @@ tiles, no grid, on the starry sky.
 
 ## 03 Une validation humaine
 
-The chapter is laid out round x 960 in three bands, 64 px apart: the sky
-(y 160-405), a dome over the middle column flanked by two wings over the
-thread's outer nodes, which mirror each other (the day counter on the
-left, L'AGENT N'A PAS BESOIN D'ÊTRE ACTIF on the right); the thread
-(y 399-675), a flat wave; the necklace (y 712-870) at the bottom.
+The chapter is laid out round x 960 in three interlocking bands, 64 px
+clear where they meet: the sky (y 160-405), a dome over the middle column
+flanked by two wings over the thread's outer nodes, which mirror each
+other (the day counter on the left, L'AGENT N'A PAS BESOIN D'ÊTRE ACTIF
+on the right, both narrow, their last lines' baselines level with the
+approval screen's bottom edge, 64 px over the trough nodes); the thread
+(y 399-675), a flat wave whose crest nodes rise between the sky's items;
+the necklace (y 712-870) at the bottom, 64 px under the Validation node's
+status tag.
 
 - **0:36** Une validation humaine peut prendre des jours : avec
   Temporal, l'agent l'attend sans rien bloquer.
@@ -350,8 +364,8 @@ left, L'AGENT N'A PAS BESOIN D'ÊTRE ACTIF on the right); the thread
     across the dome, the sky glowing faintly each day and darkening a
     touch each night, the stars showing through, and the camera pushes
     in slowly. On "sans rien bloquer" (0:40.2), L'AGENT N'A PAS BESOIN
-    D'ÊTRE ACTIF shows on two lines on the right wing, over Répondre, the
-    counter's mirror, all through the wait.
+    D'ÊTRE ACTIF shows on three short lines on the right wing, over
+    Répondre, the counter's mirror, all through the wait.
 - **0:41** Grâce à un timer durable, même redémarré des jours plus tard,
   l'agent garde son contexte.
   - Voice: `[serious] Grâce à un timer durable, même redémarré des jours
@@ -371,10 +385,12 @@ left, L'AGENT N'A PAS BESOIN D'ÊTRE ACTIF on the right); the thread
     runs along the necklace bead to bead, each saved bead flaring as it
     is read: it catches up from the events. As it reaches the node,
     CONTEXTE CONSERVÉ slams in neon over the saved beads (0:44.4), left
-    of the waiting tag, and the light falls asleep again. Then, on J+3's
-    last night, the approval screen opens where the request bloomed
-    (0:44.8), growing in the middle of the sky with violet ripples, about
-    60 px clear of everything: a compact dark app panel, rounded,
+    of the waiting tag, on its center line, and the light falls asleep
+    again. Then, on J+3's last night, the approval screen opens where the
+    request bloomed (0:44.8), growing in the middle of the sky with
+    violet ripples, about 60 px clear of everything, with about the same
+    margin to the counter and to the right wing's label: a compact dark
+    app panel, rounded, its letters and buttons 18 px from each edge,
     "Validation demandée", "Ticket #5127", "Remboursement de 1 200 €",
     "Au-delà du seuil de 500 €" (in violet), then two buttons, Refuser
     (outline) and Approuver (UV). A pointer glides onto Approuver and
@@ -424,5 +440,9 @@ left, L'AGENT N'A PAS BESOIN D'ÊTRE ACTIF on the right); the thread
     title "Des agents IA résilients" (0:54.7), the tagline "GRÂCE À
     L'EXÉCUTION DURABLE", then the link "temporal.io" (0:55.5, in place
     by 0:56.1), plain text in the title font, in place of the Temporal
-    logo: the symbol above already names Temporal. The card holds, calm,
-    about 2 s after the voice, until the video fades out (0:59.9).
+    logo: the symbol above already names Temporal. The symbol, the title,
+    the tagline and the link share the center line x 960, with 77 px
+    between the symbol and the title as between the tagline and the
+    link, the whole composition (y 283-747) centered on y 515. The card
+    holds, calm, about 2 s after the voice, until the video fades out
+    (0:59.9).

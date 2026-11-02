@@ -80,33 +80,36 @@ const REFUND = 89;
 // ---------- chapter 1's layout, in whole pixels on the stage. Its two timelines mirror each other, both centered on
 // x 960 and spanning x 220-1700:
 // - the thread winds across the upper half of the frame, from its start (where the app light is born) through the
-//   four step nodes, 360 px apart, troughs and crests of a wave so each node's label sits clear under it, to its
-//   end; the wave is symmetric through its middle (960, 334), each end 200 px beyond its outer node
+//   four step nodes, 360 px apart, troughs and crests of a wave 120 px high so each node's label sits clear under
+//   it, to its end; the wave is symmetric through its middle (960, 324), each end 200 px beyond its outer node
 // - the necklace hangs below it: its clasp under the thread's start, its string symmetric about x 960, so its free
 //   end falls near the thread's end; its 8 beads evenly spaced 180 px apart, each step's pair (its LLM call, then
 //   its tool call) 90 px either side of the step's node
 // The counters mirror each other under the necklace's ends: the bill aligned on the thread's start, the refund on
 // its end. Three rows spread over the content frame, 64 px apart: the thread from y 220 (its crest nodes' tops) to
-// 506 (its trough labels), the necklace from 570 (the clasp's top) to 666 (its lowest beads' rings), the counters from
-// 730 to 860. The necklace's label and note hang between the counters, level with their values, from y 766 to 815:
-// well under the beads, so that chapter 2's magnifier lens, ring and handle, glides along the beads clear above them.
-// The composition, y 150-860 with the app light's label over a crest node (y 220-860 without), fills the frame.
+// 486 (its trough labels), the necklace from 550 (the clasp's top) to 646 (its lowest beads' rings), the counters from
+// 710 to 840. The necklace's label and note hang between the counters on their lines: EVENT HISTORY on their values'
+// middle (y 772), "Hors de l'app" on their notes' (y 826), well under the beads, so that chapter 2's magnifier lens,
+// ring and handle, glides along the beads clear above them. The composition spans y 220-840 (its middle 530 with
+// the notes, 513 before them), and y 150 at the top while the app light's label rides over a crest node.
 const FIL = {
-  start: [220, 334],
-  nodes: [[420, 404], [780, 264], [1140, 404], [1500, 264]],
-  end: [1700, 334],
+  start: [220, 324],
+  nodes: [[420, 384], [780, 264], [1140, 384], [1500, 264]],
+  end: [1700, 324],
   // the string from x0 to x1, its ends at y, its middle `sag` px lower; the beads' x, one per event (TICKET_EVENTS);
-  // its label's baseline labelDy px under the string (at the lowest point, y 779)
+  // its label's baseline labelDy px under the string (at the lowest point, y 779), its capitals' middle on the
+  // counters' values'
   necklace: {
-    x0: 258, x1: 1662, y: 602, sag: 36, slots: [330, 510, 690, 870, 1050, 1230, 1410, 1590], labelDy: 141,
+    x0: 258, x1: 1662, y: 582, sag: 36, slots: [330, 510, 690, 870, 1050, 1230, 1410, 1590], labelDy: 161,
   },
-  // the necklace's note ("Hors de l'app"), centered under its label, at the string's lowest point
-  note: [960, 805],
+  // the necklace's note ("Hors de l'app"), centered under its label, its capitals' middle on the counters' notes'
+  note: [960, 826],
   // the counters, their top: the bill by its left edge, the refund, right-aligned, by its right edge
-  bill: { left: 220, top: 730 },
-  refund: { right: 1700, top: 730 },
-  // TICKET RÉSOLU, under the thread's end
-  done: { x: 1660, y: 426 },
+  bill: { left: 220, top: 710 },
+  refund: { right: 1700, top: 710 },
+  // TICKET RÉSOLU, on the line of the trough nodes' labels, under the last node: it mirrors "Lire le ticket" about
+  // x 960
+  done: { x: 1500, y: 472 },
 };
 // the thread's points: its start, the nodes, its end
 FIL.points = [FIL.start, ...FIL.nodes, FIL.end];

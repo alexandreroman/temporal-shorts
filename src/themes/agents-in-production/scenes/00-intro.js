@@ -14,16 +14,19 @@
 {
   // the title block: titleFont 100 (as human-in-the-loop and ai-agent-security), lowered from the default 116 px at
   // which its second line would run into the orbit; its fixed even box round its natural 995.7 x 377 px rests on
-  // whole pixels at x 120-1116, y 326-704
-  const TITLE = { x: 618, y: 515, font: 100, box: [996, 378] };
+  // whole pixels at x 120-1116, y 330-708, 4 px under the middle of the frame so that its ink (the logo's top to the
+  // tagline's baseline, y 331-699) centers on y 515, as the orbit does
+  const TITLE = { x: 618, y: 519, font: 100, box: [996, 378] };
   // the title's slam: it falls from SLAM.scale times its size onto the stage from SLAM.at, landing SLAM.d seconds
   // later with a jolt of the camera (SLAM.jolt px) and a violet glow round its letters
   const SLAM = { at: 0.25, d: 0.4, scale: 1.16, jolt: 6 };
-  // the agent's orb: its center, on the title's middle, and its size; it pops in at ORB.at
-  const ORB = { x: 1540, y: 515, size: 136, at: 0.55 };
+  // the agent's orb: its center, level with the title's middle, and its size; it pops in at ORB.at. Its x sets the
+  // tools' path 120 px from the frame's right edge, as the title is from its left: the composition spans x 120-1800,
+  // symmetric about x 960
+  const ORB = { x: 1554, y: 515, size: 136, at: 0.55 };
   // the orbit: its radius, drawn clockwise from its top from ORBIT.drawAt over ORBIT.drawD seconds; the tools, `tool`
   // px orbs with `icon` px icons, pop onto it from ORBIT.popAt, ORBIT.popStep seconds apart, and turn round the orb at
-  // ORBIT.speed radians per second of the ambient clock. They span x 1294-1786 and y 269-761, 178 px clear of the
+  // ORBIT.speed radians per second of the ambient clock. They span x 1308-1800 and y 269-761, 192 px clear of the
   // title.
   const ORBIT = { r: 210, drawAt: 0.75, drawD: 0.6, tool: 72, icon: 32, popAt: 1.0, popStep: 0.1, speed: 0.22 };
   // the angle of the first tool as the subtitle ends: the four tools then sit on the diagonals, clear of the orbit's
