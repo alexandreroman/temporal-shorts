@@ -688,9 +688,9 @@ below and the card order in [Home page design](feedback_home-page.md).
   the title "Votre agent IA / est-il prêt pour la prod ?" at `titleFont:
   100` and the tagline "L'EXÉCUTION DURABLE AVEC TEMPORAL", with the
   French agent loop on the right. End card "Des agents IA résilients",
-  tagline "GRÂCE À L'EXÉCUTION DURABLE DE TEMPORAL" (user's choice; the
-  home card keeps "Agents IA en production"). No URL or QR code on the
-  end card unless the user asks.
+  tagline "GRÂCE À L'EXÉCUTION DURABLE" (user's choice: the logo under it
+  names Temporal; the home card keeps "Agents IA en production"). No URL
+  or QR code on the end card unless the user asks.
 - Running example: a support agent handles ticket #4821, a 89 € refund;
   steps Ticket, Commande, Remboursement, Réponse (`TICKET_STEPS`,
   `TICKET_HISTORY`), an LLM call then a tool call each. The customer is
@@ -704,7 +704,9 @@ below and the card order in [Home page design](feedback_home-page.md).
   card moves to the left, its row 5, the LLM call that decided the refund,
   links to the same event in a Temporal Web UI window (Workflow
   `support-ticket-4821`, Event History tab, the event expanded with Input
-  and Result), ending on a neon AUDITABLE: traceability is the AI-agent
+  and Result as realistic JSON structures of an LLM-call Activity, the
+  messages in, a structured `refund_payment` tool call out, never plain
+  strings), ending on a neon AUDITABLE: traceability is the AI-agent
   benefit shown beyond crashes. Ch3 the recap, 4 tiles on `USE_CASE_ROW`
   lit as read (RELANCES AUTOMATIQUES, VALIDATION HUMAINE, VISIBILITÉ
   TOTALE, VOS SDK D'IA: OpenAI Agents SDK, Pydantic AI). No customer
