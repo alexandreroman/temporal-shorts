@@ -1,9 +1,9 @@
-// ===================== 2. L'EXÉCUTION DURABLE AVEC TEMPORAL
-// Chapter 1 with Temporal, after durable-ai-agents chapter 7: instance A runs the ticket's first three steps, and
-// each LLM call and tool call flies to the Event History, in the TEMPORAL panel outside the app, where it is saved.
-// Then instance A crashes: its context empties, and the dead instance greys, drops and fades with its context
-// panel. Instance B slides in, Temporal hands it the agent, and it runs the agent again from the start: every saved
-// result comes back from the history, with no LLM call billed again and no second refund, then the last step runs.
+// ===================== 1. L'EXÉCUTION DURABLE AVEC TEMPORAL
+// After durable-ai-agents chapter 7: instance A runs the ticket's first three steps, and each LLM call and tool call
+// flies to the Event History, in the TEMPORAL panel outside the app, where it is saved. Then instance A crashes: its
+// context empties, and the dead instance greys, drops and fades with its context panel. Instance B slides in,
+// Temporal hands it the agent, and it runs the agent again from the start: every saved result comes back from the
+// history, with no LLM call billed again and no second refund, then the last step runs.
 // The block keeps every name declared in this file local to this scene.
 {
   // Layout grid, in whole pixels, on the stage itself (no shift): the composition spans x 120-1800 and y 152-872
@@ -57,8 +57,8 @@
   const reusedLabelFr = isModelCall => isModelCall ? 'RÉUTILISÉ, PAS REFACTURÉ' : 'RÉUTILISÉ, PAS REFAIT';
 
   scene({
-    chapter: 2, title: "L'exécution durable avec Temporal",
-    // chapter 3 opens on this scene's last frame: no fade-out
+    chapter: 1, title: "L'exécution durable avec Temporal",
+    // chapter 2 opens on this scene's last frame: no fade-out
     fadeOut: 0,
     subs: [
       { text: "Avec <b>Temporal</b>, chaque étape est sauvegardée dans l'<b>Event History</b>." },
@@ -72,13 +72,13 @@
       s.svg = svgLayer(root);
       s.steps = makeStepRow(root, s.svg, TICKET_STEPS, tileX(0), TILE.w + TILE.gap, TILE.y, TILE.w, TILE.h);
       s.restart = makeRestartArc(root, s.svg, ARC, 'Depuis le début', C.violet);
-      // app side, mirroring chapter 1: instance panels, the context, the LLM bill and Léa's refunds
+      // app side: instance panels, the context, the LLM bill and the customer's refund
       s.A = makeAppPanel(root, INSTANCE_NAMES.a, APP.w, APP.h);
       s.B = makeAppPanel(root, INSTANCE_NAMES.b, APP.w, APP.h);
       s.mem = makeContext(root, MEM.w, MEM.h);
       s.mblocks = makeTicketBlocks(root, 8);
       s.bill = makeBill(root, BILL.w);
-      // the refunds tile as in chapter 1, its note under the amount, larger than a counter note
+      // the refunds tile, its note under the amount, larger than a counter note
       s.refunds = makeCounter(root, 'Remboursements', REFUNDS.w, { h: 200, noteBelow: true });
       s.refunds.n.style.transformOrigin = '0 60%';
       Object.assign(s.refunds.note.style, { fontSize: '24px', transformOrigin: '0 50%' });
@@ -160,15 +160,16 @@
 
       // LLM calls billed: only the 4 real calls; the replay costs nothing
       const calls = [0, 2, 4, 6].filter(i => t >= write[i]).length;
-      setBill(s.bill, calls, 0, 'RIEN DE REFACTURÉ');
+      setBill(s.bill, calls, 'RIEN DE REFACTURÉ');
       const notBilled = P(t, replay[0], 0.3);
       s.bill.note.style.opacity = notBilled;
       s.bill.style.borderColor = notBilled > 0.5 ? C.neon : C.line;
       const billIn = backPop(t, c[0] - 0.15);
       place(s.bill, BILL.x + sx, COUNTER_Y + sy, billIn.s, billIn.o);
-      // Léa is refunded once, when the refund row is saved; the replay hands the refund back, it never pays again
-      setRefunds(s.refunds, t >= saved[5] ? 1 : 0, 'UNE SEULE FOIS');
-      // the amount swells as Léa is refunded, then as the replay hands the refund back with UNE SEULE FOIS
+      // the customer is refunded once, when the refund row is saved; the replay hands the refund back, it never pays
+      // again
+      setRefunds(s.refunds, t >= saved[5], 'UNE SEULE FOIS');
+      // the amount swells as the customer is refunded, then as the replay hands the refund back with UNE SEULE FOIS
       const amountSwell = swell(t, saved[5], 0.12) * swell(t, reused[5], 0.12);
       s.refunds.n.style.transform = amountSwell > 1 ? `scale(${amountSwell.toFixed(3)})` : '';
       popScale(s.refunds.note, popIn(t, reused[5], 0.3));

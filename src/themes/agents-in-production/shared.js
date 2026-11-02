@@ -2,11 +2,11 @@
 // The video text is French (Tech.Rocks Paris): labels below are French, with a no-break space (\u00a0) before ":"
 // and a narrow no-break space (\u202f) before "?", "!" and ";".
 
-// ---------- the running example: a customer support agent handles ticket #4821, Léa asks for a refund of 89 €
+// ---------- the running example: a customer support agent handles ticket #4821, a refund request of 89 €
 // Each step: its tile icon and label, its action, then the tool it calls and that tool's result (as LUNCH_STEPS)
 const TICKET_STEPS = [
   { icon: 'ticket', label: 'Ticket', action: 'Lire le ticket', tool: 'Ticket',
-    result: 'Léa, 89\u00a0€ à rembourser' },
+    result: 'remboursement de 89\u00a0€' },
   { icon: 'box', label: 'Commande', action: 'Vérifier la commande', tool: 'Commande', result: 'livrée, éligible' },
   { icon: 'coin', label: 'Remboursement', action: 'Rembourser', tool: 'Paiement', result: '89\u00a0€ remboursés' },
   { icon: 'mail', label: 'Réponse', action: 'Répondre', tool: 'E-mail', result: 'réponse envoyée' },
@@ -16,10 +16,10 @@ const TICKET_STEPS = [
 const TICKET_HISTORY = TICKET_STEPS.flatMap(step => [
   `Appel LLM\u00a0: ${step.action[0].toLowerCase()}${step.action.slice(1)}`, `${step.tool}\u00a0: ${step.result}`,
 ]);
-// The refund Léa asks for, in euros
+// The refund the customer asks for, in euros
 const REFUND = 89;
 
-// ---------- labels shared by chapters 1 and 2 (crash, then Durable Execution)
+// ---------- labels of the crash and the takeover in chapter 1
 const INSTANCE_NAMES = { a: 'INSTANCE A', b: 'INSTANCE B' };
 const NEW_INSTANCE = 'Nouvelle instance';
 // The status of instance A while it runs the agent, then once it has crashed
@@ -46,23 +46,18 @@ function makeBill(p, w = 380) {
   e.cells = e.querySelectorAll('.sq i');
   return e;
 }
-// n calls billed, the last `wasted` of them in red; note: the text next to the number, red while calls are billed
-// again ("+3 refacturés"), else neon (e.g. "RIEN DE REFACTURÉ")
-function setBill(b, n, wasted, note = wasted ? `+${wasted} ${wasted > 1 ? 'refacturés' : 'refacturé'}` : '') {
-  setCounter(b, n, note, { noteColor: wasted ? C.red : C.neon, numColor: wasted ? C.red : C.ink });
-  b.cells.forEach((q, i) => q.style.background = i < n ? (i >= n - wasted ? C.red : C.uv) : `rgba(${RGB.ink},.08)`);
+// n calls billed, one UV cell each; note: the neon text next to the number (e.g. "RIEN DE REFACTURÉ")
+function setBill(b, n, note) {
+  setCounter(b, n, note, { noteColor: C.neon, numColor: C.ink });
+  b.cells.forEach((q, i) => q.style.background = i < n ? C.uv : `rgba(${RGB.ink},.08)`);
 }
-// Léa's refunds, on the scene's REMBOURSEMENTS counter tile (makeCounter, its note under the amount): count refunds
-// made so far (0, 1 or 2), the amount reads 89 € a refund, red from the second one, as is the note then; note: the
-// text under the amount, neon unless refunded twice (e.g. "UNE SEULE FOIS", "DEUX FOIS !")
-function setRefunds(e, count, note = '') {
-  const twice = count > 1;
-  setCounter(e, `${count * REFUND}\u00a0€`, note, {
-    noteColor: twice ? C.red : C.neon, numColor: twice ? C.red : C.ink,
-  });
+// The customer's refund, on the scene's REMBOURSEMENTS counter tile (makeCounter, its note under the amount):
+// refunded, whether it is made yet; note: the neon text under the amount (e.g. "UNE SEULE FOIS")
+function setRefunds(e, refunded, note) {
+  setCounter(e, `${refunded ? REFUND : 0}\u00a0€`, note, { noteColor: C.neon, numColor: C.ink });
 }
 
-// ---------- the crash and the takeover of chapters 1 and 2 (adapted from durable-ai-agents' placeTakeover)
+// ---------- the crash and the takeover of chapter 1 (adapted from durable-ai-agents' placeTakeover)
 // Instance A runs the agent from runAt, crashes at crashAt (CRASH, a red context panel, VIDE from emptyAt), shaken by
 // [sx, sy], then leaves like a dead machine from aDrop: it greys, drops and fades out with its context panel. A new
 // copy, instance B, slides in to the same place at bIn, the panel with it. The scene sets B's status.

@@ -241,6 +241,7 @@ const withCommas = n => Math.round(n).toLocaleString('en-US');
 
 // ---------- title and end cards
 // Intro title block: the official logo, a slate kicker, the big title (HTML) and a violet tagline, left-aligned.
+// kicker: null for none, the title then logoGap px under the logo.
 // sizes: logo height, font sizes and gaps in px, defaulting to the intro of most themes; box: [w, h], a fixed size
 // in even numbers round the block's fractional natural size, so that the block centered on a whole pixel rests on
 // whole pixels (null: its natural size).
@@ -249,11 +250,13 @@ function makeTitleBlock(root, kicker, titleHtml, tagline, sizes = {}) {
     logoH = 58, logoGap = 46, kickerFont = 22, titleFont = 116, titleLineHeight = 1.02, titleGap = 22,
     taglineFont = 24, taglineGap = 34, box = null,
   } = sizes;
+  const kickerHtml = kicker === null ? ''
+    : `<div class="mono" style="font-size:${kickerFont}px;letter-spacing:.14em;color:var(--slate)">${kicker}</div>`;
   const block = E(root,
     `<img src="${LOGO}" style="height:${logoH}px;display:block;margin-bottom:${logoGap}px">`
-    + `<div class="mono" style="font-size:${kickerFont}px;letter-spacing:.14em;color:var(--slate)">${kicker}</div>`
+    + kickerHtml
     + `<div style="font-size:${titleFont}px;line-height:${titleLineHeight};letter-spacing:-3px;`
-    + `margin-top:${titleGap}px">${titleHtml}</div>`
+    + `margin-top:${kicker === null ? 0 : titleGap}px">${titleHtml}</div>`
     + `<div class="mono" style="font-size:${taglineFont}px;letter-spacing:.12em;color:var(--violet);`
     + `margin-top:${taglineGap}px">${tagline}</div>`);
   if (box) Object.assign(block.style, { width: box[0] + 'px', height: box[1] + 'px' });

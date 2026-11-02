@@ -4,9 +4,9 @@
 // The block keeps every name declared in this file local to this scene.
 {
   // the title block: titleFont 100 (as human-in-the-loop and ai-agent-security), lowered from the default 116 px at
-  // which its second line would run into the loop; its fixed even box round its natural 995.7 x 428 px rests on whole
-  // pixels at x 120-1116, y 301-729, 166 px clear of the loop
-  const TITLE = { x: 618, y: 515, font: 100, box: [996, 428] };
+  // which its second line would run into the loop; its fixed even box round its natural 995.7 x 377 px rests on whole
+  // pixels at x 120-1116, y 326-704, 166 px clear of the loop
+  const TITLE = { x: 618, y: 515, font: 100, box: [996, 378] };
   // the loop: its center, radius and node size; it spans x 1282-1796 and y 263-769 (THINK's orb to the ACT and
   // OBSERVE labels), centered on y 515 with the title
   const LOOP = { cx: 1540, cy: 548, r: 220, node: 130 };
@@ -20,7 +20,8 @@
     ],
     build(root, s) {
       s.svg = svgLayer(root);
-      s.t = makeTitleBlock(root, 'POUR LES DÉVELOPPEURS, ARCHITECTES ET CTO', 'Votre agent IA<br>est-il prêt pour la prod\u202f?',
+      // no kicker: the logo, the title and the tagline
+      s.t = makeTitleBlock(root, null, 'Votre agent IA<br>est-il prêt pour la prod\u202f?',
         "L'EXÉCUTION DURABLE AVEC TEMPORAL", { titleFont: TITLE.font, titleLineHeight: 1.04, box: TITLE.box });
       s.loop = makeAgentLoop(root, s.svg, LOOP.cx, LOOP.cy, LOOP.r, {
         node: LOOP.node, labels: ['Réfléchir', 'Agir', 'Observer'], centerLabel: 'Boucle<br>agentique',

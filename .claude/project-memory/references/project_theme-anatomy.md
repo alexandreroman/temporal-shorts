@@ -660,51 +660,56 @@ below and the card order in [Home page design](feedback_home-page.md).
 
 ### agents-in-production
 
-- A video of 60 s at most for the Tech.Rocks conference in Paris: the benefits
-  of Temporal for AI agents in production, for developers, architects and
-  CTOs, light on technique, no code. `make timeline` must report a TOTAL
-  of 60 s or less (aim 55-58): subtitles are rephrased or trimmed before
-  any time is added.
+- A video of 60 s at most for the Tech.Rocks conference in Paris, played
+  in the room: the benefits of Temporal for AI agents in production, for
+  developers, architects and CTOs, light on technique, no code. `make
+  timeline` must report a TOTAL of 60 s or less; subtitles are rephrased
+  or trimmed before any time is added.
 - The video text is French (subtitles, chapter titles, labels, title and
   end cards), the one exception to the English rule; code, comments,
   docs and commits stay English. Temporal, Workflow, Event History and
-  Worker stay English as proper names. French typography: U+00A0 before
-  ":", U+202F before "?", "!" and ";", written as `\u00A0` / `\u202F`
-  escapes in the JS source; straight quotes and apostrophes. The page is
-  `lang="fr"` and the JSON-LD `inLanguage` follows the page's lang. The
-  latin font subsets lack U+202F: Chromium draws it as a narrow 3 px space
-  from a fallback font.
-- A French voice-over comes later (ElevenLabs, branch
-  `voiceover-elevenlabs`): every subtitle is a short, complete spoken
-  sentence, and timings move once the voice lands. The video has burned-in
-  subtitles, for a booth screen without sound.
+  Worker stay English as proper names, and so does the chrome of the
+  Temporal Web UI window, as in the real product. French typography:
+  U+00A0 before ":", U+202F before "?", "!" and ";", written as `\u00A0`
+  / `\u202F` escapes in the JS source; straight quotes and apostrophes.
+  The page is `lang="fr"` and the JSON-LD `inLanguage` follows the page's
+  lang. The latin font subsets lack U+202F: Chromium draws it as a narrow
+  3 px space from a fallback font.
+- Every subtitle is a short, complete spoken sentence, ready for a French
+  voice-over (see [Voiced videos for conference
+  playback](project_conference-voice-over.md)). The video has burned-in
+  subtitles.
 - Home card hidden (unlisted, reachable by URL). Shared components take
   French labels through opt-in options whose defaults keep the English
   text (`makeAgentLoop` labels, `makeCallCard` `toolLabel`,
-  `makeMemBlocks` `steps`); the other themes render pixel-identical.
-- No event name on screen (the docs name Tech.Rocks). Kicker "POUR LES
-  DÉVELOPPEURS, ARCHITECTES ET CTO", title "Votre agent IA / est-il prêt
-  pour la prod ?" at `titleFont: 100`, tagline "L'EXÉCUTION DURABLE AVEC
-  TEMPORAL", the French agent loop on the right. End card "Agents IA en
-  production", tagline "FIABLES, DE LA DÉMO À LA PROD". No URL or QR code
-  on the end card unless the user asks.
-- Running example: a support agent handles ticket #4821, Léa asks for a
-  89 € refund; steps Ticket, Commande, Remboursement, Réponse
-  (`TICKET_STEPS`, `TICKET_HISTORY`), an LLM call then a tool call each.
-  Ch1 (without Temporal, the durable-ai-agents ch6 layout): crash and 429
-  API SATURÉE, context lost, a new instance restarts from zero, LLM calls
-  billed again, REMBOURSEMENTS slams to 178 € "DEUX FOIS !". Ch2 (the
-  ch7 layout, compressed): each step saved in the Event History, crash,
-  takeover, replay, "RIEN DE REFACTURÉ", 89 € "UNE SEULE FOIS", TICKET
-  RÉSOLU. Ch3 "Un agent auditable" starts on ch2's last frame (hard
-  cut): the Event History card moves to the left, row 5, the LLM call that
-  decided the refund, opens into the same event in a Temporal Web UI
-  window (Input, Result, time), ending on a neon AUDITABLE: traceability
-  is the AI-agent benefit this video shows beyond crashes. Ch4 the recap,
-  4 tiles on `USE_CASE_ROW` lit as read (RELANCES AUTOMATIQUES,
-  VALIDATION HUMAINE, VISIBILITÉ TOTALE, VOS SDK D'IA: OpenAI Agents SDK,
-  Pydantic AI). No customer names or proof-point chapter, no "What you
-  can build" chapter. Never mention Replit.
+  `makeMemBlocks` `steps`, `makeTitleBlock` `kicker: null`); the other
+  themes render pixel-identical.
+- No event name and no kicker on screen: the title card holds the logo,
+  the title "Votre agent IA / est-il prêt pour la prod ?" at `titleFont:
+  100` and the tagline "L'EXÉCUTION DURABLE AVEC TEMPORAL", with the
+  French agent loop on the right. End card "Des agents IA résilients",
+  tagline "GRÂCE À L'EXÉCUTION DURABLE DE TEMPORAL" (user's choice; the
+  home card keeps "Agents IA en production"). No URL or QR code on the
+  end card unless the user asks.
+- Running example: a support agent handles ticket #4821, a 89 € refund;
+  steps Ticket, Commande, Remboursement, Réponse (`TICKET_STEPS`,
+  `TICKET_HISTORY`), an LLM call then a tool call each. The customer is
+  never named, on screen or in subtitles: the audience has no time to
+  learn who a person is.
+- The video opens on the solution: no chapter shows the crash without
+  Temporal. Ch1 (the durable-ai-agents ch7 layout, compressed): each step
+  saved in the Event History, crash, takeover, replay, "RIEN DE
+  REFACTURÉ", 89 € "UNE SEULE FOIS", TICKET RÉSOLU. Ch2 "Un agent
+  auditable" starts on ch1's last frame (hard cut): the Event History
+  card moves to the left, its row 5, the LLM call that decided the refund,
+  links to the same event in a Temporal Web UI window (Workflow
+  `support-ticket-4821`, Event History tab, the event expanded with Input
+  and Result), ending on a neon AUDITABLE: traceability is the AI-agent
+  benefit shown beyond crashes. Ch3 the recap, 4 tiles on `USE_CASE_ROW`
+  lit as read (RELANCES AUTOMATIQUES, VALIDATION HUMAINE, VISIBILITÉ
+  TOTALE, VOS SDK D'IA: OpenAI Agents SDK, Pydantic AI). No customer
+  names, no proof-point chapter, no "What you can build" chapter. Never
+  mention Replit.
 - The video plays at the conference: its scenes carry no `sources` field
   (the player shows none); the research sources live only in
   `script.md`, `### Sources`.

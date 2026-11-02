@@ -1,11 +1,12 @@
-// ===================== 3. UN AGENT AUDITABLE
-// Chapter 2's Event History, read as an audit trail in the Temporal Web UI. The scene opens on chapter 2's last frame
+// ===================== 2. UN AGENT AUDITABLE
+// Chapter 1's Event History, read as an audit trail in the Temporal Web UI. The scene opens on chapter 1's last frame
 // (a match cut, see TEMPORAL_SCENE): everything but the Event History card slides out to the left and fades, while the
-// card sheds its chapter 2 tags and crash marks, narrows to its rows and travels to the left of the stage. A window in
+// card sheds its chapter 1 tags and crash marks, narrows to its rows and travels to the left of the stage. A window in
 // the look of the Temporal Web UI (dark mode) slides in on the right: the Event History tab of the agent's Workflow,
 // support-ticket-4821, COMPLETED. The highlight scans the card's rows down to "Appel LLM : rembourser", the agent's
-// decision to refund Léa; a UV line ties it to the same moment in the UI, event 31, the Activity Task Completed of its
-// callLlm Activity, which expands as in the real UI: event 29 with the call's Input, then event 31 with its Result.
+// decision to refund the customer; a UV line ties it to the same moment in the UI, event 31, the Activity Task
+// Completed of its callLlm Activity, which expands as in the real UI: event 29 with the call's Input, then event 31
+// with its Result.
 // The Input, the Result and the time light up as the subtitle names them, then the expanded event turns neon under an
 // AUDITABLE tag. Structure, wording and colors follow the real Web UI (2.54.1), with fewer fields and no event 30 in
 // the expanded event, so the text stays readable on video; the UI text stays in English, as in the product.
@@ -17,11 +18,11 @@
   const SPOKEN = SUBTITLE.replace(/<[^>]+>/g, '');
   const readAt = words => SPOKEN.indexOf(words) / 16 + 0.3;
 
-  // Chapter 2, already defined (its script comes first): this scene builds its composition and draws it as it ends,
-  // with chapter 2's own build() and update(), so the first frame matches chapter 2's last one exactly; chapter 2
+  // Chapter 1, already defined (its script comes first): this scene builds its composition and draws it as it ends,
+  // with chapter 1's own build() and update(), so the first frame matches chapter 1's last one exactly; chapter 1
   // has no fade-out and this scene no fade-in
-  const TEMPORAL_SCENE = scenes.find(sc => sc.chapter === 2);
-  // Chapter 2's Event History card: its center and size (02-temporal.js, HIST: historyInset() of its TEMPORAL panel)
+  const TEMPORAL_SCENE = scenes.find(sc => sc.chapter === 1);
+  // Chapter 1's Event History card: its center and size (01-temporal.js, HIST: historyInset() of its TEMPORAL panel)
   const FROM = { x: 1382.5, y: 632, w: 795, h: 440 };
   // the row of "Appel LLM : rembourser" (TICKET_HISTORY), the decision under audit
   const LIT_ROW = 4;
@@ -38,9 +39,10 @@
   const COL = { id: 16, time: 92, type: 320, details: 620 };
   // The expanded event: one block per event of the Activity shown, its title (event ID and type) and its time on the
   // first line, then its fields on the left and its payload on the right: a label, then a JSON box of `lineH` px
-  // lines, `boxPad` px inside it. Heights in px.
+  // lines, `boxPad` px inside it. Heights in px. The field values start 27 px right of the longest label (Activity
+  // Type) and the payload 32 px right of the longest value (the Identity), so the Input's message line fits its box.
   const BLOCK = { padTop: 12, titleH: 26, gap: 10, labelH: 20, labelGap: 6, lineH: 24, boxPad: 10, padBottom: 14,
-    fieldValue: 176, payloadLeft: 400 };
+    fieldValue: 144, payloadLeft: 368 };
   // the Event History card, narrowed to its rows and scaled down, its row 5 level with event 31 of the window (the
   // UV line between them stays level): x 120-588, y 211-607
   const ZOOM = 0.9;
@@ -89,7 +91,7 @@
   const eventGlyph = (name, size, color) => `<svg width="${size}" height="${size}" viewBox="0 0 16 16" `
     + `style="display:block;flex:none"><path fill="${color}" d="${EVENT_GLYPHS[name]}"/></svg>`;
 
-  // ---------- the data: the agent's Workflow, the ticket of chapters 1 and 2. Each LLM call and each tool call is an
+  // ---------- the data: the agent's Workflow, the ticket of chapter 1. Each LLM call and each tool call is an
   // Activity, six events apart (Activity Task Scheduled, Started, Completed, then a Workflow Task); the fifth one,
   // callLlm deciding the refund, is events 29 to 31, and the history ends at event 53. Times: Nov 2, 2026, in Paris.
   const WORKFLOW_ID = 'support-ticket-4821';
@@ -127,7 +129,7 @@
       payload: 'Input',
       json: [
         ['{', 0],
-        [`"message": "Léa demande un remboursement de ${REFUND}\u00a0€",`, 1],
+        [`"message": "Le client demande un remboursement de ${REFUND}\u00a0€",`, 1],
         ['"order": "Livrée, éligible"', 1],
         ['}', 0],
       ],
@@ -275,16 +277,16 @@
   };
 
   scene({
-    chapter: 3, title: 'Un agent auditable',
+    chapter: 2, title: 'Un agent auditable',
     fadeIn: 0,
     subs: [{ text: SUBTITLE, after: 0.5 }],
     build(root, s) {
-      // chapter 2's composition in a full-stage layer that slides out as one, all but its Event History card, which
+      // chapter 1's composition in a full-stage layer that slides out as one, all but its Event History card, which
       // moves above it to play on in this scene
       s.layer = E(root, '', '', { opacity: 1 });
-      s.chapter2 = {};
-      TEMPORAL_SCENE.build(s.layer, s.chapter2);
-      s.history = s.chapter2.history;
+      s.chapter1 = {};
+      TEMPORAL_SCENE.build(s.layer, s.chapter1);
+      s.history = s.chapter1.history;
       root.appendChild(s.history);
 
       // the Web UI window, its event table and the expansion of event 31, which pushes the events after it down
@@ -331,11 +333,11 @@
     },
     update(t, c, s) {
       const card = s.history;
-      // chapter 2 as it ends: every element at its final state, then this scene moves them
-      TEMPORAL_SCENE.update(TEMPORAL_SCENE.dur, TEMPORAL_SCENE.cues, s.chapter2);
+      // chapter 1 as it ends: every element at its final state, then this scene moves them
+      TEMPORAL_SCENE.update(TEMPORAL_SCENE.dur, TEMPORAL_SCENE.cues, s.chapter1);
 
-      // the match cut: chapter 2 slides out to the left as the Event History card travels into place, shedding the
-      // tags, the crash marks and the TICKET RÉSOLU chip of chapter 2, then narrowing to its rows once they are gone
+      // the match cut: chapter 1 slides out to the left as the Event History card travels into place, shedding the
+      // tags, the crash marks and the TICKET RÉSOLU chip of chapter 1, then narrowing to its rows once they are gone
       const travel = P(t, 0.1, 1.0);
       s.layer.style.transform = `translateX(${-Math.round(1100 * P(t, 0.05, 0.8, easeIn))}px)`;
       s.layer.style.opacity = 1 - P(t, 0.15, 0.6);
