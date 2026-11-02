@@ -3,9 +3,9 @@
 // agent's 500 € threshold. The app light runs the thread through its first two nodes, each dropping its LLM call and
 // its tool call as beads onto the Event History necklace, then reaches the Validation node, the middle of the flat
 // wave, where the LLM's decision to refund drops a bead and the thread stops on "attend": the node pauses, breathing
-// violet, EN ATTENTE DE VALIDATION slams in under its label, and the app light dims to a sleeping glow; AUCUN CALCUL
-// PENDANT L'ATTENTE shows on the right wing of the sky: no bead forms. On "validation" a violet pulse rises along a
-// faint link to the manager (a person glyph, no box) on the left wing, who appears on "manager".
+// violet, EN ATTENTE DE VALIDATION slams in under its label, and the app light dims to a sleeping glow; L'AGENT N'A
+// PAS BESOIN D'ÊTRE ACTIF shows on the right wing of the sky: no bead forms. On "validation" a violet pulse rises
+// along a faint link to the manager (a person glyph, no box) on the left wing, who appears on "manager".
 // The dramatic beat: the days fly on the sky above. A day counter over the paused node races from J, 09:30, to J+3,
 // 09:30 while the sun and the moon arc across the dome over it; the sky glows faintly each day and darkens a touch
 // each night, and the paused node breathes steadily all along. On J+3, once the moon has crossed the dome, the
@@ -19,16 +19,17 @@
 // to the end and zooms through into the outro.
 // The block keeps every name declared in this file local to this scene.
 {
-  // Each subtitle holds `after` seconds on its beat: the last days flying, then the resolved ticket
+  // Each subtitle holds `after` seconds on its beat: the last days flying, then the resolved ticket and the head's
+  // exit into the outro
   const SUBTITLES = [
     { text: 'Au-delà de 500\u00a0€, l\'agent attend la validation d\'un <b>manager</b>, même des jours.', after: 0.9 },
-    { text: 'C\'est validé\u00a0: l\'agent reprend là où il attendait.', after: 0.8 },
+    { text: 'C\'est validé\u00a0: l\'agent reprend là où il attendait.', after: 1.5 },
   ];
 
   // ---------- layout, in whole pixels on the stage, round x 960, in three bands with 64 px between them:
   // - the sky, y 160-405: a dome over the middle column, where the sun and the moon arc above the day counter during
   //   the wait, then the approval screen once the days stop; its two wings, outside the dome, over the thread's outer
-  //   nodes: the manager on the left, AUCUN CALCUL PENDANT L'ATTENTE on the right, under the counter once it has
+  //   nodes: the manager on the left, L'AGENT N'A PAS BESOIN D'ÊTRE ACTIF on the right, under the counter once it has
   //   moved aside for the screen
   // - the thread, y 399-675: a flat wave through five nodes 300 px apart, Validation the middle trough, its label and
   //   its status tag hanging in the clear column under it; each end 200 px beyond its outer node, as in chapter 1
@@ -74,12 +75,16 @@
   // the manager's side, the counter's mirror.
   const SKY = { cx: 960, horizon: 396, rx: 420, ry: 190 };
   // The day counter: the day, rolling up `roll` px to the next one, then the time; centered above the Validation
-  // node while the days fly (at), then moved aside to the right wing (aside), over AUCUN CALCUL
-  const CLOCK = { w: 160, dayH: 70, dayFont: 64, roll: 36, gap: 4, timeH: 30, timeFont: 26 };
+  // node while the days fly (at), then moved aside to the right wing (aside), over the wing's label (SLEEP). The day
+  // rolls inside a soft vertical mask reaching `mask` px past the day line on every side, so the glow is never cut by
+  // a box: the mask fades out over its top `fade` px and its bottom `fade` px, the bottom fade ending a few px into
+  // the time line, which the incoming day rises from under.
+  const CLOCK = { w: 160, dayH: 70, dayFont: 64, roll: 36, gap: 4, timeH: 30, timeFont: 26, mask: 36, fade: 24 };
   CLOCK.h = CLOCK.dayH + CLOCK.gap + CLOCK.timeH;
   CLOCK.at = [960, SKY_BOTTOM - CLOCK.h / 2];
-  // AUCUN CALCUL PENDANT L'ATTENTE, the right wing over the thread's last node, on two lines
-  const SLEEP = { x: NODE_X[4], w: 240, lineH: 24 };
+  // L'AGENT N'A PAS BESOIN D'ÊTRE ACTIF (nothing of the agent runs while it waits), the right wing over the thread's
+  // last node, on two lines
+  const SLEEP = { x: NODE_X[4], w: 280, lineH: 24 };
   SLEEP.y = SKY_BOTTOM - SLEEP.lineH;
   CLOCK.aside = [NODE_X[4], SLEEP.y - SLEEP.lineH - 24 - CLOCK.h / 2];
   // The manager, the left wing over the thread's first node: the glyph's center and size, and the label's top
@@ -143,7 +148,10 @@
   const START = 9.5;
   const WAIT_HOURS = 3 * 24;
   // the day number rolls up in the last ROLL of each day, so it turns over by midnight
-  const ROLL = 0.1;
+  const ROLL = 0.12;
+  // Within a roll (0 to 1), the old day leaves over its first ROLL_OUT and the new one arrives over its last ROLL_IN:
+  // one after the other, so two days never show at once
+  const ROLL_OUT = 0.5, ROLL_IN = 0.5;
   // The days fly with an ease in and out, from 0 to 1, and back from its value to its progress
   const flyEase = p => (1 - Math.cos(Math.PI * p)) / 2;
   const flyEaseInverse = v => Math.acos(1 - 2 * v) / Math.PI;
@@ -213,41 +221,53 @@
   // A wash over the upper sky, fading out before the thread: `top`, the CSS color at the top of the frame (and above
   // it, where the zoom-through shows past the frame's edge), and `middle`, the color 260 px lower; transparent from
   // y 600, under the thread. Its opacity stays under one half, so the layout check does not count it as content.
+  // It reaches 880 px past the frame's right edge, fading out over the last 640 px: the camera's pan into the outro
+  // slides a soft edge, not a hard one, across the frame.
   const makeWash = (root, top, middle) => E(root, '', '', {
-    left: '-240px', top: '-160px', width: '2400px', height: '760px',
+    left: '-240px', top: '-160px', width: '3040px', height: '760px',
     background: `linear-gradient(to bottom, ${top} 160px, ${middle} 420px, transparent 760px)`,
+    maskImage: 'linear-gradient(to right, #000 2400px, transparent 3040px)',
   });
   // The washes' strongest opacity: the day a faint UV glow from the top, the night a touch darker than the starry
   // sky, both light enough for the stars to show through
   const DAY_WASH = 0.4, NIGHT_WASH = 0.4;
 
-  // The day counter: the day number and the next one, stacked, then the time. No clipping window for the roll, which
-  // would cut the glow off at its edges: the day slides up and fades out as the next one slides in and fades in.
+  // The day counter: the day number and the next one, stacked inside a soft vertical mask, then the time. The mask
+  // box reaches CLOCK.mask px past the day line on every side, so the glow stays whole at rest; its gradient fades
+  // the rolling days out at its top and bottom instead of a hard clipping window.
   const makeClock = root => {
-    const { w, dayH, dayFont, gap, timeH, timeFont } = CLOCK;
-    const dayLine = `<div style="position:absolute;left:0;top:0;width:100%;height:${dayH}px;line-height:${dayH}px;`
-      + `font-size:${dayFont}px"></div>`;
+    const { w, dayH, dayFont, gap, timeH, timeFont, mask, fade } = CLOCK;
+    const dayLine = `<div style="position:absolute;left:${mask}px;top:${mask}px;width:${w}px;height:${dayH}px;`
+      + `line-height:${dayH}px;font-size:${dayFont}px"></div>`;
+    // the mask's bottom edge: a few px into the time line, so the incoming day is hidden where it crosses the time
+    const maskH = mask + dayH + gap + 6;
     const clock = E(root,
-      dayLine + dayLine
+      `<div class="days" style="position:absolute;left:${-mask}px;top:${-mask}px;width:${w + 2 * mask}px;`
+      + `height:${maskH}px;mask-image:linear-gradient(to bottom, transparent 0, #000 ${fade}px, `
+      + `#000 ${maskH - fade}px, transparent ${maskH}px)">${dayLine}${dayLine}</div>`
       + `<div class="time" style="position:absolute;left:0;top:${dayH + gap}px;width:100%;height:${timeH}px;`
       + `line-height:${timeH}px;font-size:${timeFont}px;color:${C.slate}"></div>`,
       'mono', {
         width: w + 'px', height: dayH + gap + timeH + 'px', textAlign: 'center', whiteSpace: 'nowrap',
         color: C.ink, textShadow: glowShadow(RGB.violet, 1, { blur: 24, alpha: 0.8 }),
       });
-    [clock.today, clock.tomorrow] = clock.children;
+    [clock.today, clock.tomorrow] = clock.querySelector('.days').children;
     clock.time = clock.querySelector('.time');
     return clock;
   };
+  // The roll: the old day slides up and fades out, then the new one rises from below and fades in
   const setClock = (clock, hours) => {
     const { day, time, roll } = clockAt(hours);
     setText(clock.today, dayLabel(day));
     setText(clock.tomorrow, dayLabel(day + 1));
-    const r = easeOut(roll);
-    clock.today.style.transform = r > 0 ? `translateY(${-Math.round(CLOCK.roll * r)}px)` : '';
-    clock.today.style.opacity = 1 - r;
-    clock.tomorrow.style.transform = `translateY(${Math.round(CLOCK.roll * (1 - r))}px)`;
-    clock.tomorrow.style.opacity = r;
+    const out = clamp(roll / ROLL_OUT);
+    const into = clamp((roll - (1 - ROLL_IN)) / ROLL_IN);
+    const outY = -Math.round(CLOCK.roll * easeOut(out));
+    const inY = Math.round(CLOCK.roll * (1 - easeOut(into)));
+    clock.today.style.transform = outY ? `translateY(${outY}px)` : '';
+    clock.today.style.opacity = 1 - out;
+    clock.tomorrow.style.transform = `translateY(${inY}px)`;
+    clock.tomorrow.style.opacity = into;
     setText(clock.time, time);
   };
 
@@ -327,6 +347,9 @@
 
   scene({
     chapter: 3, title: 'Une validation humaine',
+    // the outro opens on this scene's last frame: the head running on along the thread's continuation (FINALE),
+    // with no header and no progress segments
+    fadeOut: 0, segsOut: true,
     subs: SUBTITLES,
     build(stage, s) {
       const root = s.cam = makeCamera(stage);
@@ -353,7 +376,7 @@
       s.nodes = STEPS.map(step => makeNode(root, step.icon, step.action));
       s.waitTag = statusTag(root, { font: WAIT_TAG.font, padX: 14, padY: 0, icon: 20, border: false });
       Object.assign(s.waitTag.style, { height: WAIT_TAG.h + 'px', boxSizing: 'border-box', gap: '10px' });
-      s.sleep = E(root, "AUCUN CALCUL<br>PENDANT L'ATTENTE", 'mono', {
+      s.sleep = E(root, "L'AGENT N'A PAS BESOIN<br>D'ÊTRE ACTIF", 'mono', {
         width: SLEEP.w + 'px', height: 2 * SLEEP.lineH + 'px', lineHeight: SLEEP.lineH + 'px', textAlign: 'center',
         fontSize: '16px', letterSpacing: '.14em', color: C.slate, whiteSpace: 'nowrap',
       });
@@ -384,6 +407,9 @@
       s.landRings = makeRipples(root, 3, RGB.neon);
       s.doneRings = makeRipples(root, 2, RGB.neon);
       s.pointer = makePointer(root);
+      // the thread's continuation, out of the camera, on top: the head leaves the thread's end along it
+      s.finaleLayer = E(stage, '', '', { width: '1920px', height: '1080px', opacity: 1 });
+      s.finale = makeFinale(s.finaleLayer);
     },
     update(t, c, s) {
       const { thread, nodeLen } = s;
@@ -416,13 +442,18 @@
       const asideAt = screenAt - 0.15;
       const { day, roll, hourOfDay } = clockAt(hours);
 
-      // the camera: the zoom-through, then a slow push-in while the days fly, held to the end
-      setCamera(s.cam, t, this.dur, shot(t, [960, 515, 1], [[ffAt, 960, 515, PUSH, ffEnd - ffAt]]));
+      // the camera: the zoom-through, then a slow push-in while the days fly, held, then the pan right that follows
+      // the head's exit into the outro (FINALE), with no zoom-through
+      const exitAt = this.dur - FINALE.exit;
+      const pan = finalePan(t, exitAt);
+      const framing = shot(t, [960, 515, 1], [[ffAt, 960, 515, PUSH, ffEnd - ffAt]]);
+      setCamera(s.cam, t, this.dur, { ...framing, dx: framing.dx - pan, exit: 1 });
 
       // the sky: the day wash while the sun is up, the night's dark while it is down, the sun and the moon on their arc
       const sunA = sunAngle(hourOfDay), moonA = moonAngle(hourOfDay);
       const daylight = clamp((Math.sin(sunA) + 0.2) / 0.5);
-      const skyIn = P(t, 0, 0.6);
+      // the washes fade out over the second half of the pan into the outro, as the sky leaves the frame
+      const skyIn = P(t, 0, 0.6) * (1 - P(t, exitAt + FINALE.exit / 2, FINALE.exit / 2));
       s.day.style.opacity = (DAY_WASH * daylight * skyIn).toFixed(3);
       s.night.style.opacity = (NIGHT_WASH * (1 - daylight) * skyIn).toFixed(3);
       const [sunX, sunY] = skyAt(sunA);
@@ -456,8 +487,9 @@
       const born = backPop(t, 0.1, 0.5);
       const sleep = P(t, sleepAt, 0.6) * (1 - P(t, landAt, 0.3));
       const breath = 0.05 * Math.sin(G * 1.3);
+      const exiting = t >= exitAt;
       placeAppLight(s.light, hx, hy, {
-        s: born.s * lerp(1, 0.8, sleep), o: born.o * lerp(1, 0.28 + breath, sleep), labelO: 0,
+        s: born.s * lerp(1, 0.8, sleep), o: exiting ? 0 : born.o * lerp(1, 0.28 + breath, sleep), labelO: 0,
       });
       place(s.sleep, SLEEP.x, SLEEP.y, 1, P(t, sleepAt + 0.2, 0.4) * (1 - P(t, signalAt, 0.3)));
 
@@ -560,6 +592,19 @@
       place(s.done, LAYOUT.done.x, LAYOUT.done.y, done.s, done.o);
       s.done.style.boxShadow = glowShadow(RGB.neon, done.glow, { blur: 30, alpha: 0.7 });
       placeRipples(s.doneRings, t, doneAt + 0.2, LAYOUT.done.x, LAYOUT.done.y, 120, 480, { d: 0.8, step: 0.15 });
+
+      // the exit (FINALE): once TICKET RÉSOLU has held, the head leaves the thread's end and runs on to the right
+      // along the thread's continuation, gathering speed, a comet growing out of the thread behind it, while the
+      // camera pans right and the chapter slides out to the left, out of the frame by the cut; the sky's washes fade
+      // as they leave it. The cut falls as the pan comes to rest, the head at the handoff point; the outro's head runs
+      // on from it.
+      const exit = P(t, exitAt, FINALE.exit, linear);
+      const onward = s.finale.handoff * exit * exit;
+      const [shiftX, shiftY] = FINALE.shift;
+      s.finaleLayer.style.transform = `translate(${shiftX + FINALE.pan - pan}px,${shiftY}px)`;
+      showComet(s.finale.thread, Math.max(0, onward - FINALE.comet), onward);
+      const [fx, fy] = s.finale.thread.at(onward);
+      placeAppLight(s.finale.light, fx, fy, { o: exiting ? 1 : 0, labelO: 0 });
     }
   });
 }

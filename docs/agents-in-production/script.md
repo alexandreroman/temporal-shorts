@@ -39,8 +39,24 @@ resumes where it stopped, one refund, nothing redone or billed twice. The
 same Event History (ch2) is the agent's audit trail in the Temporal UI.
 The customer stays unnamed: the audience has no time to learn a name.
 
+Every chapter shows Temporal at work: the video opens on the solution,
+with no chapter on an agent without Temporal. The story is told in
+events: each LLM call and each tool call is an event saved in the Event
+History (ch1), the same events are the audit trail (ch2), and the
+manager's approval is one more event, a Signal (ch3). The human
+validation uses a second ticket, #5127, a refund of 1 200 €, above the
+agent's 500 € threshold.
+
 There is no "What you can build" chapter and no recap: the video ends
-on the human validation (ch3), then its end card.
+on the human validation (ch3), whose thread runs on into the end card.
+
+One visual language runs through the video, drawn on the starry sky: the
+agent's execution is a thread of light through step nodes, and the Event
+History a necklace of beads under it, outside the app. No panels, tiles
+or grids: the only rectangles are two screens, the real Temporal Web UI
+(ch2) and the manager's approval screen (ch3). Every composition is
+symmetric about x 960: the thread and the necklace mirror each other,
+and the wings of chapter 3's sky balance each other.
 
 ### Sources
 
@@ -48,6 +64,15 @@ Third-party companies appear as text, never as logos. The pages below
 are a research record: the scenes carry no `sources` field, as the video
 plays at the conference.
 
+- Chapter 1, recovery from the Event History: the "Event History is
+  durably persisted by the Temporal Service, so your application state
+  survives crashes or failures", which "enables the Workflow Execution to
+  recover from a crash and continue making progress" (Temporal
+  documentation, Events and Event History):
+  <https://docs.temporal.io/workflow-execution/event>; "If a failure
+  occurs, the Workflow Execution picks up where the last recorded event
+  occurred in the Event History" (Temporal documentation, Workflow
+  Execution): <https://docs.temporal.io/workflow-execution>
 - Chapter 2, the Event History as an audit trail: every Event has the
   time the Temporal Service recorded it, an Activity's scheduled Event its
   arguments and its completed Event its return value (Temporal
@@ -62,8 +87,9 @@ plays at the conference.
 - Chapter 3, the human validation: a risky action "pauses and waits for
   human approval via Temporal Signal", and the agent "can wait for
   approval for hours, days or indefinitely; while waiting, the agent
-  consumes no compute resources" (Temporal documentation, AI Cookbook,
-  Human-in-the-loop AI agent):
+  consumes no compute resources", hence L'AGENT N'A PAS BESOIN D'ÊTRE
+  ACTIF (Temporal documentation, AI Cookbook, Human-in-the-loop AI
+  agent):
   <https://docs.temporal.io/ai-cookbook/human-in-the-loop-python>
 
 ## Intro
@@ -188,8 +214,8 @@ tiles, no grid, on the starry sky.
     before "décision" is read (0:29.9): the bead flares UV, with UV rings. The
     lens lifts off to the left, the bead growing to fill its glass, while the
     necklace sinks and fades and the app side vanishes. The bead opens into
-    the Temporal Web UI window (dark mode, collapsed sidebar), the one
-    rectangle of the video, the real product UI (0:30.6): it flies out of the
+    the Temporal Web UI window (dark mode, collapsed sidebar), a rectangle
+    as the real product UI is one (0:30.6): it flies out of the
     lens, tilted in perspective, with violet rings, and settles flat on the
     right. The Event History tab of the Workflow `support-ticket-4821`,
     COMPLETED, 53 events, newest first (Event ID, Timestamp, Event Type,
@@ -224,7 +250,7 @@ The chapter is laid out round x 960 in three bands, 64 px apart: the sky
 thread's outer nodes; the thread (y 399-675), a flat wave; the necklace
 (y 712-870) at the bottom.
 
-- **0:39** Au-delà de 500 €, l'agent attend la validation d'un manager,
+- **0:40** Au-delà de 500 €, l'agent attend la validation d'un manager,
   même des jours.
   - Visuals: The camera zooms through from chapter 2 onto the thread of a
     new ticket, under a daytime sky (a faint UV glow from the top, the sun
@@ -244,36 +270,40 @@ thread's outer nodes; the thread (y 399-675), a flat wave; the necklace
     subtitle reads "attend" (0:41.6): the node pauses, breathing violet,
     with violet ripples; as the decision's bead lands, EN ATTENTE DE
     VALIDATION (an hourglass) slams in 24 px under the node's label, and
-    the app light dims to a sleeping glow. AUCUN CALCUL PENDANT L'ATTENTE
-    shows on two lines on the right wing, over Répondre: no bead forms. A
+    the app light dims to a sleeping glow. L'AGENT N'A PAS BESOIN D'ÊTRE
+    ACTIF shows on two lines on the right wing, over Répondre: no bead
+    forms. A
     day counter pops in above the paused node, in the dome, "J", 09:30. On
     "validation" a violet pulse rises along a faint link, arching over
     Vérifier la commande, to the manager on the left wing, over Lire le
     ticket (a person glyph on a soft halo, "Manager", no box), who appears
-    by "manager" (0:42.8). The dramatic beat, through "même des jours" and
+    by "manager" (0:42.7). The dramatic beat, through "même des jours" and
     the subtitle's hold: the days fly on the sky. The counter races to
     J+1, J+2, J+3, its hours spinning, the hourglass turning over each
-    day; the sun and the moon arc across the dome above the counter, the
-    sky glowing faintly each day and darkening a touch each night, the
-    stars showing through; the paused node breathes steadily all along,
+    day; each day number rolls over before midnight (0:43.0, 0:43.9,
+    0:44.8), one at a time: the old one slides up and fades out, then
+    the new one rises from under it through a soft mask and fades in;
+    the sun and the moon arc across the dome above the counter, the sky
+    glowing faintly each day and darkening a touch each night, the stars
+    showing through; the paused node breathes steadily all along,
     and the camera pushes in slowly. On J+3, once the moon has crossed the
     dome (0:45), the counter fades out of the dome and back in on the
-    right wing, above AUCUN CALCUL, still running, while the manager's
+    right wing, above that label, still running, while the manager's
     approval screen flies out of the manager into the middle of the sky,
     centered above the Validation node with about 60 px of clear space
     or more all round: a compact dark app panel, rounded, "Validation
-    demandée", "Ticket #5127", "Remboursement de 1 200 €", "Au-delà du seuil de
-    500 €" (in violet), then two buttons, Refuser (outline) and Approuver
-    (UV). The sun rises on the left as the counter stops on J+3, 09:30,
-    with a small swell, three days to the minute after the request; it
-    holds before the approval, balanced: the manager and the sun on the
-    left, the screen in the middle, the counter on the right.
+    demandée", "Ticket #5127", "Remboursement de 1 200 €", "Au-delà du
+    seuil de 500 €" (in violet), then two buttons, Refuser (outline)
+    and Approuver (UV). The sun rises on the left as the counter stops on
+    J+3, 09:30, with a small swell, three days to the minute after the
+    request; it holds before the approval, balanced: the manager and the
+    sun on the left, the screen in the middle, the counter on the right.
 - **0:46** C'est validé : l'agent reprend là où il attendait.
   - Visuals: The manager's pointer glides onto Approuver and taps it on
-    "validé" (0:46.5): the button presses in, turns neon, "Approuvé" with
+    "validé" (0:46.4): the button presses in, turns neon, "Approuvé" with
     a check, and bounces; Refuser dims; neon ripples burst from the
-    button and the manager's glyph and halo turn neon; AUCUN CALCUL fades
-    out. A neon pulse, the Signal, runs from the button straight down to
+    button and the manager's glyph and halo turn neon; the wing's label
+    fades out. A neon pulse, the Signal, runs from the button straight down to
     the Validation node, lighting its path, and lands (0:47.2) with neon
     ripples: the node turns done, the waiting tag is knocked out and
     SIGNAL : APPROUVÉ slams in in its place, and the Signal drops a violet
@@ -283,23 +313,29 @@ thread's outer nodes; the thread (y 399-675), a flat wave; the necklace
     tool beads), nine beads in all; SIGNAL : APPROUVÉ fades out as the
     thread leaves Rembourser. As the light reaches the thread's end,
     TICKET RÉSOLU slams in under the Validation node with neon rings
-    (0:49.7) and holds through the subtitle's hold, the approval screen
-    still showing "Approuvé", then the camera zooms through into the
-    outro.
+    (0:49.7) and holds about a second, the approval screen still showing
+    "Approuvé". Then the head runs on (0:50.7): it leaves the thread's
+    end, still heading right, gathering speed, a comet of light growing
+    out of the thread behind it, while the camera pans one screen to the
+    right, with no zoom. The chapter slides out to the left, its header
+    and progress segments fade and the sky's glow fades with it; the head
+    drifts back toward the left of the frame as the pan comes to rest at
+    the cut (0:51.9), and the outro opens on that frame.
 
 ## Outro
 
-- **0:51.6** Temporal : vos agents IA, résilients en production.
-  - Visuals: The camera zooms through from chapter 3. The thread of the
-    agent's execution comes back one last time: a comet of light, violet
-    with a white head, sweeps in from the left edge along a wave, curls
-    round and slows down as it closes into a loop (0:52.9). Where it
-    closes, its head blooms out, and the loop tightens onto its center
-    and dissolves into the official Temporal symbol, which lights up with
-    a violet flare and two violet ripples; a four-pointed glint crosses
-    it (0:53.8). Under the symbol, the end card rises in step by step:
-    the title "Des agents IA résilients", the tagline "GRÂCE À
-    L'EXÉCUTION DURABLE", then the link "temporal.io" (0:54.3), plain
+- **0:52** Temporal : vos agents IA, résilients en production.
+  - Visuals: The scene opens on chapter 3's last frame, with no fade and
+    no zoom: the starry sky and the head of the agent's thread, violet
+    with a white core, its trail coming in from the left of the frame.
+    The comet travels on to the right along a gentle wave, slows down
+    and curls up into a loop, counterclockwise, closing it (0:53.5).
+    Where it closes, its head blooms out, and the loop tightens onto its
+    center and dissolves into the official Temporal symbol, which lights
+    up with a violet flare and two violet ripples; a four-pointed glint
+    crosses it (0:54.1). Under the symbol, the end card rises in step by
+    step: the title "Des agents IA résilients", the tagline "GRÂCE À
+    L'EXÉCUTION DURABLE", then the link "temporal.io" (0:54.9), plain
     text in the title font, in place of the Temporal logo: the symbol
     above already names Temporal. The card holds, calm, for about three
     and a half seconds until the video fades out.

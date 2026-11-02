@@ -718,6 +718,11 @@ below and the card order in [Home page design](feedback_home-page.md).
   loses no context, since it lives in those events; another instance
   takes over by replaying the steps already done to catch up, then
   carries on.
+- Ch3 teaches the human-in-the-loop pattern and the durable timer: the
+  agent can wait for a person indefinitely and, even restarted days
+  later, keeps its context. Its subtitles name the pattern, not the
+  example's amounts (user's choice); the 1 200 € and 500 € threshold
+  appear on the approval screen only.
 - The video opens on the solution: no chapter shows the crash without
   Temporal. Ch1: beads string on as each step saves; the thread snaps at
   the crash; instance B's light replays along the necklace, "AUCUN
@@ -732,14 +737,17 @@ below and the card order in [Home page design](feedback_home-page.md).
   `refund_payment` tool call out, never plain strings), the camera
   pushes in, and a neon AUDITABLE stamp lands. Ch3 the human validation:
   a 1 200 € refund above the agent's 500 € threshold pauses on a
-  Validation node, the app's light sleeps (no compute), the sun and the
-  moon cross the sky J+1 to J+3, the manager approves and a Signal pulse
-  resumes the thread. Then the outro: a thread closes into the Temporal
-  symbol above the end card. The video has no recap (user's choice: it
-  takes too long), no customer names, no proof-point chapter and no
-  "What you can build" chapter. Never mention Replit.
+  Validation node, the app's light sleeps (the agent does not need to be
+  active while waiting), the sun and the moon cross the sky J+1 to J+3,
+  the manager approves on an approval screen and a Signal pulse resumes
+  the thread. Then the outro: ch3's thread runs on to the right, the
+  camera following it, and closes into the Temporal symbol above the end
+  card. The video has no recap (user's choice: it takes too long), no
+  customer names, no proof-point chapter and no "What you can build"
+  chapter. Never mention Replit.
 - Cinematic like security: a camera layer per scene, the camera
-  zoom-through (`setCamera`) at every boundary but ch1 to ch2, one
+  zoom-through (`setCamera`) at every boundary but ch1 to ch2 (a hard
+  cut) and ch3 to the outro (one move to the right along the thread), one
   dramatic beat per scene (the intro's loop breaking red on "en
   production ?", the crash, AUDITABLE, the days flying, the end card's
   glint). Dynamic means punchy beats, not speed: the pacing stays

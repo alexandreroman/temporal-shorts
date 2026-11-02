@@ -59,8 +59,8 @@ Each video is a theme:
   catch up and carries on, with nothing redone and no token wasted, then
   the Event History as the agent's audit trail in the Temporal UI
   (input, result, time of each decision), then a human validation (above
-  a threshold, the agent waits days for a manager with no compute, then
-  resumes on the Signal).
+  a threshold, the agent waits days for a manager without staying active,
+  then resumes on the Signal).
 
 ![Durable AI Agents at 2:40: after a crash, the agent resumes on another
 app instance and Temporal returns the saved results from the Event
@@ -1008,7 +1008,9 @@ editing different scenes never touch the same file.
   two scenes (meet-temporal zooms into the AI hub this way). A chapter scene's
   header fades with the scene; the optional `headerOutAt` (scene time, or
   `(c, dur) => time`) fades it out earlier, over 0.4 s, for an ending that
-  plays without it.
+  plays without it. The last chapter's `segsOut: true` fades the progress
+  segments out with its header, for a cut into an outro that opens on its
+  last frame (agents-in-production).
 - Sources: the optional `sources` of a scene,
   `[{ label: 'PromptArmor, August 2026', url: 'https://...' }]`, name
   where the facts it shows come from: the live player links to each, and

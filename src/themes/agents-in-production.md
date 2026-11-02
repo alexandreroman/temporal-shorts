@@ -1,8 +1,9 @@
 # Agents IA en production avec Temporal
 
 Comment Temporal enregistre chaque étape d'un agent IA comme un événement pour
-qu'il reprenne après un crash sans rien refaire ni gaspiller de token, et fait
-de l'Event History sa piste d'audit dans l'interface de Temporal.
+qu'il reprenne après un crash sans rien refaire ni gaspiller de token, fait de
+l'Event History sa piste d'audit dans l'interface de Temporal, et le laisse
+attendre des jours la validation d'un manager.
 
 [Watch the video](/themes/agents-in-production/)
 

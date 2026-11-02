@@ -630,7 +630,10 @@ function renderAt(t, g = t) {
     // whole pixels of the 56 px segment (#segs i in styles.css): a fractional edge varies from run to run
     b.style.width = Math.round(f * 56) + 'px';
   });
-  document.getElementById('segs').style.opacity = chap ? 1 : 0;
+  // optional `segsOut`: the progress segments fade out with the header at the scene's end (the last chapter's cut
+  // into an outro that opens on its last frame, which shows no segments)
+  const segsOut = chap && cur.segsOut ? 1 - P(t - cur.start, cur.dur - 0.5, 0.4) : 1;
+  document.getElementById('segs').style.opacity = chap ? segsOut : 0;
 }
 
 // Start a theme page, called by its last script: build every scene, then freeze on ?t=<seconds> (frame capture)

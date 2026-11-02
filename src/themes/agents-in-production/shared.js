@@ -461,3 +461,72 @@ function slam(t, at, from = 1.9, d = 0.2) {
   const p = P(t, at, d, easeIn);
   return { s: lerp(from, 1, p), o: P(t, at, d / 2, linear), glow: p >= 1 ? 1 - P(t, at + d, 0.7) : 0 };
 }
+
+// ---------- the finale: chapter 3's thread runs on into the outro
+// One rightward move across the cut. Chapter 3's head leaves its thread's end, still heading right, and runs on along
+// a continuation of the thread while the camera pans one screen to the right: chapter 3's composition slides out to
+// the left, the head drifts back toward the left of the frame, and the pan comes to rest exactly at the cut. The
+// outro opens on that frame, its camera at rest: the head, its trail coming in from the left of the frame, travels on
+// to the right and closes the loop that resolves into the Temporal symbol.
+// Both scenes draw the continuation the same way (makeFinale()), in the outro's coordinates: its scene shift `shift`
+// and its camera at rest. Chapter 3 lays it out of its camera, on a layer shifted the same way plus what is left of
+// the pan, so its last frame and the outro's first one match.
+// - pan: how far the camera moves right, px, over chapter 3's last `exit` seconds (an ease in and out)
+// - start: where chapter 3's thread ends on screen before the pan (x 1760, y 478 on its stage, under its held push-in
+//   of 1.02 round the content frame's middle: x 1776, y 478), one pan to the left of the outro's frame, heading right
+// - crest: the gentle wave's crest on the way to the loop
+// - loop: the loop's center, where the outro's symbol rests, and its radius; the head reaches its bottom heading
+//   right and closes it counterclockwise
+// - exit: the seconds chapter 3's head takes to leave its thread's end, gathering speed, up to the cut; sweep: the
+//   seconds the outro's head takes from there to close the loop, slowing down. The cut falls `handoff` px along the
+//   continuation, where both heads run at the same speed (see makeFinale()).
+const FINALE = {
+  shift: [0, 57], pan: 1920, crest: [408, 350], loop: { x: 960, y: 286, r: 100 }, exit: 1.2, sweep: 1.65,
+};
+FINALE.start = [1776 - FINALE.pan, 478 - FINALE.shift[1]];
+FINALE.loopLength = 2 * Math.PI * FINALE.loop.r;
+// The comet behind the head is as long as the loop: it lights the whole loop, and nothing before it, as the head
+// closes the loop
+FINALE.comet = FINALE.loopLength;
+// The pan at t: how far the camera has moved right, from 0 at `at` to FINALE.pan at the cut, `exit` seconds later
+const finalePan = (t, at) => FINALE.pan * P(t, at, FINALE.exit, p => (1 - Math.cos(Math.PI * p)) / 2);
+// SVG path of the continuation: a gentle wave from the start to the bottom of the loop, then the loop
+function finaleD() {
+  const { loop } = FINALE;
+  const bottom = [loop.x, loop.y + loop.r];
+  return `${waveD([FINALE.start, FINALE.crest, bottom])}`
+    + ` A ${loop.r} ${loop.r} 0 0 0 ${loop.x} ${loop.y - loop.r}`
+    + ` A ${loop.r} ${loop.r} 0 0 0 ${bottom[0]} ${bottom[1]}`;
+}
+// The continuation in root: its SVG layer and thread, and the head's app light (no label). Its gradient runs UV at the
+// start (as chapter 3's thread's end), violet at the loop's left side, UV again at its right side. Chapter 3's head
+// gathers speed up to the cut (an ease-in over `exit`), the outro's slows down from it (an ease-out over `sweep`):
+// the cut falls where both run at the same speed, `handoff` px along it.
+function makeFinale(root) {
+  const svg = svgLayer(root);
+  // the continuation starts left of the layer's frame (FINALE.start), which an SVG would clip
+  svg.style.overflow = 'visible';
+  const thread = makeThread(svg, finaleD());
+  const { loop } = FINALE;
+  const x1 = FINALE.start[0], x2 = loop.x + loop.r;
+  const gradient = svg.querySelector('linearGradient');
+  gradient.setAttribute('x1', x1);
+  gradient.setAttribute('x2', x2);
+  gradient.innerHTML = `<stop offset="0" stop-color="${C.uv}"/>`
+    + `<stop offset="${((loop.x - loop.r - x1) / (x2 - x1)).toFixed(4)}" stop-color="${C.violet}"/>`
+    + `<stop offset="1" stop-color="${C.uv}"/>`;
+  thread.track.style.opacity = 0;
+  const light = makeAppLight(root);
+  const handoff = thread.L * FINALE.exit / (FINALE.exit + FINALE.sweep);
+  return { svg, thread, light, handoff, waveLength: thread.L - FINALE.loopLength };
+}
+// Lights a thread from `from` to `to` px along it (a comet), at opacity o; its dim track is left as it is
+function showComet(thread, from, to, o = 1) {
+  const len = Math.max(0, to - from);
+  for (const e of [thread.lit, thread.glow]) {
+    e.setAttribute('stroke-dasharray', `${len} ${2 * thread.L}`);
+    e.setAttribute('stroke-dashoffset', -from);
+  }
+  thread.lit.style.opacity = len > 0.5 ? o : 0;
+  thread.glow.style.opacity = len > 0.5 ? 0.55 * o : 0;
+}
