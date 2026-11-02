@@ -22,6 +22,15 @@ for AI agents in production, for the Tech.Rocks event in Paris.
 - Licensing: Eleven Music allows commercial use from the Starter plan; its
   terms for public playback at events are yet to be checked by the user.
 
+- `make voice` deletes every file in `voice/` that the current config
+  no longer uses, the music track included: never remove or edit `music`
+  in `voiceOver()` to save a run; a recomposed track is a different
+  piece and costs music credits again. Commit `voice/` right after a
+  run.
+- `agents-in-production` keys its beats to spoken words through
+  `spokenAt()` (theme `shared.js`), from word times measured on each
+  clip: a changed spoken text needs its word times measured again.
+
 **Why:** the user produces these videos for live playback at conferences,
 not for headphones or the web first.
 
