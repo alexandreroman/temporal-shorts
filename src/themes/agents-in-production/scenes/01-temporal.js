@@ -16,7 +16,7 @@
   // ---------- camera: [x, y, scale] as for shot(); the opening framing holds the thread's start and its first nodes,
   // and drifts DRIFT.d seconds from DRIFT.at to the wide one. The crash's punch: the camera kicks PUNCH.k closer
   // round the break, which stays in place, within PUNCH.rise seconds, then settles back over PUNCH.settle seconds.
-  const OPEN_SHOT = [860, 520, 1.07];
+  const OPEN_SHOT = [860, 470, 1.07];
   const WIDE_SHOT = [960, 515, 1];
   const DRIFT = { at: 0.3, d: 6.2 };
   const PUNCH = { k: 0.06, rise: 0.08, settle: 0.6 };
@@ -53,6 +53,15 @@
   };
   // the angle of mote i of n round the head at ambient time g, as in moteOrbit()
   const moteAngle = (i, n, g) => g * 1.5 + i * 2 * Math.PI / n;
+  // Right-aligns a light counter's label, value and note in its box: the refund mirrors the bill
+  const alignRight = counter => {
+    [counter.firstElementChild, counter.value, counter.note].forEach(e => {
+      e.style.left = 'auto';
+      e.style.right = '0';
+      e.style.textAlign = 'right';
+      e.style.transformOrigin = '100% 50%';
+    });
+  };
 
   scene({
     chapter: 1, title: "L'exécution durable avec Temporal",
@@ -91,9 +100,11 @@
       s.runner = makeSpark(root, 18, RGB.violet);
       // the snapped ends of the thread, glowing red while instance A lies dead
       s.embers = [makeSpark(root, 10, RGB.red), makeSpark(root, 10, RGB.red)];
-      // the counters at the lower left: the LLM calls billed, the customer's refund
+      // the counters under the necklace's ends: the LLM calls billed at the lower left, the customer's refund
+      // mirroring it at the lower right
       s.bill = makeLightCounter(root, 'APPELS LLM FACTURÉS', { coins: 4 });
-      s.refund = makeLightCounter(root, 'REMBOURSEMENT', { noteLeft: 160, noteTop: 50 });
+      s.refund = makeLightCounter(root, 'REMBOURSEMENT');
+      alignRight(s.refund);
       s.done = E(root, `${ICON('check', 24, C.neon, 2.6)}<span>TICKET RÉSOLU</span>`, 'mono', {
         width: '262px', height: '46px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
         fontSize: '20px', letterSpacing: '.12em', color: C.neon, background: C.bg, border: `2px solid ${C.neon}`,
@@ -235,14 +246,18 @@
       // the mend: violet rings close the break, then the head runs on
       placeRipples(s.weldRings, t, mendAt, bx, by, 30, 200, { d: 0.6, step: 0.15 });
 
-      // the necklace and its beads: each drops from its node and freezes on its slot, saved; the replay's light runs
-      // along the saved beads, each flaring as it is read
+      // the necklace and its beads: each drops from its node, the LLM call's from its lower left, the tool call's
+      // from its lower right, and freezes on its slot, saved; the replay's light runs along the saved beads, each
+      // flaring as it is read. The necklace's note shows under its label, the middle of the composition, as the label
+      // fades in.
       placeNecklace(s.neck, t, 0.35);
+      place(s.neck.note, ...FIL.note, 1, Number(s.neck.text.style.opacity));
       s.beads.forEach((bead, i) => {
         const [nx, ny] = FIL.nodes[Math.floor(i / 2)];
         const [x, y] = s.neck.slots[i];
+        const side = isLLMRow(i) ? -1 : 1;
         placeBead(bead, t, {
-          x, y, from: [nx + 31, ny + 31], dropAt: dropAt[i], replayAt: i < 6 ? replayAt[i] : null,
+          x, y, from: [nx + 31 * side, ny + 31], dropAt: dropAt[i], replayAt: i < 6 ? replayAt[i] : null,
         });
       });
       placeNecklaceRunner(s.runner, s.neck, t, replayAt);
@@ -253,17 +268,16 @@
       setCounterValue(s.bill, String(coinAt.filter(at => t >= at).length));
       if (t >= notBilledAt) slamNote(s.bill, t, 'RIEN DE REFACTURÉ', notBilledAt);
       else s.bill.note.style.opacity = 0;
-      placeLightCounter(s.bill, FIL.bill.x, FIL.bill.y, P(t, 0.8, 0.4));
+      placeLightCounter(s.bill, FIL.bill.left, FIL.bill.top, P(t, 0.8, 0.4));
       // the refund: 89 € lights up once the payment is saved, and UNE SEULE FOIS slams in after the replay
       const refunded = t >= refundAt;
       setCounterValue(s.refund, `${refunded ? REFUND : 0}\u00a0€`, {
         color: refunded ? C.ink : C.slate, glow: refunded ? 1 - 0.6 * P(t, refundAt, 0.8) : 0,
       });
       s.refund.value.style.transform = `scale(${(swell(t, refundAt, 0.12) * swell(t, onceAt, 0.1)).toFixed(3)})`;
-      s.refund.value.style.transformOrigin = '0 50%';
       if (t >= onceAt) slamNote(s.refund, t, 'UNE SEULE FOIS', onceAt);
       else s.refund.note.style.opacity = 0;
-      placeLightCounter(s.refund, FIL.refund.x, FIL.refund.y, P(t, 0.9, 0.4));
+      placeLightCounter(s.refund, FIL.refund.right - COUNTER.w, FIL.refund.top, P(t, 0.9, 0.4));
 
       // TICKET RÉSOLU slams in under the thread's end, neon rings bursting from it
       const done = slam(t, doneAt, 2.2);
