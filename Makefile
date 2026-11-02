@@ -74,7 +74,8 @@ VIDEO_SOURCES := $(filter-out src/player.js,$(SHARED_SOURCES))
 # Inputs of one theme: its page and every script of its folder (helpers, scenes, and the voice/clips.js manifest of a
 # theme with a voice-over, which drives its subtitle timings).
 theme_sources = src/themes/$(1)/index.html $(wildcard src/themes/$(1)/*.js src/themes/$(1)/*/*.js)
-# The voice-over clips of a theme, written by `make voice` and committed: inputs of its MP4 only, the audio track.
+# The voice-over clips and the optional music bed (voice/music-<hash>.*) of a theme, written by `make voice` and
+# committed: inputs of its MP4 only, the audio track.
 theme_voice_clips = $(wildcard src/themes/$(1)/voice/*.mp3 src/themes/$(1)/voice/*.wav)
 # The social preview image of each page, written by `make social` and committed. No rule builds them: CI has no
 # Playwright, and a checkout gives them arbitrary timestamps. They are no video input, so they rebuild no MP4 or SRT.
@@ -124,7 +125,8 @@ preview: $(FONTS) | $(VENV)   ## contact sheet of one theme: make preview THEME=
 	$(PY) scripts/preview.py --theme $(THEME) $(T)
 
 # Options of scripts/voice.py, e.g. make voice THEME=<theme> VOICE_ARGS=--dry-run lists the clips to generate and the
-# characters to bill without calling the API, VOICE_ARGS=--force regenerates every clip.
+# characters to bill without calling the API, VOICE_ARGS=--force regenerates every clip and the music bed,
+# VOICE_ARGS=--force-music the music bed only.
 VOICE_ARGS ?=
 voice: $(FONTS) | $(VENV)     ## ElevenLabs voice-over clips, committed -> src/themes/<theme>/voice/ [THEME=<theme>]
 	$(call require,playwright)

@@ -2,8 +2,9 @@
 
 A theme opts in by calling voiceOver({...}) in its src/themes/<theme>/shared.js (see src/engine.js); `make voice`
 (scripts/voice.py) generates its clips in src/themes/<theme>/voice/, named after clip_name(), and the manifest
-voice/clips.js, whose durations drive the subtitle timings. This module holds only what the MP4, SRT and Markdown
-outputs depend on, apart from the ElevenLabs client: editing the client rebuilds none of them (see the Makefile).
+voice/clips.js, whose durations drive the subtitle timings, and its optional music bed, named after music_name().
+This module holds only what the MP4, SRT and Markdown outputs depend on, apart from the ElevenLabs client: editing
+the client rebuilds none of them (see the Makefile).
 """
 import functools
 import hashlib
@@ -33,6 +34,18 @@ DURATION_TOLERANCE = 0.002
 TRIM_THRESHOLD = "-50dB"
 TRIM_MIN_SOUND = 0.02
 TRIM_KEEP = 0.07
+# The music bed's ducking, in seconds: it starts going down MUSIC_DUCK_DOWN before a voiced span and is fully down
+# when the voice starts, then comes back up over MUSIC_DUCK_UP after the span. Clips closer than MUSIC_SPAN_GAP
+# make one span, so that the music does not pump between close sentences; the gap must stay longer than both ramps.
+MUSIC_DUCK_DOWN = 0.15
+MUSIC_DUCK_UP = 0.4
+MUSIC_SPAN_GAP = 1.2
+# The ducking gain is computed once per audio frame: frames of 256 samples (5 ms) make its ramps smooth, without the
+# steps of ffmpeg's default frames of about 20 ms.
+DUCK_FRAME_SAMPLES = 256
+# ffmpeg's expression parser accepts about 100 terms in one sum: the spans go into chained volume filters of at most
+# this many spans each, whose gains multiply.
+DUCK_SPANS_PER_FILTER = 40
 # How many offending subtitles require_clips() lists before "and N more"
 LISTED_PROBLEMS = 5
 
@@ -47,9 +60,11 @@ SAMPLE_RATE = 48000
 OVERSAMPLED_RATE = 4 * SAMPLE_RATE
 AUDIO_BITRATE = "192k"
 
-# The voice-over of the page: its settings and every subtitle in playing order, or null for a silent theme.
+# The voice-over of the page: its settings, the video length and every subtitle in playing order, or null for a
+# silent theme.
 READ_VOICE = """VOICE && JSON.stringify({
   config: VOICE,
+  total: TOTAL,
   subs: scenes.flatMap(sc => sc.subs.map(s => ({start: s.start, spoken: s.spoken, voice: s.voice}))),
 })"""
 
@@ -58,8 +73,8 @@ READ_VOICE = """VOICE && JSON.stringify({
 
 def voice_data(page):
     """The voice-over of the theme open in `page`: None when it has none (voiceOver() not called), else a dict with
-    its `config` (VOICE in engine.js) and its `subs`, every subtitle in playing order: start, spoken ('' for a silent
-    one) and voice ({file, dur} of the clip the page used, or None)."""
+    its `config` (VOICE in engine.js), the video length `total` in seconds, and its `subs`, every subtitle in playing
+    order: start, spoken ('' for a silent one) and voice ({file, dur} of the clip the page used, or None)."""
     raw = page.evaluate(READ_VOICE)
     return None if raw is None else json.loads(raw)
 
@@ -177,6 +192,48 @@ def clip_problem(theme, config, sub):
     return None
 
 
+def music_hash(config):
+    """The identity of the music bed: a SHA-256 over what shapes the music, its length aside.
+
+    The length is left out so that the track survives text edits: `make voice` regenerates it under the same name
+    only when the video outgrows it. level, duck and the fades apply at mix time, and are left out too.
+    """
+    music = config["music"]
+    fields = {
+        "prompt": music["prompt"],
+        "model_id": music["modelId"],
+        "force_instrumental": True,
+        "output_format": config["outputFormat"],
+    }
+    canonical = json.dumps(fields, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def music_name(config):
+    """The file name of the music bed in the theme's voice folder, or None without music."""
+    if config["music"] is None:
+        return None
+    return f"music-{music_hash(config)[:HASH_LENGTH]}{extension(config)}"
+
+
+def require_music(theme, data):
+    """Exit unless a theme with a music bed has its track, at least as long as the video, and a voice to lay it
+    under. Only the render needs it: the music changes no timing, so the SRT and Markdown exports do not check it."""
+    name = music_name(data["config"])
+    if name is None:
+        return
+    if not spoken_subs(data):
+        sys.exit(f"ERROR: {theme}: a music bed plays under the voice, and no subtitle is spoken: remove the "
+                 "voiceOver() music, or give a subtitle a voice")
+    path = voice_dir(theme) / name
+    if not path.is_file():
+        sys.exit(f"ERROR: {theme}: no music bed {name}\nrun: make voice THEME={theme}")
+    duration = probe_duration(path)
+    if duration + DURATION_TOLERANCE < data["total"]:
+        sys.exit(f"ERROR: {theme}: the music bed {name} lasts {duration:.1f}s, shorter than the video "
+                 f"({data['total']:.1f}s)\nrun: make voice THEME={theme}")
+
+
 def require_clips(theme, data):
     """Exit with the list of offending subtitles unless every spoken subtitle of a voiced theme has its clip: the
     video, SRT and Markdown timings must be the voiced ones."""
@@ -206,10 +263,7 @@ def run_ffmpeg(args):
 
 def mix_filtergraph(starts, length, filters):
     """The filtergraph that passes input i through `filters` (clip_filter()), lays it at starts[i] seconds, and mixes
-    them all into one track of `length` seconds.
-
-    Hook for an optional music bed: one more input, ducked under the voice with sidechaincompress, mixed in here,
-    before the loudness normalization.
+    them all into one track of `length` seconds: the voice. The music bed joins it afterwards (music_filtergraph()).
     """
     per_clip = f"{filters}," if filters else ""
     # asetpts renumbers the timestamps from the samples: after atempo, silenceremove or areverse, adelay leaves the
@@ -218,8 +272,7 @@ def mix_filtergraph(starts, length, filters):
               for i, start in enumerate(starts)]
     labels = "".join(f"[c{i}]" for i in range(len(starts)))
     # normalize=0: the clips never overlap, each one keeps its level; apad then atrim give the track its length
-    mix = (f"{labels}amix=inputs={len(starts)}:normalize=0:dropout_transition=0,"
-           f"apad,atrim=end={length:.3f}[mix]")
+    mix = f"{labels}amix=inputs={len(starts)}:normalize=0,apad,atrim=end={length:.3f}[mix]"
     return ";".join([*chains, mix])
 
 
@@ -233,28 +286,96 @@ def measure_loudness(path):
     return float(json.loads(blocks[-1])["input_i"])
 
 
-def build_audio_track(theme, data, total, out_path, start, end, workdir):
-    """Write the voice-over track of a voiced theme to out_path (.m4a, AAC) and return it: each clip at its subtitle
-    start, at -16 LUFS, trimmed to the [start, end] window of the frames rendered.
+def voice_spans(data):
+    """The [start, end] windows in seconds where the voice speaks, in playing order, the clips closer than
+    MUSIC_SPAN_GAP merged into one span."""
+    spans = []
+    for sub in spoken_subs(data):
+        start, end = sub["start"], sub["start"] + sub["voice"]["dur"]
+        if spans and start - spans[-1][1] < MUSIC_SPAN_GAP:
+            spans[-1][1] = end
+        else:
+            spans.append([start, end])
+    return spans
+
+
+def duck_expression(spans, duck):
+    """The ffmpeg expression of the music's ducking gain at time t over these spans, as a linear factor: 0 dB away
+    from the voice, -duck dB inside each span, with linear ramps in dB around it. The spans are far enough apart for
+    their ramps never to overlap, so each one adds its own term."""
+    terms = []
+    for start, end in spans:
+        down = f"clip((t-{start - MUSIC_DUCK_DOWN:.3f})/{MUSIC_DUCK_DOWN},0,1)"
+        up = f"clip(({end + MUSIC_DUCK_UP:.3f}-t)/{MUSIC_DUCK_UP},0,1)"
+        terms.append(f"{down}*{up}")
+    # t is NaN when the filter first evaluates the expression, before any frame: a gain of 1 then, not a warning
+    return f"if(isnan(t),1,pow(10,-{duck}*({'+'.join(terms)})/20))"
+
+
+def duck_filters(spans, duck):
+    """The volume filters that duck the music under the spans, one per DUCK_SPANS_PER_FILTER spans: as the ramps of
+    two spans never overlap, the product of their gains is the ducking of all the spans."""
+    filters = []
+    for i in range(0, len(spans), DUCK_SPANS_PER_FILTER):
+        chunk = spans[i:i + DUCK_SPANS_PER_FILTER]
+        filters.append(f"volume='{duck_expression(chunk, duck)}':eval=frame")
+    return filters
+
+
+def music_filtergraph(music, gain, spans, total, length):
+    """The filtergraph that mixes the music bed (input 1) under the voice (input 0) into one track of `length`
+    seconds: the music at `gain` dB, ducked under the voiced spans, faded in from 0, faded out to end at `total`."""
+    chain = [
+        # timestamps from the samples, so that t, the fades and the trims count from the start of the track
+        f"aresample={SAMPLE_RATE}", "aformat=channel_layouts=stereo", "asetpts=N/SR/TB",
+        f"volume={gain:.2f}dB",
+    ]
+    if music["duck"]:
+        chain += [f"asetnsamples=n={DUCK_FRAME_SAMPLES}", *duck_filters(spans, music["duck"])]
+    if music["fadeIn"]:
+        chain.append(f"afade=t=in:st=0:d={music['fadeIn']}")
+    if music["fadeOut"]:
+        chain.append(f"afade=t=out:st={max(0.0, total - music['fadeOut']):.3f}:d={music['fadeOut']}")
+    # The music stops with the video, faded or not, then silence pads it to the track length
+    chain.append(f"atrim=end={total:.3f},apad,atrim=end={length:.3f}")
+    # normalize=0: the voice keeps its level; duration=first: the voice track already has the track length
+    return f"[1:a]{','.join(chain)}[music];[0:a][music]amix=inputs=2:normalize=0:duration=first[mix]"
+
+
+def build_audio_track(theme, data, out_path, start, end, workdir):
+    """Write the audio track of a voiced theme to out_path (.m4a, AAC) and return it: each clip at its subtitle
+    start, the optional music bed under them, at -16 LUFS, trimmed to the [start, end] window of the frames rendered.
 
     Returns None, writing nothing, when the theme has no spoken subtitle: its video stays silent. Call require_clips()
-    first: it guarantees every clip file.
+    and require_music() first: they guarantee every file.
     """
+    config = data["config"]
+    total = data["total"]
     subs = spoken_subs(data)
     if not subs:
         return None
     folder = voice_dir(theme)
+    workdir = Path(workdir)
+    # The frame-rounded end of the video may pass TOTAL by up to half a frame: the track covers it too.
+    length = max(total, end)
+    # Float WAVs, already in stereo, between the passes: no clipping, no loss, and the peaks measured are those of
+    # the final channels (the upmix of a mono clip lowers its peaks by 3 dB, not its loudness).
+    wav = ["-c:a", "pcm_f32le", "-ar", str(SAMPLE_RATE), "-ac", "2"]
     inputs = []
     for sub in subs:
         inputs += ["-i", str(folder / sub["voice"]["file"])]
-    mix = Path(workdir) / "voice-mix.wav"
-    # The frame-rounded end of the video may pass TOTAL by up to half a frame: the track covers it too.
-    length = max(total, end)
-    # A float WAV, already in stereo, between the passes: no clipping, no loss, and the peaks measured are those of
-    # the final channels (the upmix of a mono clip lowers its peaks by 3 dB, not its loudness).
-    graph = mix_filtergraph([sub["start"] for sub in subs], length, clip_filter(data["config"]))
-    run_ffmpeg([*inputs, "-filter_complex", graph,
-                "-map", "[mix]", "-c:a", "pcm_f32le", "-ar", str(SAMPLE_RATE), "-ac", "2", str(mix)])
+    mix = workdir / "voice-mix.wav"
+    graph = mix_filtergraph([sub["start"] for sub in subs], length, clip_filter(config))
+    run_ffmpeg([*inputs, "-filter_complex", graph, "-map", "[mix]", *wav, str(mix)])
+    if config["music"] is not None:
+        voice_mix = mix
+        music_path = folder / music_name(config)
+        # The music sits `level` dB from the voice's loudness
+        gain = measure_loudness(voice_mix) + config["music"]["level"] - measure_loudness(music_path)
+        graph = music_filtergraph(config["music"], gain, voice_spans(data), total, length)
+        mix = workdir / "music-mix.wav"
+        run_ffmpeg(["-i", str(voice_mix), "-i", str(music_path), "-filter_complex", graph, "-map", "[mix]", *wav,
+                    str(mix)])
     # One linear gain to the target loudness, then a limiter for the peaks it pushes over the ceiling. A second
     # loudnorm pass would do the same in linear mode, but it falls back to its dynamic mode as soon as the gain
     # pushes a peak over the target, which on sparse speech lands short of the target (-16.8 LUFS on a test track).

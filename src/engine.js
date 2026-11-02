@@ -346,8 +346,9 @@ let VOICE_CLIPS = null;
 const VOICE_PAD = 0.2;
 
 const VOICE_OPTIONS = [
-  'voiceId', 'modelId', 'language', 'settings', 'seed', 'outputFormat', 'lexicon', 'tempo', 'trim',
+  'voiceId', 'modelId', 'language', 'settings', 'seed', 'outputFormat', 'lexicon', 'tempo', 'trim', 'music',
 ];
+const MUSIC_OPTIONS = ['prompt', 'modelId', 'level', 'duck', 'fadeIn', 'fadeOut'];
 
 // Opt the theme in to a voice-over. config: voiceId and modelId (required, ElevenLabs ids), language (ISO 639-1),
 // settings (sent as is as the API's voice_settings, keys spelled as the API does: stability, similarity_boost...),
@@ -355,6 +356,7 @@ const VOICE_OPTIONS = [
 // whole words, case-sensitive), tempo (default 1, 0.5 to 2: speeds the speech up or down, pitch kept; some models
 // ignore the speed of `settings`) and trim (default true: cuts the silence the API leaves at both ends of a clip).
 // tempo and trim apply when the clips are mixed, not to the committed clips: changing them costs no API call.
+// music (default null): an instrumental bed under the voice, one track per theme, see voiceMusic().
 // A subtitle's optional `say` replaces its text for the voice; `say: ''` keeps it silent.
 function voiceOver(config) {
   // An unknown key, such as a misspelled outputFormat, would silently fall back to a default
@@ -372,6 +374,7 @@ function voiceOver(config) {
     lexicon: config.lexicon ?? {},
     tempo: config.tempo ?? 1,
     trim: config.trim ?? true,
+    music: voiceMusic(config.music ?? null),
   };
   // the range of a single ffmpeg atempo stage, which keeps the pitch
   if (typeof VOICE.tempo !== 'number' || !(VOICE.tempo >= 0.5 && VOICE.tempo <= 2)) {
@@ -381,6 +384,38 @@ function voiceOver(config) {
   // An empty or blank key would match between any two non-letters and insert its replacement there
   if (Object.keys(VOICE.lexicon).some(key => !key.trim())) throw new Error('voiceOver(): the lexicon has an empty key');
   voiceLexicon = lexiconRegex(Object.keys(VOICE.lexicon));
+}
+
+// The music bed of voiceOver(), with its defaults, or null. config: prompt (required, what ElevenLabs composes),
+// modelId (default 'music_v2_5'), level (dB, default -14: the music's loudness relative to the voice, where no one
+// speaks), duck (dB, default 8: how much lower the music plays under the voice), fadeIn and fadeOut (seconds,
+// default 1 and 3, at the start and at the end of the video). `make voice` generates the track once, a little longer
+// than the video; the render fades it out at the end. It changes no timing: the engine only passes it on.
+function voiceMusic(config) {
+  if (config === null) return null;
+  const unknown = Object.keys(config).filter(key => !MUSIC_OPTIONS.includes(key));
+  if (unknown.length) {
+    throw new Error(`voiceOver() music: unknown option ${unknown.join(', ')}; valid: ${MUSIC_OPTIONS}`);
+  }
+  if (typeof config.prompt !== 'string' || !config.prompt.trim()) {
+    throw new Error('voiceOver() music needs a `prompt`, the description of the music to compose');
+  }
+  const music = {
+    prompt: config.prompt,
+    modelId: config.modelId ?? 'music_v2_5',
+    level: config.level ?? -14,
+    duck: config.duck ?? 8,
+    fadeIn: config.fadeIn ?? 1,
+    fadeOut: config.fadeOut ?? 3,
+  };
+  if (typeof music.modelId !== 'string') throw new Error(`voiceOver() music: modelId ${music.modelId} is not a string`);
+  if (!Number.isFinite(music.level)) throw new Error(`voiceOver() music: level ${music.level} is not a number of dB`);
+  for (const name of ['duck', 'fadeIn', 'fadeOut']) {
+    if (!(Number.isFinite(music[name]) && music[name] >= 0)) {
+      throw new Error(`voiceOver() music: ${name} ${music[name]} is not a number from 0 up`);
+    }
+  }
+  return music;
 }
 
 // One regex matching any of the keys as a whole word: neither preceded nor followed by a letter or a digit, in any

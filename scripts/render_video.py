@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import OUTPUT, add_theme_argument, open_page, warm_up
-from voice_track import build_audio_track, require_clips, voice_data
+from voice_track import build_audio_track, require_clips, require_music, voice_data
 from playwright.sync_api import sync_playwright
 
 
@@ -67,9 +67,11 @@ def main():
     with sync_playwright() as pw:
         browser, page = open_page(pw, a.theme)
         total = page.evaluate("TOTAL"); voice = voice_data(page); browser.close()
-    # Before any frame: a voiced theme without its clips has the wrong timings, and the render would be wasted.
+    # Before any frame: a voiced theme without its clips has the wrong timings, and one without its music bed the
+    # wrong sound: the render would be wasted.
     if voice:
         require_clips(a.theme, voice)
+        require_music(a.theme, voice)
     end = total if a.end is None else min(a.end, total)
     n0, n1 = round(a.start * a.fps), round(end * a.fps)
     OUTPUT.mkdir(exist_ok=True)
@@ -80,7 +82,7 @@ def main():
     audio = None
     if voice:
         print("Mixing the voice-over…")
-        audio = build_audio_track(a.theme, voice, total, segdir / "audio.m4a", n0 / a.fps, n1 / a.fps, segdir)
+        audio = build_audio_track(a.theme, voice, segdir / "audio.m4a", n0 / a.fps, n1 / a.fps, segdir)
     k = max(1, min(a.workers, (n1 - n0) // 60))
     bounds = [n0 + (n1 - n0) * i // k for i in range(k + 1)]
     jobs = [(i, a.theme, bounds[i], bounds[i + 1], a.fps, a.crf, a.subtitles, segdir / f"seg_{i:02d}.mp4")

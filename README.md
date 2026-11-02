@@ -332,6 +332,7 @@ one of `THEME=<theme>`, and skips the silent ones:
 make voice THEME=<theme>                        # generate the missing clips
 make voice THEME=<theme> VOICE_ARGS=--dry-run   # list them and the cost
 make voice THEME=<theme> VOICE_ARGS=--force     # regenerate every clip
+make voice THEME=<theme> VOICE_ARGS=--force-music  # recompose the music
 ```
 
 - Each clip lands in `src/themes/<theme>/voice/`, named after a hash of
@@ -353,10 +354,11 @@ make voice THEME=<theme> VOICE_ARGS=--force     # regenerate every clip
   the manifest.
 
 **API key.** Create a key on the ElevenLabs dashboard (Developers, API
-Keys), restricted to Text to Speech (and Voices, read, to browse voices),
-with a credit limit if you like. `scripts/voice.py` reads
-`ELEVENLABS_API_KEY` from the environment, or else from a `.env` file at
-the root of the repository, which git ignores:
+Keys), restricted to Text to Speech, Music Generation for a music bed,
+and Voices (read) to browse voices, with a credit limit if you like.
+`scripts/voice.py` reads `ELEVENLABS_API_KEY` from the environment, or
+else from a `.env` file at the root of the repository, which git
+ignores:
 
 ```bash
 ELEVENLABS_API_KEY=sk_...
@@ -366,18 +368,57 @@ Only `make voice` calls the API: `make render`, the HTML build and CI read
 the committed clips. A minute of speech is about 1,000 characters, one
 credit per character with `eleven_multilingual_v2`.
 
+**Music bed.** The optional `music` of `voiceOver()` adds an instrumental
+track under the voice, composed by Eleven Music:
+
+```js
+voiceOver({
+  // ...
+  music: {
+    prompt: 'Minimal, serious ambient electronic underscore for a tech '
+      + 'explainer, soft pulsing synths, no drums, no vocals',  // required
+    modelId: 'music_v2_5',  // default
+    level: -14,             // dB from the voice where no one speaks
+    duck: 8,                // dB lower while the voice speaks
+    fadeIn: 1,              // seconds, from the start
+    fadeOut: 3,             // seconds, ending with the video
+  },
+});
+```
+
+- One stable track per theme: `make voice` composes it once, about 10 s
+  longer than the video, in `voice/music-<hash>.mp3`, named after a hash
+  of the prompt, model and output format, and commit it with the clips.
+  A text edit keeps the same music: it is composed again only for a new
+  prompt or model, when the video outgrows it, or with
+  `VOICE_ARGS=--force-music` (or `--force`). It does not follow the
+  chapters, and fades out with the video.
+- `level`, `duck` and the fades apply when the track is mixed: changing
+  them costs nothing. The music is matched to the loudness of the voice
+  minus `level`, then ducked by `duck` around every voiced span: down
+  over 0.15 s before a clip, up over 0.4 s after it, with clips less than
+  1.2 s apart in one span, so that it does not pump between sentences.
+- Eleven Music needs a paid plan, which licenses the music for
+  commercial use, and costs about $0.15 per minute composed. `make voice`
+  prints the seconds it composes; `--dry-run` the seconds it would. A
+  composition that times out or fails on the server side is not retried,
+  as it may already be billed: check the ElevenLabs history first.
+- The render refuses a missing music track, or one shorter than the
+  video, with `run: make voice THEME=<theme>`; the SRT and Markdown
+  exports do not, as the music changes no timing.
+
 **Render.** `make render` mixes the clips into one stereo audio track,
 each clip trimmed and sped up as `trim` and `tempo` say, placed at the
-start of its subtitle, normalized to -16 LUFS integrated
-with true peaks under -1.5 dBTP (an EBU R128 `loudnorm` measurement, one
-linear gain, then an oversampled true-peak limiter), encoded in AAC at
-48 kHz, and muxed with the video segments at concatenation. `SUBS=off` and
-`--start`/`--end` keep the same track, trimmed to the rendered window.
-`build_audio_track()` (`scripts/voice_track.py`, the part of the
-voice-over that renders and exports import: editing the API client in
-`scripts/voice.py` rebuilds no video) builds its filter graph in
-`mix_filtergraph()`, the place for a music bed ducked under the voice,
-which no theme has yet.
+start of its subtitle, the music bed under it, normalized to -16 LUFS
+integrated with true peaks under -1.5 dBTP (an EBU R128 `loudnorm`
+measurement, one linear gain, then an oversampled true-peak limiter),
+encoded in AAC at 48 kHz, and muxed with the video segments at
+concatenation. `SUBS=off` and `--start`/`--end` keep the same track,
+trimmed to the rendered window. `build_audio_track()`
+(`scripts/voice_track.py`, the part of the voice-over that renders and
+exports import: editing the API client in `scripts/voice.py` rebuilds no
+video) builds the voice in `mix_filtergraph()` and the music bed in
+`music_filtergraph()`.
 
 **Missing or stale clips.** While the text is being written, a subtitle
 without its clip falls back to `autoDur()`: the page plays, `make
@@ -388,8 +429,8 @@ interrupted run or a file replaced by hand, is a `(stale clip)`.
 the subtitles, and end with `run: make voice THEME=<theme>`: their
 timings must match the voice.
 
-The live player and the frozen `?t=` frames never load the clips: the
-voice exists in the MP4 only.
+The live player and the frozen `?t=` frames never load the clips or the
+music: the soundtrack exists in the MP4 only.
 
 ### Home page and standalone HTML players
 

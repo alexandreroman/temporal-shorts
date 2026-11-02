@@ -175,10 +175,12 @@ workspaces run `make setup` automatically.
     `Worker.create()` code card and the bottleneck markers, driven by one
     state object per frame; the mini Worker of its intro and outro)
   - `themes/<theme>/voice/`: a voiced theme's clips, one per spoken
-    subtitle, named after a hash of what shapes their audio, and
-    `clips.js`, their manifest with durations, loaded by the theme page
-    after its `shared.js`; written by `make voice` and committed, never
-    edited by hand
+    subtitle, named after a hash of what shapes their audio, its optional
+    music bed (`music-<hash>.mp3`, the `music` of `voiceOver()`, one
+    stable Eleven Music track longer than the video), and `clips.js`, the
+    clips' manifest with durations, loaded by the theme page after its
+    `shared.js`; written by `make voice` and committed, never edited by
+    hand
   - `social.png`, `themes/<theme>/social.png`: 1200x630 link preview
     image of each page (`social.html`, or the intro title card), written by
     `make social` and committed
@@ -203,8 +205,8 @@ workspaces run `make setup` automatically.
     see `pan()`) centers the composition at (960, 515)
 - `scripts/`: setup, fonts (`fonts.sh`, run by `setup.sh` and any make
   target when the fonts are missing), voice-over (`voice.py`: the
-  ElevenLabs calls of `make voice`, with the API key from
-  `ELEVENLABS_API_KEY` or the git-ignored `.env`; `voice_track.py`: the
+  ElevenLabs calls of `make voice` (speech and music), with the API key
+  from `ELEVENLABS_API_KEY` or the git-ignored `.env`; `voice_track.py`: the
   clip checks and the audio track mix that renders and exports import,
   their only voice-over prerequisite), preview, parallel
   render, timeline, layout check (`layout_check.py`), SRT and Markdown export
