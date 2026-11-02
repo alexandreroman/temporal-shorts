@@ -1,15 +1,20 @@
 // ===================== 2. UN AGENT AUDITABLE
 // Chapter 1's Event History, read as an audit trail in the Temporal Web UI. The scene opens on chapter 1's last frame
-// (a match cut, see TEMPORAL_SCENE): everything but the Event History card slides out to the left and fades, while the
+// (a hard cut, see TEMPORAL_SCENE): everything but the Event History card slides out to the left and fades, while the
 // card sheds its chapter 1 tags and crash marks, narrows to its rows and travels to the left of the stage. A window in
 // the look of the Temporal Web UI (dark mode) slides in on the right: the Event History tab of the agent's Workflow,
 // support-ticket-4821, COMPLETED. The highlight scans the card's rows down to "Appel LLM : rembourser", the agent's
 // decision to refund the customer; a UV line ties it to the same moment in the UI, event 31, the Activity Task
-// Completed of its callLlm Activity, which expands as in the real UI: event 29 with the call's Input, then event 31
-// with its Result.
-// The Input, the Result and the time light up as the subtitle names them, then the expanded event turns neon under an
-// AUDITABLE tag. Structure, wording and colors follow the real Web UI (2.54.1), with fewer fields and no event 30 in
-// the expanded event, so the text stays readable on video; the UI text stays in English, as in the product.
+// Completed of its callLlm Activity, which expands as in the real UI: event 29 with the call's Input (the customer's
+// message, the ticket, the tools the agent may call), beside event 31 with its Result (the refund_payment tool call
+// the LLM decided).
+// Camera (one direction): wide on the card and the window, then, as the event expands, a push-in onto the window,
+// which fills the content frame so the JSON reads large; the card and the line, out of shot, dim. The Input, the
+// Result and the times light up (a scan sweeps each payload) as the subtitle names them, then AUDITABLE slams onto
+// the event like a stamp, with a neon flash and rings. The default fade-out plays the camera zoom-through
+// (setCamera) into chapter 3.
+// Structure, wording and colors follow the real Web UI (2.54.1), with fewer fields, so the text stays readable on
+// video; the UI text and the JSON stay in English, as in the product, but for the customer's own message.
 // The block keeps every name declared in this file local to this scene.
 {
   const SUBTITLE =
@@ -24,29 +29,37 @@
   const TEMPORAL_SCENE = scenes.find(sc => sc.chapter === 1);
   // Chapter 1's Event History card: its center and size (01-temporal.js, HIST: historyInset() of its TEMPORAL panel)
   const FROM = { x: 1382.5, y: 632, w: 795, h: 440 };
-  // the row of "Appel LLM : rembourser" (TICKET_HISTORY), the decision under audit
+  // the row of "Appel LLM : rembourser" (TICKET_HISTORY), the decision under audit, and the middle of that row, from
+  // the card's top (01-temporal.js: rows 70 px down, one every 44 px, 35 px high)
   const LIT_ROW = 4;
+  const LIT_ROW_MID = 70 + LIT_ROW * 44 + 17;
 
-  // ---------- layout, in whole pixels on the stage (no shift): the composition spans x 120-1800 and y 155-875
-  // The Web UI window (x 628-1800, y 155-875, centered on y 515): a collapsed sidebar, icons only, then the page,
-  // whose parts span CONTENT_W px from `pad` px inside it
-  const WIN = { left: 628, top: 155, w: 1172, h: 720, side: 64, pad: 28 };
-  const CONTENT_W = WIN.w - WIN.side - 2 * WIN.pad; // 1052
-  const TABLE_LEFT = WIN.left + WIN.side + WIN.pad; // 720, where the UV line ends
+  // ---------- layout, in whole pixels on the stage (no shift)
+  // The Web UI window (x 628-1800, y 262-814; with the card, the composition spans y 203-814, centered on y 508): a
+  // collapsed sidebar, icons only, then the page, whose parts span CONTENT_W px from `pad` px inside it. Its size is
+  // set by the final push-in (PUSH_SHOT): 1.32 times larger, it fills the content frame (screen y 151-879), and the
+  // JSON's 14 px read as 18.5 px. Its height: the table's top (PAGE.tableTop), the table (TABLE_H, 438) and 14 px
+  // under it.
+  const WIN = { left: 628, top: 262, w: 1172, h: 552, side: 52, pad: 20 };
+  const CONTENT_W = WIN.w - WIN.side - 2 * WIN.pad; // 1080
+  const TABLE_LEFT = WIN.left + WIN.side + WIN.pad; // 700, where the UV line ends
   // the page, tops from the window's top: the title row, the tabs and the event table (head band, then the rows)
-  const PAGE = { titleTop: 20, titleH: 48, tabsTop: 84, tabsH: 44, tableTop: 144, headH: 40, rowH: 44 };
+  const PAGE = { titleTop: 12, titleH: 34, tabsTop: 56, tabsH: 34, tableTop: 100, headH: 30, rowH: 32 };
   // the event table's columns, from its left edge
-  const COL = { id: 16, time: 92, type: 320, details: 620 };
-  // The expanded event: one block per event of the Activity shown, its title (event ID and type) and its time on the
-  // first line, then its fields on the left and its payload on the right: a label, then a JSON box of `lineH` px
-  // lines, `boxPad` px inside it. Heights in px. The field values start 27 px right of the longest label (Activity
-  // Type) and the payload 32 px right of the longest value (the Identity), so the Input's message line fits its box.
-  const BLOCK = { padTop: 12, titleH: 26, gap: 10, labelH: 20, labelGap: 6, lineH: 24, boxPad: 10, padBottom: 14,
-    fieldValue: 144, payloadLeft: 368 };
+  const COL = { id: 14, time: 84, type: 300, details: 600 };
+  // The expanded event: two blocks side by side, event 29 (Input) on the left, event 31 (Result) on the right, split
+  // at `split` px. Each block: its title (event ID and type), a line with its time (and a field), then its payload's
+  // label and a JSON box of `lineH` px lines, `boxPad` px inside it; `inset` px inside its column.
+  const BLOCK = { padTop: 8, titleH: 22, gap: 6, metaH: 20, metaGap: 6, labelH: 16, labelGap: 4, lineH: 17, boxPad: 8,
+    padBottom: 8, inset: 14, split: 700, font: 14 };
   // the Event History card, narrowed to its rows and scaled down, its row 5 level with event 31 of the window (the
-  // UV line between them stays level): x 120-588, y 211-607
+  // UV line between them stays level): x 120-588, y 203-599
   const ZOOM = 0.9;
-  const CARD = { w: 520, x: 120 + 520 * ZOOM / 2, y: 409 }; // its own width and its center on the stage
+  const CARD_W = 520;
+
+  // ---------- camera: wide (the stage at rest, as chapter 1 ends), then the push-in, centered on the window
+  const WIDE_SHOT = [960, 515, 1];
+  const PUSH_SHOT = [WIN.left + WIN.w / 2, WIN.top + WIN.h / 2, 1.32];
 
   // Colors sampled from the real Web UI (dark mode), as in durable-execution's Web UI chapter
   const UI = {
@@ -91,21 +104,20 @@
   const eventGlyph = (name, size, color) => `<svg width="${size}" height="${size}" viewBox="0 0 16 16" `
     + `style="display:block;flex:none"><path fill="${color}" d="${EVENT_GLYPHS[name]}"/></svg>`;
 
+
   // ---------- the data: the agent's Workflow, the ticket of chapter 1. Each LLM call and each tool call is an
   // Activity, six events apart (Activity Task Scheduled, Started, Completed, then a Workflow Task); the fifth one,
   // callLlm deciding the refund, is events 29 to 31, and the history ends at event 53. Times: Nov 2, 2026, in Paris.
   const WORKFLOW_ID = 'support-ticket-4821';
   const EVENT_COUNT = 53;
   const timestamp = time => `Nov 2, 2026, ${time}`;
-  const REFUND_TEXT = `Rembourser ${REFUND}\u00a0€`;
   // the events in the table, newest first (the UI's default order): ID, time, type and the one detail it shows; the
   // event at OPEN expands, the ones after it move down to make room, out of the table, which ends with the expansion
   const EVENTS = [
-    { id: 33, time: '14:32:07.43', type: 'Workflow Task Started', detail: ['History Size Bytes', '6912'] },
     { id: 32, time: '14:32:07.41', type: 'Workflow Task Scheduled', detail: ['Task Queue Name', 'support'],
       link: true },
     { id: 31, time: '14:32:07.41', type: 'Activity Task Completed',
-      detail: ['Result', `{"decision":"${REFUND_TEXT}"}`] },
+      detail: ['Result', '{"stopReason":"tool_use",…'] },
     { id: 30, time: '14:32:05.13', type: 'Activity Task Started', detail: ['Attempt', '1'] },
     { id: 29, time: '14:32:05.12', type: 'Activity Task Scheduled', detail: ['Activity Type', 'callLlm'] },
     { id: 28, time: '14:32:05.11', type: 'Workflow Task Completed', detail: ['Identity', '4182@support-worker'] },
@@ -113,57 +125,93 @@
     { id: 26, time: '14:32:04.86', type: 'Workflow Task Scheduled', detail: ['Task Queue Name', 'support'],
       link: true },
     { id: 25, time: '14:32:04.86', type: 'Activity Task Completed',
-      detail: ['Result', '{"order":"Livrée, éligible"}'] },
+      detail: ['Result', '{"order":{"id":"A-1042",…'] },
     { id: 24, time: '14:32:04.21', type: 'Activity Task Started', detail: ['Attempt', '1'] },
     { id: 23, time: '14:32:04.20', type: 'Activity Task Scheduled', detail: ['Activity Type', 'checkOrder'] },
     { id: 22, time: '14:32:04.19', type: 'Workflow Task Completed', detail: ['Identity', '4182@support-worker'] },
+    { id: 21, time: '14:32:04.02', type: 'Workflow Task Started', detail: ['History Size Bytes', '4120'] },
+    { id: 20, time: '14:32:04.00', type: 'Workflow Task Scheduled', detail: ['Task Queue Name', 'support'],
+      link: true },
   ];
-  const OPEN = 2;
-  // The expanded event, as the real UI shows the Activity: its scheduled event with the call's Input (what the LLM
-  // read: the ticket and the order, from rows 2 and 4 of the card), its completed event with the Result (what the
-  // LLM decided). JSON lines as [text, depth]; keys in alphabetical order, as the UI shows them.
+  const OPEN = 1;
+  // The expanded event, as the real UI shows the Activity: its scheduled event with the call's Input (the
+  // conversation so far, the customer's message, the ticket and the tools the agent may call), its completed event
+  // with the Result (the LLM asks for the refund_payment tool). The JSON is pretty-printed as the UI shows it: two
+  // spaces per level, keys in alphabetical order; lines as [text, depth].
   const BLOCKS = [
     {
-      id: 29, time: '14:32:05.12', type: 'Activity Task Scheduled',
-      fields: [['Activity ID', '5'], ['Activity Type', 'callLlm']],
+      id: 29, time: '14:32:05.12', type: 'Activity Task Scheduled', field: ['Activity Type', 'callLlm'],
       payload: 'Input',
       json: [
         ['{', 0],
-        [`"message": "Le client demande un remboursement de ${REFUND}\u00a0€",`, 1],
-        ['"order": "Livrée, éligible"', 1],
+        ['"messages": [', 1],
+        ['{', 2],
+        ['"content": "Bonjour, je veux être remboursé de la commande A-1042.",', 3],
+        ['"role": "user"', 3],
+        ['}', 2],
+        ['],', 1],
+        ['"ticketId": 4821,', 1],
+        ['"tools": [', 1],
+        ['"check_order",', 2],
+        ['"refund_payment",', 2],
+        ['"send_reply"', 2],
+        [']', 1],
         ['}', 0],
       ],
     },
     {
-      id: 31, time: '14:32:07.41', type: 'Activity Task Completed',
-      fields: [['Identity', '4182@support-worker']],
+      id: 31, time: '14:32:07.41', type: 'Activity Task Completed', field: null,
       payload: 'Result',
-      json: [['{', 0], [`"decision": "${REFUND_TEXT}"`, 1], ['}', 0]],
+      json: [
+        ['{', 0],
+        ['"stopReason": "tool_use",', 1],
+        ['"toolCalls": [', 1],
+        ['{', 2],
+        ['"arguments": {', 3],
+        ['"amount": 89,', 4],
+        ['"currency": "EUR",', 4],
+        ['"orderId": "A-1042"', 4],
+        ['},', 3],
+        ['"name": "refund_payment"', 3],
+        ['}', 2],
+        [']', 1],
+        ['}', 0],
+      ],
     },
   ];
-  const boxH = block => block.json.length * BLOCK.lineH + 2 * BLOCK.boxPad;
-  const blockH = block => BLOCK.padTop + BLOCK.titleH + BLOCK.gap + BLOCK.labelH + BLOCK.labelGap + boxH(block)
-    + BLOCK.padBottom;
-  const EXPANDED_H = BLOCKS.reduce((sum, block) => sum + blockH(block), 0); // 384
+  // both boxes as high, side by side: as the longer payload
+  const BOX_H = Math.max(...BLOCKS.map(block => block.json.length)) * BLOCK.lineH + 2 * BLOCK.boxPad;
+  const BOX_TOP = BLOCK.padTop + BLOCK.titleH + BLOCK.gap + BLOCK.metaH + BLOCK.metaGap + BLOCK.labelH
+    + BLOCK.labelGap;
+  const EXPANDED_H = BOX_TOP + BOX_H + BLOCK.padBottom;
   // tops in the table: row i before the expansion, and the expansion under the open row
   const rowTop = i => PAGE.headH + i * PAGE.rowH;
   const EXPANDED_TOP = rowTop(OPEN + 1);
-  const TABLE_H = EXPANDED_TOP + EXPANDED_H; // the table ends with the expansion, 20 px above the window's bottom
+  const TABLE_H = EXPANDED_TOP + EXPANDED_H; // the table ends with the expansion, 14 px above the window's bottom
+  // each block's column: its left edge and width in the table
+  const COLUMNS = [{ left: 0, w: BLOCK.split }, { left: BLOCK.split, w: CONTENT_W - BLOCK.split }];
+
+  // the line from the card's highlighted row to event 31, and the card's center, which puts that row on the line
+  const LINE_Y = WIN.top + PAGE.tableTop + rowTop(OPEN) + PAGE.rowH / 2;
+  const CARD = { x: 120 + CARD_W * ZOOM / 2, y: LINE_Y - (LIT_ROW_MID - FROM.h / 2) * ZOOM };
+  // AUDITABLE, stamped on the lower right of the Input box, right of its short "tools" lines, so it covers no text:
+  // its edges `right` and `bottom` px inside the box, tilted `tilt` degrees
+  const STAMP = { right: 40, bottom: 22, tilt: -6 };
 
   // inline style of an absolutely positioned part (plain div in its parent's HTML)
   const at = (left, top) => `position:absolute;left:${left}px;top:${top}px;`;
-  const link = text => `<span style="text-decoration:underline;text-underline-offset:4px;`
+  const link = text => `<span style="text-decoration:underline;text-underline-offset:3px;`
     + `text-decoration-thickness:1px">${text}</span>`;
   // a small rounded count next to a tab name, e.g. Event History (53)
   const countChip = n => `<span class="mono" style="display:inline-flex;align-items:center;justify-content:center;`
-    + `min-width:28px;height:26px;padding:0 8px;border-radius:13px;background:${UI.chip};font-size:15px;`
+    + `min-width:24px;height:22px;padding:0 7px;border-radius:11px;background:${UI.chip};font-size:14px;`
     + `color:${UI.text}">${n}</span>`;
-  const button = (text, primary) => `<div style="height:44px;display:flex;align-items:center;gap:10px;`
-    + `padding:0 20px;font-size:19px;border-radius:4px;white-space:nowrap;color:${primary ? '#FFFFFF' : UI.link};`
+  const button = (text, primary) => `<div style="height:34px;display:flex;align-items:center;gap:8px;`
+    + `padding:0 16px;font-size:15px;border-radius:4px;white-space:nowrap;color:${primary ? '#FFFFFF' : UI.link};`
     + (primary ? `background:${UI.primary}">` : `box-shadow:inset 0 0 0 1.5px ${UI.outline}">`)
-    + text + (primary ? '' : uiIcon('chevronDown', 20, UI.link, 2)) + '</div>';
+    + text + (primary ? '' : uiIcon('chevronDown', 16, UI.link, 2)) + '</div>';
   // a time that lights up as "heure" is read: its background turns UV (see update)
-  const stamp = time => `<span class="stamp" style="padding:2px 8px;margin:0 -8px;border-radius:4px">`
+  const stamp = time => `<span class="stamp" style="padding:1px 6px;margin:0 -6px;border-radius:4px">`
     + `${timestamp(time)}</span>`;
 
   // ---------- the window: sidebar, title row, tabs and the event table
@@ -172,32 +220,32 @@
     const { w, h, side, pad } = WIN;
     const navItem = (name, i) => {
       const active = name === 'workflows';
-      return `<div style="${at(12, 80 + i * 52)}width:40px;height:40px;display:flex;align-items:center;`
-        + `justify-content:center;border-radius:6px;background:${active ? UI.navActive : 'none'}">`
-        + `${uiIcon(name, 22, active ? UI.link : UI.dim)}</div>`;
+      return `<div style="${at(10, 62 + i * 42)}width:32px;height:32px;display:flex;align-items:center;`
+        + `justify-content:center;border-radius:5px;background:${active ? UI.navActive : 'none'}">`
+        + `${uiIcon(name, 18, active ? UI.link : UI.dim)}</div>`;
     };
     const sidebar = `<div style="${at(0, 0)}width:${side}px;height:${h}px;background:${UI.panel};`
       + `box-shadow:inset -1px 0 0 ${UI.rule}">`
-      + `<img src="${assetUrl('assets/temporal-symbol-light-cropped.svg')}" style="${at(18, 22)}width:28px;`
-      + `height:28px;display:block">` + NAV.map(navItem).join('') + '</div>';
-    const badge = `<div class="mono" style="height:30px;display:flex;align-items:center;padding:0 13px;`
-      + `border-radius:15px;font-size:15px;letter-spacing:.06em;color:${COMPLETED.text};background:${COMPLETED.bg};`
+      + `<img src="${assetUrl('assets/temporal-symbol-light-cropped.svg')}" style="${at(15, 16)}width:22px;`
+      + `height:22px;display:block">` + NAV.map(navItem).join('') + '</div>';
+    const badge = `<div class="mono" style="height:24px;display:flex;align-items:center;padding:0 10px;`
+      + `border-radius:12px;font-size:14px;letter-spacing:.06em;color:${COMPLETED.text};background:${COMPLETED.bg};`
       + `box-shadow:inset 0 0 0 1.5px ${COMPLETED.edge}">COMPLETED</div>`;
     const tabs = [['Timeline'], ['Event History', EVENT_COUNT], ['Workers', 1], ['Pending Activities', 0]]
       .map(([name, count]) => {
         const active = name === 'Event History';
-        return `<div style="height:${PAGE.tabsH}px;display:flex;align-items:center;gap:10px;`
+        return `<div style="height:${PAGE.tabsH}px;display:flex;align-items:center;gap:8px;`
           + `color:${active ? UI.text : UI.dim};box-shadow:${active ? `inset 0 -3px 0 ${UI.tabLine}` : 'none'}">`
           + name + (count === undefined ? '' : countChip(count)) + '</div>';
       }).join('');
     const columnHead = (left, text) => `<div style="${at(left, 0)}height:${PAGE.headH}px;display:flex;`
-      + `align-items:center;font-size:17px;font-weight:700">${text}</div>`;
+      + `align-items:center;font-size:14px;font-weight:700">${text}</div>`;
     const page = `<div style="${at(side + pad, PAGE.titleTop)}height:${PAGE.titleH}px;display:flex;`
-      + `align-items:center;gap:18px">${badge}<span style="font-size:34px;font-weight:700">${WORKFLOW_ID}</span></div>`
-      + `<div style="position:absolute;right:${pad}px;top:${PAGE.titleTop + 2}px;display:flex;gap:12px">`
+      + `align-items:center;gap:14px">${badge}<span style="font-size:28px;font-weight:700">${WORKFLOW_ID}</span></div>`
+      + `<div style="position:absolute;right:${pad}px;top:${PAGE.titleTop}px;display:flex;gap:10px">`
       + button('Reset', true) + button('More Actions', false) + '</div>'
       + `<div style="${at(side + pad, PAGE.tabsTop)}width:${CONTENT_W}px;height:${PAGE.tabsH}px;display:flex;`
-      + `gap:34px;font-size:20px;box-shadow:inset 0 -1px 0 ${UI.cardEdge}">${tabs}</div>`;
+      + `gap:28px;font-size:16px;box-shadow:inset 0 -1px 0 ${UI.cardEdge}">${tabs}</div>`;
     const win = E(root, sidebar + page, '', {
       width: w + 'px', height: h + 'px', background: UI.page, borderRadius: 'var(--r)', overflow: 'hidden',
     });
@@ -226,61 +274,75 @@
     const color = activity ? UI.activityEvent : UI.workflowEvent;
     const [label, value] = ev.detail;
     const valueHtml = ev.link ? link(value)
-      : `<span class="mono" style="height:30px;display:flex;align-items:center;padding:0 8px;font-size:17px;`
+      : `<span class="mono" style="height:24px;display:flex;align-items:center;padding:0 6px;font-size:14px;`
         + `background:${UI.valueChip};box-shadow:inset 0 0 0 1px ${UI.valueEdge};border-radius:2px">${value}</span>`;
     const cell = (left, html, css = '') => `<div style="${at(left, 0)}height:${PAGE.rowH}px;display:flex;`
       + `align-items:center;white-space:nowrap;${css}">${html}</div>`;
     return E(parent,
-      cell(COL.id, `<span class="chevron">${uiIcon('chevronDown', 18, UI.dim, 2)}</span>`
-        + `<span style="margin-left:10px">${link(ev.id)}</span>`,
-        'font-size:18px')
-      + cell(COL.time, i === OPEN ? stamp(ev.time) : timestamp(ev.time), 'font-size:18px')
-      + cell(COL.type, `${eventGlyph(activity ? 'activity' : 'workflow', 20, color)}<span>${ev.type}</span>`,
-        `gap:8px;font-size:20px;font-weight:700;color:${color}`)
-      + cell(COL.details, `<span>${label}</span>${valueHtml}`, 'gap:8px;font-size:15px'),
+      cell(COL.id, `<span class="chevron">${uiIcon('chevronDown', 16, UI.dim, 2)}</span>`
+        + `<span style="margin-left:8px">${link(ev.id)}</span>`,
+        'font-size:15px')
+      + cell(COL.time, i === OPEN ? stamp(ev.time) : timestamp(ev.time), 'font-size:15px')
+      + cell(COL.type, `${eventGlyph(activity ? 'activity' : 'workflow', 17, color)}<span>${ev.type}</span>`,
+        `gap:7px;font-size:16px;font-weight:700;color:${color}`)
+      + cell(COL.details, `<span>${label}</span>${valueHtml}`, 'gap:7px;font-size:14px'),
       '', {
         left: 0, top: rowTop(i) + 'px', width: CONTENT_W + 'px', height: PAGE.rowH + 'px', opacity: 1,
         background: i % 2 ? UI.altRow : UI.panel,
       });
   };
 
-  // One block of the expanded event, `top` px down the expansion: title and time, fields, then the payload's label
-  // and its JSON box (keys in the UI's link blue, the rest in white), returned as the box
-  const makeBlock = (parent, block, top) => {
-    const { padTop, titleH, gap, labelH, labelGap, lineH, boxPad, fieldValue, payloadLeft } = BLOCK;
-    const fieldsTop = top + padTop + titleH + gap;
-    const fields = block.fields.map(([label, value], k) => {
-      const y = fieldsTop + k * 28;
-      return `<div style="${at(16, y)}height:24px;display:flex;align-items:center;font-size:17px;color:${UI.dim}">`
-        + `${label}</div><div style="${at(fieldValue, y)}height:24px;display:flex;align-items:center;font-size:19px">`
-        + `${value}</div>`;
-    }).join('');
-    const jsonLine = ([text, depth]) => `<div style="height:${lineH}px;padding-left:${depth * 24}px;`
-      + 'white-space:pre">' + text.replace(/^("[^"]+")(:)/, `<span style="color:${UI.link}">$1</span>$2`) + '</div>';
-    const rule = top ? `<div style="${at(0, top)}width:${CONTENT_W}px;height:1px;background:${UI.rule}"></div>` : '';
+  // One line of a JSON box, in the UI's colors: keys in its link blue, the rest in white
+  const jsonLine = ([text, depth]) => `<div style="height:${BLOCK.lineH}px;padding-left:${depth * 2}ch;`
+    + 'white-space:pre">' + text.replace(/^("[^"]+")(:)/, `<span style="color:${UI.link}">$1</span>$2`) + '</div>';
+
+  // One block of the expanded event, in its column: title, time and field, then the payload's label and its JSON
+  // box, which holds a scan band (box.sweep) that sweeps it as it lights up. Returns the box.
+  const makeBlock = (parent, block, { left, w }) => {
+    const { padTop, titleH, gap, metaH, metaGap, labelH, inset, font, boxPad } = BLOCK;
+    const metaTop = padTop + titleH + gap;
+    const labelTop = metaTop + metaH + metaGap;
+    const field = block.field
+      ? `<span style="margin-left:28px;color:${UI.dim};font-size:13px">${block.field[0]}</span>`
+        + `<span style="margin-left:10px;font-size:14px">${block.field[1]}</span>`
+      : '';
+    const rule = left ? `<div style="${at(0, 0)}width:1px;height:${EXPANDED_H}px;background:${UI.rule}"></div>` : '';
     E(parent, rule
-      + `<div style="${at(16, top + padTop)}height:${titleH}px;display:flex;align-items:center;gap:10px;`
-      + `font-size:20px;font-weight:700">${link(block.id)}<span>${block.type}</span></div>`
-      + `<div style="position:absolute;right:24px;top:${top + padTop}px;height:${titleH}px;display:flex;`
-      + `align-items:center;font-size:18px">${stamp(block.time)}</div>`
-      + fields
-      + `<div style="${at(payloadLeft, fieldsTop)}height:${labelH}px;display:flex;align-items:center;`
-      + `font-size:17px;color:${UI.dim}">${block.payload}</div>`,
-      '', { left: 0, top: 0, width: CONTENT_W + 'px', height: EXPANDED_H + 'px', opacity: 1 });
-    return E(parent, block.json.map(jsonLine).join(''), 'mono', {
-      left: payloadLeft + 'px', top: fieldsTop + labelH + labelGap + 'px',
-      width: CONTENT_W - payloadLeft - 16 + 'px', height: boxH(block) + 'px', boxSizing: 'border-box',
-      padding: `${boxPad}px 20px`,
-      fontSize: '18px', lineHeight: lineH + 'px', background: UI.json, borderRadius: '4px',
-      boxShadow: `inset 0 0 0 1px ${UI.jsonEdge}`, opacity: 1,
+      + `<div style="${at(inset, padTop)}height:${titleH}px;display:flex;align-items:center;gap:8px;`
+      + `font-size:15px;font-weight:700">${link(block.id)}<span>${block.type}</span></div>`
+      + `<div style="${at(inset, metaTop)}height:${metaH}px;display:flex;align-items:center;font-size:14px;`
+      + `white-space:nowrap">${stamp(block.time)}${field}</div>`
+      + `<div style="${at(inset, labelTop)}height:${labelH}px;display:flex;align-items:center;`
+      + `font-size:13px;color:${UI.dim}">${block.payload}</div>`,
+      '', { left: left + 'px', top: 0, width: w + 'px', height: EXPANDED_H + 'px', opacity: 1 });
+    const box = E(parent, block.json.map(jsonLine).join(''), 'mono', {
+      left: left + inset + 'px', top: BOX_TOP + 'px', width: w - 2 * inset + 'px', height: BOX_H + 'px',
+      boxSizing: 'border-box', padding: `${boxPad}px 12px`, fontSize: font + 'px', lineHeight: BLOCK.lineH + 'px',
+      background: UI.json, borderRadius: '4px', boxShadow: `inset 0 0 0 1px ${UI.jsonEdge}`, overflow: 'hidden',
+      opacity: 1,
     });
+    box.sweep = E(box, '', '', {
+      left: 0, width: '100%', height: '60px',
+      background: `linear-gradient(180deg, rgba(${RGB.uv},0), rgba(${RGB.uv},.45) 70%, rgba(${RGB.violet},.7))`,
+    });
+    return box;
   };
+
+  // AUDITABLE, a neon stamp: a check and the word, framed, on the dark of the UI so the JSON under it never shows; on
+  // the camera layer, so nothing clips it as it slams in
+  const makeStamp = root => E(root, `${ICON('check', 26, C.neon, 2.8)}<span>AUDITABLE</span>`, 'mono', {
+    display: 'flex', alignItems: 'center', gap: '10px', whiteSpace: 'nowrap',
+    padding: '8px 16px 8px 12px', fontSize: '24px', fontWeight: 700, letterSpacing: '.14em', color: C.neon,
+    background: UI.json, border: `3px solid ${C.neon}`, borderRadius: '6px',
+  });
 
   scene({
     chapter: 2, title: 'Un agent auditable',
     fadeIn: 0,
-    subs: [{ text: SUBTITLE, after: 0.5 }],
-    build(root, s) {
+    // AUDITABLE lands just before the subtitle ends: the stamped event holds, then the zoom-through into chapter 3
+    subs: [{ text: SUBTITLE, after: 1.3 }],
+    build(stage, s) {
+      const root = s.cam = makeCamera(stage);
       // chapter 1's composition in a full-stage layer that slides out as one, all but its Event History card, which
       // moves above it to play on in this scene
       s.layer = E(root, '', '', { opacity: 1 });
@@ -299,18 +361,12 @@
       s.belowRows = EVENTS.slice(OPEN + 1).map((ev, k) => makeEventRow(s.below, ev, OPEN + 1 + k));
       s.expanded = E(table, '', '', {
         left: 0, top: EXPANDED_TOP + 'px', width: CONTENT_W + 'px', height: '0', overflow: 'hidden',
-        background: UI.panel, opacity: 1,
+        background: UI.panel, opacity: 1, boxShadow: `inset 0 1px 0 ${UI.rule}`,
       });
-      let top = 0;
-      s.payloads = BLOCKS.map(block => {
-        const box = makeBlock(s.expanded, block, top);
-        top += blockH(block);
-        return box;
-      });
+      s.payloads = BLOCKS.map((block, i) => makeBlock(s.expanded, block, COLUMNS[i]));
       // the times of event 31, in its row and in its block, lit as "heure" is read
       s.stamps = [...table.querySelectorAll('.stamp')].filter(e => e.textContent.includes(EVENTS[OPEN].time));
-      // video annotations over the UI: the open row's UV tint, the frame round the row and its expansion, and the
-      // AUDITABLE tag on that frame's top edge, at its right end
+      // video annotations over the UI: the open row's UV tint and the frame round the row and its expansion
       s.tint = E(table, '', '', {
         left: 0, top: rowTop(OPEN) + 'px', width: CONTENT_W + 'px', height: PAGE.rowH + 'px',
         background: `rgba(${RGB.uv},.2)`,
@@ -319,32 +375,46 @@
         left: 0, top: rowTop(OPEN) + 'px', width: CONTENT_W + 'px', boxSizing: 'border-box',
         border: `3px solid ${C.uv}`, borderRadius: '6px',
       });
-      // the tag, 38 px high with these options: its bottom edge on the frame's top edge
-      s.tag = statusTag(table, { font: 18, padX: 14, padY: 6, icon: 20 });
-      Object.assign(s.tag.style, {
-        left: 'auto', right: '0', top: rowTop(OPEN) - 38 + 'px', transformOrigin: 'right bottom',
-      });
       s.frame = makeFrame(s.win);
 
       // the line from the card's highlighted row to event 31, level with both
-      const lineY = WIN.top + PAGE.tableTop + rowTop(OPEN) + PAGE.rowH / 2;
       s.svg = svgLayer(root);
-      s.line = path(s.svg, `M ${CARD.x + CARD.w * ZOOM / 2} ${lineY} H ${TABLE_LEFT}`, C.uv, 3, false);
+      s.line = path(s.svg, `M ${CARD.x + CARD_W * ZOOM / 2} ${LINE_Y} H ${TABLE_LEFT}`, C.uv, 3, false);
+      // the stamp, its rings, and its neon flash over the whole stage, outside the camera
+      s.stamp = makeStamp(root);
+      s.rings = makeRipples(root, 2, RGB.neon);
+      s.flash = E(stage, '', '', { width: '2400px', height: '1400px', background: C.neon });
     },
     update(t, c, s) {
       const card = s.history;
       // chapter 1 as it ends: every element at its final state, then this scene moves them
       TEMPORAL_SCENE.update(TEMPORAL_SCENE.dur, TEMPORAL_SCENE.cues, s.chapter1);
 
-      // the match cut: chapter 1 slides out to the left as the Event History card travels into place, shedding the
-      // tags, the crash marks and the TICKET RÉSOLU chip of chapter 1, then narrowing to its rows once they are gone
+      // when the subtitle names the decision (the event expands, the camera pushes in), the Input, the Result and
+      // the time (each lights up), then AUDITABLE slams in
+      const openAt = c[0] + readAt('décision');
+      const litAt = ['entrée', 'résultat', 'heure'].map(words => c[0] + readAt(words));
+      const stampAt = litAt[2] + 0.4;
+
+      // the camera: wide as chapter 1 ends, then the push-in onto the window as the event expands; the stamp jolts
+      // it. The default fade-out plays the zoom-through into chapter 3.
+      const push = P(t, openAt + 0.2, 0.9);
+      const framing = shot(t, WIDE_SHOT, [[openAt + 0.2, ...PUSH_SHOT, 0.9]]);
+      const [jx, jy] = shake(t, stampAt + 0.18, 7, 0.35);
+      setCamera(s.cam, t, this.dur, { ...framing, dx: framing.dx + jx, dy: framing.dy + jy, enter: 1 });
+
+      // the hard cut's follow-through: chapter 1 slides out to the left as the Event History card travels into
+      // place, shedding the tags, the crash marks and the TICKET RÉSOLU chip of chapter 1, then narrowing to its
+      // rows once they are gone
       const travel = P(t, 0.1, 1.0);
       s.layer.style.transform = `translateX(${-Math.round(1100 * P(t, 0.05, 0.8, easeIn))}px)`;
       s.layer.style.opacity = 1 - P(t, 0.15, 0.6);
-      const width = Math.round(lerp(FROM.w, CARD.w, P(t, 0.35, 0.65)));
+      const width = Math.round(lerp(FROM.w, CARD_W, P(t, 0.35, 0.65)));
       card.style.width = width + 'px';
       card.scan.style.width = width - 36 + 'px';
-      place(card, lerp(FROM.x, CARD.x, travel), lerp(FROM.y, CARD.y, travel), lerp(1, ZOOM, travel));
+      // the card and the line leave the shot as the camera pushes in: out of focus
+      const offShot = lerp(1, OFF_SHOT, push);
+      place(card, lerp(FROM.x, CARD.x, travel), lerp(FROM.y, CARD.y, travel), lerp(1, ZOOM, travel), offShot);
       const shed = 1 - P(t, 0.1, 0.25);
       card.tags.forEach(tag => tag.style.opacity = shed);
       card.kept.style.opacity = shed;
@@ -359,38 +429,50 @@
       // read, the other rows dim and the line ties the decision to event 31, which expands
       const scanned = [0, 1, 2, 3, 4].findLastIndex(i => t >= 1.3 + i * 0.18);
       scanRow(card, Math.min(scanned, LIT_ROW));
-      const openAt = c[0] + readAt('décision');
       const dim = 1 - 0.55 * P(t, openAt, 0.4);
       card.rows.forEach((row, i) => row.style.opacity = i === LIT_ROW ? 1 : dim);
-      draw(s.line, P(t, openAt, 0.3, easeOut));
+      draw(s.line, P(t, openAt, 0.3, easeOut), offShot);
       const marked = P(t, openAt + 0.25, 0.25);
       s.tint.style.opacity = marked;
       const expandedH = Math.round(EXPANDED_H * P(t, openAt + 0.3, 0.5));
       s.expanded.style.height = expandedH + 'px';
-      setHtml(s.chevron, uiIcon(expandedH > 0 ? 'chevronUp' : 'chevronDown', 18, UI.dim, 2));
+      setHtml(s.chevron, uiIcon(expandedH > 0 ? 'chevronUp' : 'chevronDown', 16, UI.dim, 2));
       s.below.style.transform = `translateY(${expandedH}px)`;
       // a row pushed out of the table is hidden, not only clipped
       s.belowRows.forEach((row, k) => row.style.opacity = rowTop(OPEN + 1 + k) + expandedH < TABLE_H ? 1 : 0);
       s.focus.style.height = PAGE.rowH + expandedH + 'px';
 
-      // the Input, the Result, then the times of event 31 light up in UV as the subtitle names them
-      const litAt = ['entrée', 'résultat', 'heure'].map(words => c[0] + readAt(words));
+      // the Input, then the Result light up in UV as the subtitle names them, a scan band sweeping each from top to
+      // bottom; then the times of event 31
       s.payloads.forEach((box, i) => {
         const lit = P(t, litAt[i], 0.3);
         box.style.boxShadow = `inset 0 0 0 ${lit > 0.5 ? 2 : 1}px ${lit > 0.5 ? C.uv : UI.jsonEdge},`
           + (glowShadow(RGB.uv, lit, { blur: 24, alpha: 0.5 }) || '0 0 0 transparent');
+        const sweep = P(t, litAt[i], 0.5, linear);
+        box.sweep.style.transform = `translateY(${Math.round(lerp(-60, BOX_H, sweep))}px)`;
+        box.sweep.style.opacity = sweep > 0 && sweep < 1 ? 1 : 0;
       });
       const timeLit = P(t, litAt[2], 0.3);
       s.stamps.forEach(e => e.style.background = `rgba(${RGB.uv},${(0.55 * timeLit).toFixed(3)})`);
 
-      // the strong moment: AUDITABLE pops in on the frame, which turns neon and glows
-      const auditableAt = litAt[2] + 0.4;
-      setStatus(s.tag, 'AUDITABLE', 'ok');
-      popScale(s.tag, backPop(t, auditableAt));
-      const audited = P(t, auditableAt, 0.3);
+      // the strong moment: AUDITABLE slams onto the event like a stamp (from 2.6 times its size, tilted), the
+      // frame round the event turns neon, a neon flash and rings burst from the stamp, and the camera jolts
+      // the stamp's center on the stage: from the Input box's lower right corner
+      const input = COLUMNS[0];
+      const boxRight = TABLE_LEFT + input.left + input.w - BLOCK.inset;
+      const boxBottom = WIN.top + PAGE.tableTop + EXPANDED_TOP + BOX_TOP + BOX_H;
+      const stampX = boxRight - STAMP.right - s.stamp.offsetWidth / 2;
+      const stampY = boxBottom - STAMP.bottom - s.stamp.offsetHeight / 2;
+      const fall = P(t, stampAt, 0.18, easeIn);
+      place(s.stamp, stampX, stampY, lerp(2.6, 1, fall), P(t, stampAt, 0.09, linear), lerp(-14, STAMP.tilt, fall));
+      const glow = fall >= 1 ? 1 - P(t, stampAt + 0.18, 0.9) : 0;
+      s.stamp.style.boxShadow = glowShadow(RGB.neon, Math.max(glow, 0.35 * fall), { blur: 30, alpha: 0.7 });
+      const audited = P(t, stampAt + 0.18, 0.2);
       s.focus.style.opacity = marked;
       s.focus.style.borderColor = audited > 0.5 ? C.neon : C.uv;
       s.focus.style.boxShadow = glowShadow(RGB.neon, audited, { blur: 30, alpha: 0.35 });
+      placeFlash(s.flash, t, stampAt + 0.18, 0.13);
+      placeRipples(s.rings, t, stampAt + 0.18, stampX, stampY, 160, 560, { d: 0.8, step: 0.15 });
     }
   });
 }
