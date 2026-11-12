@@ -55,11 +55,13 @@ the visuals belong to each theme (last section).
 - Recap: **What you get** has its own scene file after the topic
   chapters. Recap tiles and subtitles live there, never in a topic
   chapter, so every chapter title stays true to its content.
+  workflow-streams, a single-chapter explainer, has no recap.
 - Use cases: every explainer has a **What you can build** chapter after
   the recap, right before the outro (`NN-use-cases.js`); a product
   presentation (agent-harness), a guide (worker-tuning) and
   ai-agent-security, whose incidents are its concrete cases, end on their
-  recap. Topic lists in
+  recap; workflow-streams, a single-chapter explainer, has neither
+  chapter and ends on its topic chapter. Topic lists in
   `script.md` leave out both chapters.
   - The scene is one `useCaseScene({ chapter, uses, namedAt, subs })`
     call (`src/shared.js`). 4 `useCaseTile`s (icon, uppercase label,
@@ -654,6 +656,29 @@ below and the card order in [Home page design](feedback_home-page.md).
 - Cinematic like security: a camera layer per scene, the camera
   zoom-through (`setCamera`) at every chapter boundary, and a match cut
   from the intro into ch1 (the orb flies to its place on the board).
+
+### workflow-streams
+
+- Developers, card title "Workflow Streams", audience "Developers",
+  markdown-title "Workflow Streams with Temporal". Kicker "AN EXPLAINER
+  FOR DEVELOPERS", title "What is a Workflow Stream?", tagline "WORKFLOW
+  STREAMS WITH TEMPORAL"; end card tagline "LIVE PROGRESS FROM YOUR
+  WORKFLOWS" with the pill "Public Preview".
+- One animation for a forum slide: intro, one topic chapter, outro (user
+  decision). The chapter's last subtitle carries a long `after` and the
+  scene sets `holdBeforeEnd`: presenter mode holds on the complete
+  composition, then plays the exit into the outro.
+- The feature is named "Workflow Streams", as in the Temporal docs, never
+  "native streaming" (Product's messaging guide); the video states its
+  Public Preview status. Every claim follows docs.temporal.io/workflow-streams,
+  the Java SDK guide and the SDK code (`### Sources` in `script.md`): offsets
+  are global across topics (Java guide); Workflow code appends in memory;
+  Activities send batches; a subscriber long-polls from an offset, which
+  is the first offset returned, so it resumes one past the last offset it
+  saw (sdk-python `_collect_batch`, sdk-go `contrib/workflowstreams`).
+- Running example: payment Workflow `payment-7731`, topics `status`
+  (Workflow code, violet) and `progress` (an Activity's batches, UV), six
+  offsets, a PAYMENT UI subscriber. No customer name appears anywhere.
 
 **Why:** the themes form one series under the Temporal brand, reviewed
 closely frame by frame: a viewer moving between them meets the same title
