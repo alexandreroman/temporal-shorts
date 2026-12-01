@@ -354,11 +354,13 @@ function startPlayer() {
   }
 
   // The switch record of this path, removed as it is read so that it applies to one page load only; null without
-  // one, or when sessionStorage is blocked.
+  // one, or when sessionStorage is blocked. A record for another language is discarded: the switch it was written
+  // for never happened (a cancelled navigation), and it must not move a later, unrelated load of this path.
   function takeSwitchRecord() {
     try {
       const record = JSON.parse(sessionStorage.getItem(SWITCH_KEY));
       sessionStorage.removeItem(SWITCH_KEY);
+      if (record?.language !== language) return null;
       return record;
     } catch {
       return null;
@@ -853,6 +855,7 @@ function startPlayer() {
     }
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const record = {
+      language: code,
       ...storyPosition(time),
       stop: held ? presenterStops.indexOf(time) : -1,
       playing,
@@ -863,15 +866,23 @@ function startPlayer() {
     try { sessionStorage.setItem(SWITCH_KEY, JSON.stringify(record)); } catch {}
   }
 
+  // One static page serves every language of a theme, so the player sets the canonical link of the language it
+  // plays, English included: the URL of that language's hreflang link, which the HTML build writes only with
+  // SITE_URL (the Markdown links have a type, page links none). Without one, there is no canonical link to set.
+  function applyCanonicalLink() {
+    const alternate = document.head.querySelector(`link[rel="alternate"][hreflang="${language}"]:not([type])`);
+    if (!alternate) return;
+    headElement('link[rel="canonical"]', 'link', { rel: 'canonical' }).href = alternate.href;
+  }
+
   // A page played in another language than English takes the translated head and transcript of that language, so
   // that the browser, screen readers and search engines that run JavaScript get the language on screen. The HTML
-  // build writes them into the #page-languages JSON block, by language: { title, description, canonical,
-  // structuredData, transcript, markdown }, canonical and structuredData null without SITE_URL, transcript the whole
-  // <article class="transcript"> element (see page_languages() in scripts/build_html.py). Pages in src/ and themes
-  // in English only have no block, and nothing changes but the language of the page.
+  // build writes them into the #page-languages JSON block, by language: { title, description, structuredData,
+  // transcript }, structuredData null without SITE_URL, transcript the whole <article class="transcript"> element
+  // (see page_languages() in scripts/build_html.py). Pages in src/ and themes in English only have no block. boot()
+  // has already set the language of the page.
   function applyTranslatedHead() {
     if (language === 'en') return;
-    root.lang = language;
     const block = document.getElementById('page-languages');
     if (!block) return;
     const head = JSON.parse(block.textContent)[language];
@@ -880,7 +891,6 @@ function startPlayer() {
     document.querySelector('meta[name="description"]')?.setAttribute('content', head.description);
     const transcript = document.querySelector('article.transcript');
     if (transcript) transcript.outerHTML = head.transcript;
-    if (head.canonical) headElement('link[rel="canonical"]', 'link', { rel: 'canonical' }).href = head.canonical;
     if (head.structuredData) {
       const jsonLd = headElement('script[type="application/ld+json"]', 'script', { type: 'application/ld+json' });
       jsonLd.textContent = JSON.stringify(head.structuredData, null, 2);
@@ -1021,6 +1031,7 @@ function startPlayer() {
 
   restoreStartState();
   applyTranslatedHead();
+  applyCanonicalLink();
   addLanguageMenu();
   setIcon(homeLink, 'home', 'All videos');
   setLabel(speedButton, 'Speed');
