@@ -21,7 +21,6 @@ from src/themes/<theme>.<lang>.md, and holds a JSON block, <script type="applica
 from which the player takes the head and transcript of the page in that language: its title, description,
 canonical URL, structured data and transcript, read from the dictionary (the page head texts) and from that
 language's Markdown version. The build exits when a head text has no translation or a Markdown version is missing.
-On the home page, the card of such a theme lists its languages, e.g. EN · FR.
 
 The site icon, src/favicon.svg, and its PNG version for phones, src/apple-touch-icon.png, written by
 `make social`, are copied to the root of output/, and every page links to them by absolute path.
@@ -108,11 +107,6 @@ HIDDEN_CARD = re.compile(r'^[ \t]*' + HIDDEN_LINK_TAG + r'.*?</a>[ \t]*\n',
                          re.DOTALL | re.MULTILINE | re.IGNORECASE)
 # The theme a home page card links to, e.g. themes/meet-temporal/.
 CARD_THEME = re.compile(r'\shref="themes/([^/"]+)/"')
-# A whole home page card: its opening tag, with the theme in group 2, and its content in group 1; then, in group 3,
-# the whitespace and </a> that close it. Cards hold no nested <a>, so the card ends at the first </a>.
-CARD = re.compile(r'(<a(?=\s)[^>]*\shref="themes/([^/"]+)/"[^>]*>.*?)(\s*</a>)', re.DOTALL)
-# Shown between the language codes of a card, e.g. EN · FR.
-LANGUAGE_SEPARATOR = " \u00b7 "
 
 # Absolute paths from the site root, like the player's home button: the site is served at a domain root.
 ICON_LINKS = """
@@ -666,23 +660,6 @@ def drop_hidden_cards(html):
     return HIDDEN_CARD.sub("", html)
 
 
-def add_card_languages(html):
-    """Add the language codes, e.g. EN · FR, after the text of each home page card whose theme has several.
-
-    Plain labels, no links: the card is a link already, and the player switches the language.
-    """
-    def replace(match):
-        content, theme, closing = match.groups()
-        languages = theme_languages(theme)
-        if len(languages) == 1:
-            return match.group(0)
-        codes = LANGUAGE_SEPARATOR.join(lang.upper() for lang in languages)
-        label = f'\n      <span class="theme-langs" aria-label="Languages">{codes}</span>'
-        return content + label + closing
-
-    return CARD.sub(replace, html)
-
-
 def check_no_hidden_cards(html):
     # Searches for the opening tag alone: a card that drop_hidden_cards() missed, e.g. sharing a line with another
     # tag, would otherwise leak the link to an unlisted theme.
@@ -713,7 +690,6 @@ def build_page(source, site):
         markdown = None
         html = drop_hidden_cards(html)
         check_no_hidden_cards(html)
-        html = add_card_languages(html)
     else:
         theme = source.parent.name
         audience = page_text(html, source, AUDIENCE_TAG, '<meta name="audience" content="...">')

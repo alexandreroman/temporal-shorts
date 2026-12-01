@@ -126,9 +126,8 @@ workspaces run `make setup` automatically.
   - `index.html`, `home.css`, `home.js`: home page, one card per theme,
     linking to `themes/<theme>/`; `make html` drops a card with the
     `hidden` attribute from the built page, so the theme is unlisted but
-    still built and reachable by its URL; the build adds the languages of
-    a translated theme to its card (`EN · FR`); `home.js` draws its star
-    field
+    still built and reachable by its URL; cards list no languages (the
+    player picks them); `home.js` draws its star field
   - `social.html`: link preview card of the home page: the home page
     lockup (`.brand` in `home.css`) at a larger `--logo`, above a still
     step chain of the durable-execution intro, on the home page
@@ -182,11 +181,12 @@ workspaces run `make setup` automatically.
     scripts
   - `player.js`: live-mode player (`startPlayer()`), with a button back to
     the home page; opens paused at a `#t=<time>` URL fragment; links the
-    optional `sources` of the current scene (`[{ label, url }]`); one link
-    per language of a translated theme (`EN`, `FR`), which reloads on the
-    same subtitle and playback state; on a `?lang=` page, the translated
-    head, canonical link, JSON-LD and transcript from the build's
-    `#page-languages` JSON block
+    optional `sources` of the current scene (`[{ label, url }]`); in a
+    translated theme, one language button showing the current code
+    (`EN`), whose menu names each language in its own language; choosing
+    one reopens the same subtitle in that language with the same playback
+    state; on a `?lang=` page, the translated head, canonical link,
+    JSON-LD and transcript from the build's `#page-languages` JSON block
   - `themes/<theme>/index.html`: theme page, stage skeleton and the
     ordered `<link>` / `<script>` list: shared files as `../../<file>`,
     the theme's own scripts relative to its folder, then `boot()`; its

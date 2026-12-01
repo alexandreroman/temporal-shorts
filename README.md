@@ -101,7 +101,7 @@ src/shared.js          brand helpers shared by the themes (colors, the
                        motion helpers) and the "What you can build"
                        chapter (useCaseScene)
 src/player.js          live player: controls, fit-to-window, shortcuts,
-                       language links
+                       language menu
 src/themes/<theme>/    one folder per theme: index.html, the 1920x1080
                        theme page (background, subtitles, header, script
                        list); scenes/ (one file per scene: subtitle text +
@@ -543,9 +543,9 @@ also translates the fixed labels of the Markdown export (`EXPORT_KEYS` in
 7. Run `make markdown THEME=<theme> LANGS=<lang>`, then commit the
    dictionary, the theme page and `src/themes/<theme>.<lang>.md`.
 
-The home page card of the theme then lists its languages, `EN · FR`, and
-`make render`, `make srt` and `make markdown` cover the new language with
-the others. After a text change in a translated theme, run `make i18n`:
+The player of the theme then offers the new language in its language
+menu, and `make render`, `make srt` and `make markdown` cover it with the
+others. After a text change in a translated theme, run `make i18n`:
 it reports the new English texts as missing and the old ones as unused.
 `I18N_ARGS=--update` adds the new keys; delete the unused entries by hand.
 
@@ -577,13 +577,15 @@ not have, plays in English with a console warning. `#t=` follows, in the
 time of that language: `/themes/<theme>/?lang=fr#t=70`. A frozen frame
 takes both parameters: `index.html?t=12&lang=fr`.
 
-A theme with two languages or more shows one link per language, `EN`,
-`FR`, in the player's control bar. A click reloads the page in that
-language on the same subtitle (at its start, or at the start of the scene
-between two subtitles), with the same playback state: playing or paused,
-speed, presenter mode and a held stop. A click with a modifier key opens
-the language in a new tab, from the start. Each language keeps its own
-position for reloads. The player's own controls stay in English.
+A theme with two languages or more shows one language button in the
+player's control bar, with the code of the language playing, `EN`. It
+opens a menu of the theme's languages, each named in its own language:
+English, Français. Choosing one reopens the page in that language on the
+same subtitle (at its start, or at the start of the scene between two
+subtitles), with the same playback state: playing or paused, speed,
+presenter mode and a held stop. Each language keeps its own position for
+reloads. The player's own controls stay in English. The home page lists
+no languages: a viewer picks one in the player.
 
 **Outputs.** Every target covers each language of each theme; the
 English outputs keep their names, and those of another language add its
@@ -679,17 +681,18 @@ players. Each player has its styles, scripts, fonts and images inlined, so it
 needs no other file. The animation fits the window, its starry background and
 glow filling the window whatever its shape, and plays once, unless loop is
 enabled (it is off by default); the controls (home, play/pause, seek bar, time,
-speed, loop, subtitles, presenter mode, the languages of a translated theme,
+speed, loop, subtitles, presenter mode, the language of a translated theme,
 fullscreen) hide after a few seconds of playback and come back when the mouse
 moves. On narrow windows, the bar drops the time, and below that the speed, loop
 and presenter mode buttons unless they are on. Each control shows its name and
 shortcut on hover. The home button goes back to the home page (`/`). In a theme
-with several languages, one link per language, `EN`, `FR`, reloads the page in
-that language on the same subtitle (see [Languages](#languages)); on the home
-page, the card of such a theme lists them as plain labels, `EN · FR`. Playback
-runs at 1x by default; the speed button switches between 1x and 0.5x. At 0.5x,
-only the still moments between animations stretch, which leaves time to explain
-the screen; the animations keep their normal speed. Subtitles are shown by
+with several languages, the language button, showing the code of the language
+playing, opens a menu of its languages, each named in its own language; choosing
+one reopens the page in that language on the same subtitle (see
+[Languages](#languages)). Playback runs at 1x by default; the speed button
+switches between 1x and 0.5x. At 0.5x, only the still moments between
+animations stretch, which leaves time to explain the screen; the animations
+keep their normal speed. Subtitles are shown by
 default; the CC button hides or shows them. Presenter mode hides the subtitles,
 plays at 0.5x and holds at each subtitle cue after the first of a scene, before
 that cue's animations begin, and again just before each scene fades out, with a
