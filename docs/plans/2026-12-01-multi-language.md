@@ -63,20 +63,24 @@ language an edit of every scene file.
 
 ### Player and pages
 
-- Live player: when a theme has two languages or more, one button per
-  language (`EN`, `FR`) in the control bar; switching reloads with
+- Live player: when a theme has two languages or more, one language
+  button in the control bar, showing the current code (`FR`), opens a menu
+  of the languages, each named in its own language; choosing one reloads with
   `?lang=<code>` (no parameter for English) on the same subtitle, playing
   state kept, through a `sessionStorage` record. Its saved position is per
   language. `#t=` keeps working and is in the time of the page's language.
 - In live mode, a page in another language takes its translated head and
   transcript from a JSON block that the HTML build embeds: `<html lang>`,
-  title, description, canonical link, JSON-LD (`inLanguage`), transcript.
+  title, description, JSON-LD (`inLanguage`), transcript; the player sets
+  the canonical link of every language, English included, from the static
+  `hreflang` alternate of the language it plays.
 - HTML build: `hreflang` alternates (`en`, each language, `x-default`) and
   sitemap entries for each `?lang=` URL when `SITE_URL` is set; a theme with
-  translations gets its canonical link from the player, not from the static
-  head (one static page serves every language); Markdown alternates
-  `/themes/<theme>.<lang>.md`; the home page shows the languages of a theme
-  with two or more as plain labels on its card (`EN · FR`).
+  translations has no static canonical link (one static page serves every
+  language); Markdown alternates `/themes/<theme>.<lang>.md`. The home page
+  lists no languages: the viewer picks one in the player. `make html`
+  refuses an incomplete language; `make serve` (`HTML_DRAFTS=1`) skips it
+  with a warning, so a translation in progress never blocks the site.
 - Known limits of `?lang=`: link preview crawlers run no JavaScript, so link
   previews and `social.png` stay English.
 
@@ -102,7 +106,8 @@ language an edit of every scene file.
 
 `voiceOver(config)` keeps its options and gains `languages`:
 `{ fr: { voiceId, language: 'fr', lexicon, tempo, ... } }`, merged over the
-English config for that language. A language with no entry is silent. The
+English config for that language, except `lexicon`, which belongs to each
+language (none: `{}`). A language with no entry is silent. The
 clips and music bed of a language live in `voice/<lang>/` with their
 manifest `voice/<lang>/clips.js`, which calls `voiceClips(map, 'fr')` and
 which the page lists. `make voice` takes `--lang` and never touches the
@@ -237,17 +242,17 @@ real API call.
 
 **Owns:** `scripts/build_html.py`, `scripts/serve_html.py`, `src/home.css`.
 Everything of "Player and pages" on the build side; the JSON block is
-`<script type="application/json" id="page-languages">` at the end of the
-body: `{ "fr": { "title", "description", "canonical", "structuredData",
-"transcript", "markdown" } }`; it exits when a head key or a language's
-Markdown file is missing. Serves `/themes/<theme>.<lang>.md`.
+`<script type="application/json" id="page-languages">` before the first
+body script (the player reads it from `boot()`):
+`{ "fr": { "title", "description", "structuredData", "transcript" } }`;
+it exits when a head key or a language's Markdown file is missing. Serves `/themes/<theme>.<lang>.md`.
 **Checks:** `make html` output unchanged for every theme page without
 translations (compare with a build of the start commit).
 
 ### T6 Player
 
 **Owns:** `src/player.js`, `src/styles.css` (live CSS only). Language
-buttons, switch on the same subtitle, per-language saved state, the
+button and menu, switch on the same subtitle, per-language saved state, the
 translated head and transcript from `#page-languages`. Nothing in frozen
 mode.
 
