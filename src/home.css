@@ -101,6 +101,12 @@
 @keyframes icon-gate{from{opacity:0;transform:translateX(-6px)}40%{opacity:1}70%{transform:translateX(.8px)}}
 .home .theme-title{font-size:24px;line-height:1.2;letter-spacing:-.2px}
 .home .theme-text{font-size:16px;line-height:1.5;color:var(--slate)}
+/* The languages of a theme with several, e.g. EN · FR, added by the HTML build: pushed to the bottom of the card,
+   whose height its row sets, in the small spaced Mono of the stage labels. */
+.home .theme-langs{
+  margin-top:auto;padding-top:8px;font-family:'Mono',monospace;font-size:13px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--slate);
+}
 @media (max-width:600px){
   .home main{padding:28px 20px 64px}
   .home header{margin-bottom:40px}

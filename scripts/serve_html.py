@@ -4,8 +4,9 @@
 
 / and /index.html serve the home page (output/index.html), the theme picker; /themes/<theme>/ (or
 /themes/<theme>/index.html) serves the standalone HTML player of that theme
-(output/themes/<theme>/index.html), and /themes/<theme>.md its Markdown version for coding agents
-(output/themes/<theme>.md), as text/markdown. /favicon.svg and /apple-touch-icon.png serve the site icons, and
+(output/themes/<theme>/index.html), in any of its languages with ?lang=<lang>, and /themes/<theme>.md its Markdown
+version for coding agents (output/themes/<theme>.md), as text/markdown, /themes/<theme>.<lang>.md that of another
+language. /favicon.svg and /apple-touch-icon.png serve the site icons, and
 /sitemap.xml and /robots.txt the files for search engine crawlers, when a build with SITE_URL wrote them. The URLs
 mirror the output/ tree, so the relative links between the pages work. Only these files are served, nothing else
 from output/.
@@ -33,8 +34,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (CRAWLER_FILES, HOME_PAGE, OUTPUT, ROOT, SITE_ICONS, SRC, built_page, page_sources,
-                    theme_markdown, theme_names, theme_page)
+from common import (CRAWLER_FILES, HOME_PAGE, OUTPUT, ROOT, SITE_ICONS, SRC, built_page, lang_suffix, page_sources,
+                    theme_languages, theme_markdown, theme_names, theme_page)
 
 BUILD_SCRIPT = ROOT / "scripts" / "build_html.py"
 # Mirror the Makefile inputs of the HTML pages: everything under src/ (see source_snapshot()) plus the build
@@ -92,13 +93,15 @@ def requested_page(url_path):
 
 
 def requested_static_file(url_path):
-    """The built file served as is for a request path, a theme's Markdown version or a file of the site root, or None.
+    """The built file served as is for a request path, a theme's Markdown version in one of its languages or a file of
+    the site root, or None.
 
     The same whitelist as requested_page(): only the exact URL of a known file is served.
     """
     for theme in theme_names():
-        if url_path == f"/themes/{theme}.md":
-            return built_page(theme_markdown(theme))
+        for lang in theme_languages(theme):
+            if url_path == f"/themes/{theme}{lang_suffix(lang)}.md":
+                return built_page(theme_markdown(theme, lang))
     for name in (*SITE_ICONS, *CRAWLER_FILES):
         if url_path == f"/{name}":
             return OUTPUT / name

@@ -15,6 +15,14 @@ which find the rest of the text inside JavaScript only. The frames are captured 
 transcript never shows in a video. The <title> of a built theme page also gets the site name, "<title> | Temporal
 Shorts", for browser tabs and search results; the home page title starts with it already.
 
+A theme with dictionaries (src/themes/<theme>/i18n/<lang>.js) plays in each of its languages from the same page, with
+?lang=<lang>. Its page also links to the Markdown version of each other language, /themes/<theme>.<lang>.md, copied
+from src/themes/<theme>.<lang>.md, and holds a JSON block, <script type="application/json" id="page-languages">,
+from which the player takes the head and transcript of the page in that language: its title, description,
+canonical URL, structured data and transcript, read from the dictionary (the page head texts) and from that
+language's Markdown version. The build exits when a head text has no translation or a Markdown version is missing.
+On the home page, the card of such a theme lists its languages, e.g. EN · FR.
+
 The site icon, src/favicon.svg, and its PNG version for phones, src/apple-touch-icon.png, written by
 `make social`, are copied to the root of output/, and every page links to them by absolute path.
 
@@ -22,10 +30,12 @@ Link previews on social networks need absolute URLs: when the SITE_URL environme
 the deployed site, set by the Pages workflow, each page also gets a canonical link and the link preview tags of
 social networks (Open Graph, X card), then structured data for search engines (JSON-LD): the home page as a
 WebSite of the listed themes, each theme page as a LearningResource, its audience from <meta name="audience">, with
-its breadcrumb trail. These keep the bare title. output/ also gets a sitemap.xml of the home page and the listed
-themes, and a robots.txt that points to it. Each sitemap URL carries as <lastmod> the date of the last commit that
-changed the page's own content (src/index.html; a theme folder and its Markdown version), read with git; a
-shallow clone or a tree without git gets none. Without SITE_URL, the pages are built with none of these, and the
+its breadcrumb trail. These keep the bare title. A theme page with other languages also gets hreflang links to the
+URL of each language, and no static canonical link: the player sets the one of the language it plays. output/ also
+gets a sitemap.xml of the home page and the listed themes in each of their languages, and a robots.txt that points
+to it. Each sitemap URL carries as <lastmod> the date of the last commit that changed the page's own content
+(src/index.html; a theme folder, which holds its dictionaries, and its Markdown version in that language), read with
+git; a shallow clone or a tree without git gets none. Without SITE_URL, the pages are built with none of these, and the
 build deletes the sitemap.xml and robots.txt of an earlier one. Standard library only.
 
   python scripts/build_html.py
@@ -42,8 +52,9 @@ from html import escape, unescape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (CRAWLER_FILES, HOME_PAGE, OUTPUT, ROOT, SITE_ICONS, SRC, built_page, page_sources,
-                    theme_markdown, theme_names, theme_page)
+from common import (CRAWLER_FILES, HOME_PAGE, OUTPUT, ROOT, SITE_ICONS, SOURCE_LANG, SRC, built_page, head_key,
+                    lang_suffix, page_sources, read_translations, theme_dictionary, theme_languages, theme_markdown,
+                    theme_names, theme_page)
 
 SITE_NAME = "Temporal Shorts"
 # The preview image of a page lives next to it, in src/ and output/ alike, so its URL is the page URL + this name.
@@ -54,7 +65,6 @@ SOCIAL_IMAGE_WIDTH, SOCIAL_IMAGE_HEIGHT = 1200, 630
 # official Temporal site.
 SCHEMA_CONTEXT = "https://schema.org"
 AUTHOR = {"@type": "Person", "name": "Alexandre Roman", "url": "https://www.linkedin.com/in/alexandre-roman"}
-LANGUAGE = "en"
 LEARNING_RESOURCE_TYPE = "Animated explainer video"
 # What each theme's video is about, besides Temporal itself: one or two topics per theme, which a new theme adds.
 THEME_TOPICS = {
@@ -98,6 +108,11 @@ HIDDEN_CARD = re.compile(r'^[ \t]*' + HIDDEN_LINK_TAG + r'.*?</a>[ \t]*\n',
                          re.DOTALL | re.MULTILINE | re.IGNORECASE)
 # The theme a home page card links to, e.g. themes/meet-temporal/.
 CARD_THEME = re.compile(r'\shref="themes/([^/"]+)/"')
+# A whole home page card: its opening tag, with the theme in group 2, and its content in group 1; then, in group 3,
+# the whitespace and </a> that close it. Cards hold no nested <a>, so the card ends at the first </a>.
+CARD = re.compile(r'(<a(?=\s)[^>]*\shref="themes/([^/"]+)/"[^>]*>.*?)(\s*</a>)', re.DOTALL)
+# Shown between the language codes of a card, e.g. EN · FR.
+LANGUAGE_SEPARATOR = " \u00b7 "
 
 # Absolute paths from the site root, like the player's home button: the site is served at a domain root.
 ICON_LINKS = """
@@ -105,10 +120,11 @@ ICON_LINKS = """
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">"""
 
 # The blocks of a theme's Markdown version (see export_markdown.py), separated by blank lines: the # title and the
-# ## chapter headings, the "[Watch ...](...)" links to the player, and paragraphs of prose, the last of a chapter
-# possibly its "Sources: [label](url), ..." line.
+# ## chapter headings, the "[Watch ...](/themes/...)" links to the player, and paragraphs of prose, the last of a
+# chapter possibly its "Sources: [label](url), ..." line. A link to the player is told by its URL, an absolute path
+# from the site root, rather than by its label, which another language translates.
 MARKDOWN_HEADING = re.compile(r"(#+) (.+)")
-WATCH_LINK = re.compile(r"\[Watch [^\]]*\]\([^)]*\)")
+PLAYER_LINK = re.compile(r"\[[^\]]*\]\(/themes/[^)]*\)")
 # An inline link, [text](url), its text in group 1. Prose escapes its brackets (\[), which the lookbehind skips.
 MARKDOWN_LINK = re.compile(r"(?<!\\)\[((?:\\.|[^\\\]])*)\]\([^)\s]*\)")
 # A backslash escape: in CommonMark, a backslash before any ASCII punctuation character stands for that character.
@@ -226,22 +242,54 @@ def insert_after_description(html, tags):
     return html[:description_end] + tags + html[description_end:]
 
 
-def markdown_link(theme):
-    """The link to the theme's Markdown version.
+def translated_languages(theme):
+    """The languages of a theme other than English: those of its dictionaries, in the order of theme_languages()."""
+    return [lang for lang in theme_languages(theme) if lang != SOURCE_LANG]
 
-    At the top of <head>, as an agent may read only the start of a page that the inlined fonts make large. The
-    href is an absolute path from the site root, /themes/<theme>.md, like the player's home button: the site is
-    served at a domain root.
+
+def language_url(url, lang):
+    """The URL of a theme page in a language: the page URL in English, else the page URL and ?lang=<lang>."""
+    if lang == SOURCE_LANG:
+        return url
+    return f"{url}?lang={lang}"
+
+
+def markdown_url(theme, lang=SOURCE_LANG):
+    """The absolute path of a theme's Markdown version in a language: /themes/<theme>.md, /themes/<theme>.<lang>.md.
+
+    An absolute path from the site root, like the player's home button: the site is served at a domain root.
     """
-    return f'\n<link rel="alternate" type="text/markdown" href="/themes/{theme}.md">'
+    return f"/themes/{theme}{lang_suffix(lang)}.md"
+
+
+def markdown_links(theme):
+    """The links to the theme's Markdown versions: the English one, then one per other language, with its hreflang.
+
+    At the top of <head>, as an agent may read only the start of a page that the inlined fonts make large.
+    """
+    links = f'\n<link rel="alternate" type="text/markdown" href="{markdown_url(theme)}">'
+    for lang in translated_languages(theme):
+        links += f'\n<link rel="alternate" type="text/markdown" hreflang="{lang}" href="{markdown_url(theme, lang)}">'
+    return links
+
+
+def language_links(url, languages):
+    """The hreflang links of a page that plays in several languages: one per language, then x-default, English."""
+    links = ""
+    for lang in languages:
+        links += f'\n<link rel="alternate" hreflang="{lang}" href="{language_url(url, lang)}">'
+    return links + f'\n<link rel="alternate" hreflang="x-default" href="{url}">'
+
+
+def canonical_link(url):
+    return f'\n<link rel="canonical" href="{url}">'
 
 
 def social_tags(url, title, description):
-    """The canonical link and the link preview tags of social networks (Open Graph, X card) of the page at url."""
+    """The link preview tags of social networks (Open Graph, X card) of the page at url."""
     title = attribute(title)
     description = attribute(description)
     return f"""
-<link rel="canonical" href="{url}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{SITE_NAME}">
 <meta property="og:title" content="{title}">
@@ -267,27 +315,30 @@ def home_structured_data(site, description):
         "name": SITE_NAME,
         "url": public_url(HOME_PAGE, site),
         "description": description,
-        "inLanguage": LANGUAGE,
+        "inLanguage": SOURCE_LANG,
         "author": AUTHOR,
         "publisher": AUTHOR,
         "hasPart": parts,
     }
 
 
-def theme_structured_data(theme, site, title, description, audience):
-    """A theme page as a schema.org LearningResource, part of the site, and the breadcrumb trail from the home page."""
+def theme_structured_data(theme, site, title, description, audience, lang=SOURCE_LANG):
+    """A theme page in a language as a schema.org LearningResource, part of the site, and the breadcrumb trail from
+    the home page."""
     topics = THEME_TOPICS.get(theme)
     if topics is None:
         sys.exit(f"ERROR: {theme} has no entry in THEME_TOPICS (scripts/build_html.py): add the topics of its video")
-    url = public_url(theme_page(theme), site)
+    page_url = public_url(theme_page(theme), site)
+    url = language_url(page_url, lang)
     home_url = public_url(HOME_PAGE, site)
     resource = {
         "@type": "LearningResource",
         "name": title,
         "description": description,
         "url": url,
-        "image": f"{url}{SOCIAL_IMAGE}",
-        "inLanguage": LANGUAGE,
+        # One preview image for every language: link preview crawlers run no JavaScript.
+        "image": f"{page_url}{SOCIAL_IMAGE}",
+        "inLanguage": lang,
         "learningResourceType": LEARNING_RESOURCE_TYPE,
         "about": [{"@type": "Thing", "name": topic} for topic in ["Temporal", *topics]],
         "audience": {"@type": "Audience", "audienceType": audience},
@@ -304,31 +355,48 @@ def theme_structured_data(theme, site, title, description, audience):
     return {"@context": SCHEMA_CONTEXT, "@graph": [resource, breadcrumbs]}
 
 
+def script_json(data):
+    """JSON text safe inside an HTML <script> block."""
+    # A literal "</" could close the block early, as in inline_scripts(); "<\/" means the same in JSON.
+    return json.dumps(data, indent=2, ensure_ascii=False).replace("</", "<\\/")
+
+
 def structured_data_script(data):
     """A JSON-LD block holding structured data for search engines."""
-    # A literal "</" could close the block early, as in inline_scripts(); "<\/" means the same in JSON.
-    text = json.dumps(data, indent=2, ensure_ascii=False).replace("</", "<\\/")
-    return f'\n<script type="application/ld+json">\n{text}\n</script>'
+    return f'\n<script type="application/ld+json">\n{script_json(data)}\n</script>'
 
 
 def head_tags(source, site, title, description, audience):
     """The tags the build adds right after the description, at the top of <head>; the ones with URLs need a site.
 
-    In this order: the site icons, the theme's Markdown version, the canonical link and the link preview tags,
-    then the structured data. They go ahead of the inlined fonts and scripts: link preview crawlers, such as Slack's,
-    read only the start of a page.
+    In this order: the site icons, the theme's Markdown versions, the hreflang links of a theme with several
+    languages, the canonical link and the link preview tags, then the structured data. They go ahead of the inlined
+    fonts and scripts: link preview crawlers, such as Slack's, read only the start of a page.
     """
     tags = ICON_LINKS
+    languages = [SOURCE_LANG]
     if source != HOME_PAGE:
-        tags += markdown_link(source.parent.name)
+        languages = theme_languages(source.parent.name)
+        tags += markdown_links(source.parent.name)
     if not site:
         return tags
-    tags += social_tags(public_url(source, site), title, description)
+    url = public_url(source, site)
+    if len(languages) > 1:
+        # One static page serves every language: the player sets the canonical link of the language it plays.
+        tags += language_links(url, languages)
+    else:
+        tags += canonical_link(url)
+    tags += social_tags(url, title, description)
     if source == HOME_PAGE:
         data = home_structured_data(site, description)
     else:
         data = theme_structured_data(source.parent.name, site, title, description, audience)
     return tags + structured_data_script(data)
+
+
+def suffixed_title(title):
+    """The title of a theme page in browser tabs and search results: "<title> | Temporal Shorts"."""
+    return f"{title} | {SITE_NAME}"
 
 
 def add_title_suffix(html, title):
@@ -337,16 +405,63 @@ def add_title_suffix(html, title):
     The home page title starts with it already. The link preview tags and the structured data keep the bare title,
     next to their own site name.
     """
-    suffixed = f"<title>{escape(title, quote=False)} | {SITE_NAME}</title>"
+    suffixed = f"<title>{escape(suffixed_title(title), quote=False)}</title>"
     return TITLE_TAG.sub(lambda match: suffixed, html, count=1)
 
 
-def markdown_version(theme):
-    """The theme's Markdown version, written by `make markdown` and committed; exit if it is missing."""
-    markdown = theme_markdown(theme)
+def markdown_version(theme, lang=SOURCE_LANG):
+    """The theme's Markdown version in a language, written by `make markdown` and committed; exit if it is missing."""
+    markdown = theme_markdown(theme, lang)
     if not markdown.is_file():
-        sys.exit(f"ERROR: missing Markdown version {markdown}\nRun `make markdown` to write it, then commit it.")
+        sys.exit(f"ERROR: missing Markdown version {markdown}\n"
+                 f"Run `make markdown THEME={theme} LANGS={lang}` to write it, then commit it.")
     return markdown
+
+
+def head_translation(theme, lang, translations, what, text):
+    """The translation of a page head text (what: its tag) from the theme's dictionary in lang; exit if it is
+    missing or empty."""
+    key = head_key(text)
+    translation = " ".join(translations.get(key, "").split())
+    if not translation:
+        dictionary = theme_dictionary(theme, lang).relative_to(ROOT)
+        sys.exit(f"ERROR: {dictionary}: missing or empty translation of the page {what}, key {key!r}\n"
+                 f"Run `make i18n THEME={theme} LANGS={lang}` to list the missing entries.")
+    return translation
+
+
+def page_languages(theme, site, title, description, audience):
+    """The head and transcript of a theme page in each language other than English, by language code.
+
+    The player of a page opened with ?lang=<lang> takes them from the JSON block of page_languages_script(). Each
+    language holds its title with the site name, description, canonical URL and structured data (both None without
+    a site), the transcript built from its Markdown version, and the path of that version.
+    """
+    languages = {}
+    for lang in translated_languages(theme):
+        translations = read_translations(theme, lang)
+        lang_title = head_translation(theme, lang, translations, "<title>", title)
+        lang_description = head_translation(theme, lang, translations, '<meta name="description">', description)
+        lang_audience = head_translation(theme, lang, translations, '<meta name="audience">', audience)
+        canonical = None
+        structured_data = None
+        if site:
+            canonical = language_url(public_url(theme_page(theme), site), lang)
+            structured_data = theme_structured_data(theme, site, lang_title, lang_description, lang_audience, lang)
+        languages[lang] = {
+            "title": suffixed_title(lang_title),
+            "description": lang_description,
+            "canonical": canonical,
+            "structuredData": structured_data,
+            "transcript": transcript_html(markdown_version(theme, lang)),
+            "markdown": markdown_url(theme, lang),
+        }
+    return languages
+
+
+def page_languages_script(languages):
+    """The JSON block of page_languages(), read by the player: data only, which inline_scripts() leaves alone."""
+    return f'<script type="application/json" id="page-languages">\n{script_json(languages)}\n</script>\n'
 
 
 def markdown_text(text):
@@ -365,7 +480,7 @@ def transcript_html(markdown):
     """
     elements = []
     for block in markdown.read_text(encoding="utf-8").strip().split("\n\n"):
-        if WATCH_LINK.fullmatch(block):
+        if PLAYER_LINK.fullmatch(block):
             continue
         heading = MARKDOWN_HEADING.fullmatch(block)
         if heading is None:
@@ -384,12 +499,13 @@ def transcript_html(markdown):
     return f'{TRANSCRIPT_TAG} style="{TRANSCRIPT_STYLE}">\n{body}\n</article>\n'
 
 
-def add_transcript(html, source, markdown):
-    """Insert the transcript at the start of the scripts of <body>, after the stage, out of sight.
+def add_transcript(html, source, markdown, languages=None):
+    """Insert the transcript at the start of the scripts of <body>, after the stage, out of sight, followed by the
+    JSON block of the other languages, if any.
 
     The scenes hold the text of a theme inside JavaScript, which search engines may not run: the transcript gives
     them that text as HTML. Only the built pages carry it: the frames are captured from src/, so it never shows in a
-    video.
+    video. The JSON block goes before the scripts too: boot(), in the last one, starts the player, which reads it.
     """
     body_start = html.find("<body")
     if body_start == -1:
@@ -398,7 +514,10 @@ def add_transcript(html, source, markdown):
     if first_script is None:
         sys.exit(f"ERROR: {source} has no <script src> in its <body>, before which the transcript goes")
     insert_at = first_script.start()
-    return html[:insert_at] + transcript_html(markdown) + html[insert_at:]
+    inserted = transcript_html(markdown)
+    if languages:
+        inserted += page_languages_script(languages)
+    return html[:insert_at] + inserted + html[insert_at:]
 
 
 def check_transcript(html):
@@ -442,17 +561,19 @@ def listed_themes():
     return [theme for theme in theme_names() if theme not in hidden]
 
 
-def page_content_paths(source):
-    """The files and folders that hold a page's own content, whose last commit dates the page in the sitemap.
+def page_content_paths(source, lang=SOURCE_LANG):
+    """The files and folders that hold a page's own content in a language, whose last commit dates the page in the
+    sitemap.
 
-    The home page is src/index.html; a theme page is its folder, src/themes/<theme>/ (its page, scenes and
-    helpers), and its Markdown version, src/themes/<theme>.md. The shared sources (engine.js, styles.css,
-    shared.js, assets) are left out on purpose: <lastmod> tells of a change of the page's own content.
+    The home page is src/index.html; a theme page is its folder, src/themes/<theme>/ (its page, scenes, helpers and
+    dictionaries), and its Markdown version in that language, src/themes/<theme>[.<lang>].md. The shared sources
+    (engine.js, styles.css, shared.js, assets) are left out on purpose: <lastmod> tells of a change of the page's own
+    content.
     """
     if source == HOME_PAGE:
         return [HOME_PAGE]
     theme = source.parent.name
-    return [source.parent, theme_markdown(theme)]
+    return [source.parent, theme_markdown(theme, lang)]
 
 
 def git(*args):
@@ -466,8 +587,9 @@ def git(*args):
     return result.stdout.strip()
 
 
-def last_change_dates(pages):
-    """The committer date of the last commit that changed each page's own content, by page; None without git history.
+def last_change_dates(entries):
+    """The committer date of the last commit that changed each page's own content, by (page, language) entry; None
+    without git history.
 
     Dates come from commits only: uncommitted changes are ignored, and a page whose content no commit touches gets
     None. A shallow clone, such as the default checkout of GitHub Actions, holds a single commit, whose date would
@@ -481,27 +603,31 @@ def last_change_dates(pages):
         print("Skipped <lastmod> in sitemap.xml: the clone is shallow, its dates are not those of the last changes")
         return None
     dates = {}
-    for page in pages:
-        paths = [str(path.relative_to(ROOT)) for path in page_content_paths(page)]
+    for page, lang in entries:
+        paths = [str(path.relative_to(ROOT)) for path in page_content_paths(page, lang)]
         # Strict ISO 8601 with the committer's offset, e.g. 2026-10-13T10:15:00+02:00: a W3C datetime.
-        dates[page] = git("log", "-1", "--format=%cI", "--", *paths) or None
+        dates[page, lang] = git("log", "-1", "--format=%cI", "--", *paths) or None
     return dates
 
 
 def sitemap(site):
-    """The sitemap of the home page and the listed theme pages; the unlisted themes stay out of search engines' way.
+    """The sitemap of the home page and the listed theme pages, each in every language (?lang=<lang>); the unlisted
+    themes stay out of search engines' way.
 
     Each URL carries the date of the last commit that changed the page's own content as <lastmod>, when the git
     history gives it (see last_change_dates()).
     """
-    pages = [HOME_PAGE, *(theme_page(theme) for theme in listed_themes())]
-    dates = last_change_dates(pages) or {}
+    entries = [(HOME_PAGE, SOURCE_LANG)]
+    for theme in listed_themes():
+        entries += [(theme_page(theme), lang) for lang in theme_languages(theme)]
+    dates = last_change_dates(entries) or {}
     lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for page in pages:
+    for page, lang in entries:
         lastmod = ""
-        if dates.get(page):
-            lastmod = f"<lastmod>{dates[page]}</lastmod>"
-        lines.append(f"  <url><loc>{escape(public_url(page, site))}</loc>{lastmod}</url>")
+        if dates.get((page, lang)):
+            lastmod = f"<lastmod>{dates[page, lang]}</lastmod>"
+        url = language_url(public_url(page, site), lang)
+        lines.append(f"  <url><loc>{escape(url)}</loc>{lastmod}</url>")
     lines.append("</urlset>")
     return "\n".join(lines) + "\n"
 
@@ -540,6 +666,23 @@ def drop_hidden_cards(html):
     return HIDDEN_CARD.sub("", html)
 
 
+def add_card_languages(html):
+    """Add the language codes, e.g. EN · FR, after the text of each home page card whose theme has several.
+
+    Plain labels, no links: the card is a link already, and the player switches the language.
+    """
+    def replace(match):
+        content, theme, closing = match.groups()
+        languages = theme_languages(theme)
+        if len(languages) == 1:
+            return match.group(0)
+        codes = LANGUAGE_SEPARATOR.join(lang.upper() for lang in languages)
+        label = f'\n      <span class="theme-langs" aria-label="Languages">{codes}</span>'
+        return content + label + closing
+
+    return CARD.sub(replace, html)
+
+
 def check_no_hidden_cards(html):
     # Searches for the opening tag alone: a card that drop_hidden_cards() missed, e.g. sharing a line with another
     # tag, would otherwise leak the link to an unlisted theme.
@@ -564,21 +707,25 @@ def build_page(source, site):
     # Read with or without a site, so that a page missing one of them fails on pull requests too.
     title = page_title(html, source)
     description = page_text(html, source, DESCRIPTION_TAG, '<meta name="description" content="...">')
+    languages = None
     if source == HOME_PAGE:
         audience = None
         markdown = None
         html = drop_hidden_cards(html)
         check_no_hidden_cards(html)
+        html = add_card_languages(html)
     else:
+        theme = source.parent.name
         audience = page_text(html, source, AUDIENCE_TAG, '<meta name="audience" content="...">')
-        markdown = markdown_version(theme=source.parent.name)
+        markdown = markdown_version(theme)
+        languages = page_languages(theme, site, title, description, audience)
     html = insert_after_description(html, head_tags(source, site, title, description, audience))
     if markdown is not None:
         html = add_title_suffix(html, title)
     html = inline_assets(html)
     # After the assets: a subtitle that mentions an assets/ path must stay text.
     if markdown is not None:
-        html = add_transcript(html, source, markdown)
+        html = add_transcript(html, source, markdown, languages)
         check_transcript(html)
     html = inline_stylesheets(html, source.parent)
     html = inline_scripts(html, source.parent)
@@ -591,6 +738,9 @@ def build_page(source, site):
     copy_social_image(source, out)
     if markdown is not None:
         shutil.copyfile(markdown, built_page(markdown))
+        for lang in languages:
+            translated = theme_markdown(source.parent.name, lang)
+            shutil.copyfile(translated, built_page(translated))
     out.write_text(html, encoding="utf-8")
     print(f"{out} ({out.stat().st_size / 1024:.0f} KB)")
 
