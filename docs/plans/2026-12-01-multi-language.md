@@ -86,13 +86,13 @@ language an edit of every scene file.
 
 ### Outputs and make targets
 
-| Output | English | Other language |
-|---|---|---|
-| Video | `output/<theme>.mp4` | `output/<theme>.<lang>.mp4` |
-| No subtitles | `output/<theme>-nosubs.mp4` | `output/<theme>.<lang>-nosubs.mp4` |
-| SRT | `output/<theme>.srt` | `output/<theme>.<lang>.srt` |
-| Markdown | `src/themes/<theme>.md` | `src/themes/<theme>.<lang>.md` |
-| Voice clips | `voice/` | `voice/<lang>/` |
+| Output       | English                     | Other language `<l>`            |
+| ------------ | --------------------------- | ------------------------------- |
+| Video        | `output/<theme>.mp4`        | `output/<theme>.<l>.mp4`        |
+| No subtitles | `output/<theme>-nosubs.mp4` | `output/<theme>.<l>-nosubs.mp4` |
+| SRT          | `output/<theme>.srt`        | `output/<theme>.<l>.srt`        |
+| Markdown     | `src/themes/<theme>.md`     | `src/themes/<theme>.<l>.md`     |
+| Voice clips  | `voice/`                    | `voice/<l>/`                    |
 
 - `LANGS=<codes>` narrows every target next to `THEME=` (`LANG` is a shell
   locale variable, so it cannot be the name); empty means every language of
@@ -118,7 +118,7 @@ folder of another language.
 Per theme and translated language, it fails on: a dictionary not listed by
 the page or listed but missing; a parse error; missing entries (subtitles,
 titles, sources, head keys, and the `tr()` keys met while rendering a
-sample frame per subtitle); unused entries; placeholders that differ from
+frame every 0.1 s); unused entries; placeholders that differ from
 the key; characters outside the Fontsource `latin` subset of the brand
 fonts; visible text left in English (a text node visible in both languages
 at the same subtitle, with a letter, outside `[translate="no"]`, and not a
@@ -184,7 +184,8 @@ Agents never commit; the coordinator commits each task by path.
   missing key -> `'Day 3'` and the key recorded as missing.
 - `trOptional(key) -> string | undefined`, records nothing missing.
 - `pageLanguages() -> string[]`, e.g. `['en', 'fr']`.
-- `i18nReport() -> { lang, languages, missing: string[], used: string[] }`.
+- `i18nReport() -> { lang, missing: string[], used: string[], shown:
+  string[] }` (`shown`: the strings `tr()` returned).
 - `buildAll()` translates `title`, subtitle `text` and `say`, and
   `sources[].label` before the timings.
 - `voiceOver({ ..., languages: { fr: {...} } })`; `VOICE` null for a
@@ -245,7 +246,8 @@ Everything of "Player and pages" on the build side; the JSON block is
 `<script type="application/json" id="page-languages">` before the first
 body script (the player reads it from `boot()`):
 `{ "fr": { "title", "description", "structuredData", "transcript" } }`;
-it exits when a head key or a language's Markdown file is missing. Serves `/themes/<theme>.<lang>.md`.
+it exits when a head key or a language's Markdown file is missing.
+Serves `/themes/<theme>.<lang>.md`.
 **Checks:** `make html` output unchanged for every theme page without
 translations (compare with a build of the start commit).
 
