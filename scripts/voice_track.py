@@ -3,6 +3,9 @@
 A theme opts in by calling voiceOver({...}) in its src/themes/<theme>/shared.js (see src/engine.js); `make voice`
 (scripts/voice.py) generates its clips in src/themes/<theme>/voice/, named after clip_name(), and the manifest
 voice/clips.js, whose durations drive the subtitle timings, and its optional music bed, named after music_name().
+Another language of the theme with a voice (voiceOver() `languages`) has its own clips, manifest and music bed in
+voice/<lang>/ (voice_dir()): the page language, read by voice_data(), picks the folder, so the callers pass no
+language.
 This module holds only what the MP4, SRT and Markdown outputs depend on, apart from the ElevenLabs client: editing
 the client rebuilds none of them (see the Makefile).
 """
@@ -16,7 +19,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import ROOT, THEMES_DIR
+from common import ROOT, SOURCE_LANG, THEMES_DIR
 
 # eleven_multilingual_v2 infers the language from the text and accepts no language_code: none is sent, nor hashed.
 MODELS_WITHOUT_LANGUAGE_CODE = {"eleven_multilingual_v2"}
@@ -60,10 +63,10 @@ SAMPLE_RATE = 48000
 OVERSAMPLED_RATE = 4 * SAMPLE_RATE
 AUDIO_BITRATE = "192k"
 
-# The voice-over of the page: its settings, the video length and every subtitle in playing order, or null for a
-# silent theme.
+# The voice-over of the page: its settings with the language the page plays in, the video length and every subtitle
+# in playing order, or null for a page without a voice. A page that does not load src/i18n.js plays in English.
 READ_VOICE = """VOICE && JSON.stringify({
-  config: VOICE,
+  config: {...VOICE, lang: typeof i18nReport === 'function' ? i18nReport().lang : 'en'},
   total: TOTAL,
   subs: scenes.flatMap(sc => sc.subs.map(s => ({start: s.start, spoken: s.spoken, voice: s.voice}))),
 })"""
@@ -72,16 +75,37 @@ READ_VOICE = """VOICE && JSON.stringify({
 # ---------- the page's voice-over
 
 def voice_data(page):
-    """The voice-over of the theme open in `page`: None when it has none (voiceOver() not called), else a dict with
-    its `config` (VOICE in engine.js), the video length `total` in seconds, and its `subs`, every subtitle in playing
-    order: start, spoken ('' for a silent one) and voice ({file, dur} of the clip the page used, or None)."""
+    """The voice-over of the theme open in `page`: None when it has none in the page language (voiceOver() not
+    called, or no `languages` entry for it), else a dict with its `config` (VOICE in engine.js, plus `lang`, the
+    language the page plays in, which picks the folder of the clips), the video length `total` in seconds, and its
+    `subs`, every subtitle in playing order: start, spoken ('' for a silent one) and voice ({file, dur} of the clip
+    the page used, or None)."""
     raw = page.evaluate(READ_VOICE)
     return None if raw is None else json.loads(raw)
 
 
-def voice_dir(theme):
-    """The folder of a theme's clips and their manifest."""
-    return THEMES_DIR / theme / "voice"
+def voice_dir(theme, lang="en"):
+    """The folder of a theme's clips, music bed and manifest in a language: voice/ in English, voice/<lang>/ in
+    another one. The subfolders of voice/ belong to the other languages, never to English."""
+    folder = THEMES_DIR / theme / "voice"
+    return folder if lang == SOURCE_LANG else folder / lang
+
+
+def config_dir(theme, config):
+    """The voice folder of the language a voice_data() config speaks."""
+    return voice_dir(theme, config["lang"])
+
+
+def voice_command(theme, config):
+    """The command that generates the clips of the config's language: LANGS=<lang> outside English."""
+    lang = config["lang"]
+    return f"make voice THEME={theme}" + ("" if lang == SOURCE_LANG else f" LANGS={lang}")
+
+
+def voice_label(theme, config):
+    """The theme as the messages name it: with its language outside English, e.g. "security (fr)"."""
+    lang = config["lang"]
+    return theme if lang == SOURCE_LANG else f"{theme} ({lang})"
 
 
 def spoken_subs(data):
@@ -128,7 +152,7 @@ def clip_hash(config, spoken):
 
 
 def clip_name(config, spoken):
-    """The file name of a clip in the theme's voice folder."""
+    """The file name of a clip in the voice folder of its language."""
     return clip_hash(config, spoken)[:HASH_LENGTH] + extension(config)
 
 
@@ -182,7 +206,7 @@ def clip_problem(theme, config, sub):
     are the subtitle timings.
     """
     name = clip_name(config, sub["spoken"])
-    path = voice_dir(theme) / name
+    path = config_dir(theme, config) / name
     if not path.is_file():
         return "no clip"
     if sub["voice"] is None or sub["voice"]["file"] != name:
@@ -210,7 +234,7 @@ def music_hash(config):
 
 
 def music_name(config):
-    """The file name of the music bed in the theme's voice folder, or None without music."""
+    """The file name of the music bed in the voice folder of its language, or None without music."""
     if config["music"] is None:
         return None
     return f"music-{music_hash(config)[:HASH_LENGTH]}{extension(config)}"
@@ -219,27 +243,30 @@ def music_name(config):
 def require_music(theme, data):
     """Exit unless a theme with a music bed has its track, at least as long as the video, and a voice to lay it
     under. Only the render needs it: the music changes no timing, so the SRT and Markdown exports do not check it."""
-    name = music_name(data["config"])
+    config = data["config"]
+    name = music_name(config)
     if name is None:
         return
+    label = voice_label(theme, config)
     if not spoken_subs(data):
-        sys.exit(f"ERROR: {theme}: a music bed plays under the voice, and no subtitle is spoken: remove the "
+        sys.exit(f"ERROR: {label}: a music bed plays under the voice, and no subtitle is spoken: remove the "
                  "voiceOver() music, or give a subtitle a voice")
-    path = voice_dir(theme) / name
+    path = config_dir(theme, config) / name
     if not path.is_file():
-        sys.exit(f"ERROR: {theme}: no music bed {name}\nrun: make voice THEME={theme}")
+        sys.exit(f"ERROR: {label}: no music bed {path.relative_to(ROOT)}\nrun: {voice_command(theme, config)}")
     duration = probe_duration(path)
     if duration + DURATION_TOLERANCE < data["total"]:
-        sys.exit(f"ERROR: {theme}: the music bed {name} lasts {duration:.1f}s, shorter than the video "
-                 f"({data['total']:.1f}s)\nrun: make voice THEME={theme}")
+        sys.exit(f"ERROR: {label}: the music bed {path.relative_to(ROOT)} lasts {duration:.1f}s, shorter than the "
+                 f"video ({data['total']:.1f}s)\nrun: {voice_command(theme, config)}")
 
 
 def require_clips(theme, data):
     """Exit with the list of offending subtitles unless every spoken subtitle of a voiced theme has its clip: the
     video, SRT and Markdown timings must be the voiced ones."""
+    config = data["config"]
     problems = []
     for sub in spoken_subs(data):
-        problem = clip_problem(theme, data["config"], sub)
+        problem = clip_problem(theme, config, sub)
         if problem:
             problems.append(f"  {sub['start']:7.2f}s  {problem}: {sub['spoken']}")
     if not problems:
@@ -247,8 +274,8 @@ def require_clips(theme, data):
     listed = problems[:LISTED_PROBLEMS]
     if len(problems) > LISTED_PROBLEMS:
         listed.append(f"  ... and {len(problems) - LISTED_PROBLEMS} more")
-    sys.exit(f"ERROR: {theme}: {len(problems)} subtitle(s) without an up-to-date voice clip:\n" + "\n".join(listed)
-             + f"\nrun: make voice THEME={theme}")
+    sys.exit(f"ERROR: {voice_label(theme, config)}: {len(problems)} subtitle(s) without an up-to-date voice clip:\n"
+             + "\n".join(listed) + f"\nrun: {voice_command(theme, config)}")
 
 
 # ---------- audio track
@@ -354,7 +381,7 @@ def build_audio_track(theme, data, out_path, start, end, workdir):
     subs = spoken_subs(data)
     if not subs:
         return None
-    folder = voice_dir(theme)
+    folder = config_dir(theme, config)
     workdir = Path(workdir)
     # The frame-rounded end of the video may pass TOTAL by up to half a frame: the track covers it too.
     length = max(total, end)
