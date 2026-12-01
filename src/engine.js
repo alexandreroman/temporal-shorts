@@ -351,8 +351,8 @@ const VOICE_OPTIONS = [
 const MUSIC_OPTIONS = ['prompt', 'modelId', 'level', 'duck', 'fadeIn', 'fadeOut'];
 
 // The voiceOver() config of the page language: the English config itself, or its `languages` entry merged over it,
-// with the entry's own lexicon only; null for a language without one, which is silent. Checks every entry, whatever
-// the page language.
+// with the entry's own language (default: its key) and lexicon only; null for a language without one, which is silent.
+// Checks every entry, whatever the page language.
 function voiceOfLanguage(config) {
   const languages = config?.languages ?? {};
   for (const [lang, options] of Object.entries(languages)) {
@@ -368,8 +368,9 @@ function voiceOfLanguage(config) {
   if (lang === 'en') return config;
   if (!Object.hasOwn(languages, lang)) return null;
   const options = languages[lang] ?? {};
-  // English respellings would mispronounce another language: a lexicon is never inherited
-  return { ...config, ...options, lexicon: options.lexicon ?? {} };
+  // The English language code would be sent with French text, and English respellings would mispronounce another
+  // language: neither is inherited
+  return { ...config, language: lang, ...options, lexicon: options.lexicon ?? {} };
 }
 
 // Opt the theme in to a voice-over. config: voiceId and modelId (required, ElevenLabs ids), language (ISO 639-1),
@@ -382,9 +383,9 @@ function voiceOfLanguage(config) {
 // A subtitle's optional `say` replaces its text for the voice; `say: ''` keeps it silent.
 // languages (default {}): the voice of each other language of the theme, { fr: { voiceId, language: 'fr', ... } },
 // each option above merged over this English config, which it inherits unless the entry gives it (music included:
-// `make voice` generates one track per language), except the lexicon, never inherited: the entry's own lexicon, or {}
-// without one. A language with no entry is silent: VOICE stays null on its page, and its subtitles keep their
-// autoDur() timing.
+// `make voice` generates one track per language), except the language, the entry's key unless the entry gives it,
+// and the lexicon, never inherited: the entry's own lexicon, or {} without one. A language with no entry is silent:
+// VOICE stays null on its page, and its subtitles keep their autoDur() timing.
 function voiceOver(config) {
   // An unknown key, such as a misspelled outputFormat, would silently fall back to a default
   const unknown = Object.keys(config ?? {}).filter(key => key !== 'languages' && !VOICE_OPTIONS.includes(key));

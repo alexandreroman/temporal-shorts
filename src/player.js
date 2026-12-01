@@ -317,7 +317,10 @@ function startPlayer() {
     const switchRecord = takeSwitchRecord();
     if (switchRecord) {
       applyPlaybackState(switchRecord);
-      const stop = presenterStops[switchRecord.stop];
+      // The viewer's own choices outlive the switch; a record without them keeps the defaults of its mode.
+      if (typeof switchRecord.subtitles === 'boolean') subtitlesShown = switchRecord.subtitles;
+      looping = switchRecord.looping === true;
+      const stop = stopTimeOf(switchRecord.stop);
       if (held && stop !== undefined) {
         time = stop;
       } else {
@@ -582,12 +585,33 @@ function startPlayer() {
   // next scene sets `holdBeforeEnd` (seconds, or (c, dur) => seconds, resolved by buildAll()) to hold that much
   // before its end instead, before that animation starts. When the scene stops changing well before a stop, the
   // player jumps to it as soon as the picture freezes (see skipStillToStop()).
-  const presenterStops = [];
-  for (const sc of scenes) {
-    for (const sub of sc.subs.slice(1)) presenterStops.push(sub.start - (sub.stopLead ?? 0));
-    presenterStops.push(sc.end - (sc.holdBeforeEnd ?? sc.fadeOut ?? SCENE_FADE));
+  // Each stop also says what it is, in terms that every language shares, so a language switch finds the held stop
+  // again (see switchLanguage()): its scene index, and its kind, 'cue' with its subtitle index or 'end'. The times,
+  // and so the sorted order, may differ from one language to another.
+  const stopPoints = [];
+  scenes.forEach((sc, scene) => {
+    sc.subs.forEach((subtitle, sub) => {
+      if (sub === 0) return;
+      stopPoints.push({ time: subtitle.start - (subtitle.stopLead ?? 0), scene, kind: 'cue', sub });
+    });
+    stopPoints.push({ time: sc.end - (sc.holdBeforeEnd ?? sc.fadeOut ?? SCENE_FADE), scene, kind: 'end' });
+  });
+  stopPoints.sort((a, b) => a.time - b.time);
+  const presenterStops = stopPoints.map(point => point.time);
+
+  // What the stop at time t is, { scene, kind, sub } (no sub for an 'end' stop); null when t is no stop.
+  function stopAt(t) {
+    const point = stopPoints.find(p => p.time === t);
+    if (!point) return null;
+    return { scene: point.scene, kind: point.kind, sub: point.sub };
   }
-  presenterStops.sort((a, b) => a - b);
+
+  // The time of a stop described by stopAt(), in the language of this page; undefined when it has no such stop.
+  function stopTimeOf(stop) {
+    if (!stop) return undefined;
+    const point = stopPoints.find(p => p.scene === stop.scene && p.kind === stop.kind && p.sub === stop.sub);
+    return point?.time;
+  }
 
   // The first stop in (from, to]: resuming from exactly a stop point moves on.
   function presenterStop(from, to) {
@@ -728,7 +752,8 @@ function startPlayer() {
     languageButton.append(code);
     const caret = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS.caret}</svg>`;
     languageButton.insertAdjacentHTML('beforeend', caret);
-    setLabel(languageButton, 'Language');
+    // The name of the language playing, as the menu writes it, so a screen reader announces it as the tooltip shows it
+    setLabel(languageButton, `Language: ${languageName(language)}`);
     // As for the controls: a mouse click leaves the focus where it is, so Space stays a global play/pause key.
     languageButton.addEventListener('mousedown', event => event.preventDefault());
     languageButton.addEventListener('click', event => {
@@ -736,6 +761,8 @@ function startPlayer() {
         closeLanguageMenu();
         return;
       }
+      // Opened from the keyboard after the controls hid, the menu would open inside them, invisible: show them.
+      wake();
       setLanguageMenuOpen(true);
       // A click from the keyboard (Enter or Space: no pointer, so detail 0) moves the focus into the menu, on the
       // language playing; a mouse click leaves it where it is.
@@ -771,10 +798,9 @@ function startPlayer() {
     item.lang = code;
     item.setAttribute('role', 'menuitem');
     if (code === language) item.setAttribute('aria-current', 'true');
-    const name = new Intl.DisplayNames([code], { type: 'language' }).of(code);
     const nameLabel = document.createElement('span');
     nameLabel.className = 'name';
-    nameLabel.textContent = name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
+    nameLabel.textContent = languageName(code);
     const codeLabel = document.createElement('span');
     codeLabel.className = 'code';
     codeLabel.textContent = code.toUpperCase();
@@ -786,6 +812,12 @@ function startPlayer() {
       closeLanguageMenu();
     });
     return item;
+  }
+
+  // The name of a language in that language, capitalized: 'English', 'Français'.
+  function languageName(code) {
+    const name = new Intl.DisplayNames([code], { type: 'language' }).of(code);
+    return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
   }
 
   function setLanguageMenuOpen(open) {
@@ -845,9 +877,10 @@ function startPlayer() {
   }
 
   // Before the link opens the page of the new language, record where the story stands, so that page opens on the
-  // same subtitle with the same playback state (see restoreStartState()). A held presenter stays held on the same
-  // stop: the stops are the same in every language, only their times differ. A click with a modifier key opens a
-  // new tab, which starts from the beginning: no record, which this page would otherwise read on its next load.
+  // same subtitle with the same playback state, subtitles and loop included (see restoreStartState()). A held
+  // presenter stays held on the same stop: every language has the same stops, recorded by what they are (see
+  // stopAt()), as their times and order may differ. A click with a modifier key opens a new tab, which starts from
+  // the beginning: no record, which this page would otherwise read on its next load.
   function switchLanguage(event, code) {
     if (code === language) {
       event.preventDefault();
@@ -857,11 +890,13 @@ function startPlayer() {
     const record = {
       language: code,
       ...storyPosition(time),
-      stop: held ? presenterStops.indexOf(time) : -1,
+      stop: held ? stopAt(time) : null,
       playing,
       speed,
       presenter,
       held,
+      subtitles: subtitlesShown,
+      looping,
     };
     try { sessionStorage.setItem(SWITCH_KEY, JSON.stringify(record)); } catch {}
   }

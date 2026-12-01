@@ -28,6 +28,9 @@ const DICTIONARIES = new Map();
 // read them with i18nReport() to check a dictionary.
 const usedKeys = new Set();
 const missingKeys = new Set();
+// The strings tr() returned, placeholders filled, in first-seen order: the scripts accept a visible text equal to one
+// of them as gone through tr(), so a label built from a template such as 'Day {n}' is not reported as untranslated.
+const shownTexts = new Set();
 // Set once the warning about a language with no dictionary is shown, so it shows once per page
 let unknownLanguageWarned = false;
 
@@ -72,13 +75,21 @@ function fillPlaceholders(text, vars) {
 // while a translation is in progress (the render, SRT and Markdown exports refuse it).
 function tr(key, vars = {}) {
   usedKeys.add(key);
-  if (playedLanguage() === 'en') return fillPlaceholders(key, vars);
+  const text = fillPlaceholders(translationOf(key), vars);
+  shownTexts.add(text);
+  return text;
+}
+
+// The translation of key in the page language: key itself in English, or when it has no translation (recorded as
+// missing)
+function translationOf(key) {
+  if (playedLanguage() === 'en') return key;
   const translation = DICTIONARIES.get(LANG).get(key);
   if (!translation) {
     missingKeys.add(key);
-    return fillPlaceholders(key, vars);
+    return key;
   }
-  return fillPlaceholders(translation, vars);
+  return translation;
 }
 
 // The translation of key in the page language, or undefined in English or when there is none: for a text with its
@@ -96,12 +107,14 @@ function pageLanguages() {
   return ['en', ...DICTIONARIES.keys()];
 }
 
-// The translation state of the page, JSON-serializable for the scripts (page.evaluate): the language it plays in and
-// the keys looked up so far, with those missing a translation
+// The translation state of the page, JSON-serializable for the scripts (page.evaluate): the language it plays in, the
+// keys looked up so far, with those missing a translation, and the strings tr() returned (shown), placeholders
+// filled: a visible text equal to one of them went through tr()
 function i18nReport() {
   return {
     lang: playedLanguage(),
     missing: [...missingKeys],
     used: [...usedKeys],
+    shown: [...shownTexts],
   };
 }
