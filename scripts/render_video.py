@@ -12,12 +12,14 @@ from multiprocessing import Pool
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import OUTPUT, add_lang_argument, add_theme_argument, check_lang, lang_suffix, open_page, warm_up
+from common import (OUTPUT, SOURCE_LANG, add_lang_argument, add_theme_argument, check_lang, lang_suffix,
+                    missing_translations_error, open_page, warm_up)
 from voice_track import build_audio_track, require_clips, require_music, voice_data
 from playwright.sync_api import sync_playwright
 
 
 def render_chunk(job):
+    """Render the frames [n0, n1) into one MP4 segment; return its path and the translations the page missed."""
     idx, theme, lang, n0, n1, fps, crf, subtitles, seg_path = job
     with sync_playwright() as pw:
         browser, page = open_page(pw, theme, lang)
@@ -45,8 +47,11 @@ def render_chunk(job):
         ff.stdin.close()
         if ff.wait() != 0:
             raise RuntimeError(f"ffmpeg failed to encode {seg_path.name}")
+        # open_page() checks the keys looked up while loading; a tr() key first looked up by a later frame shows up
+        # here only. Returned rather than raised: main() stops with the same message as open_page().
+        missing = page.evaluate("i18nReport().missing") if lang != SOURCE_LANG else []
         browser.close()
-    return seg_path
+    return seg_path, missing
 
 
 def main():
@@ -96,7 +101,13 @@ def main():
     print(f"Rendering {n1 - n0} frames ({(n1 - n0) / a.fps:.1f}s of {total:.1f}s) with {k} worker(s)…")
     t0 = time.time()
     with Pool(k) as pool:
-        segs = pool.map(render_chunk, jobs)
+        chunks = pool.map(render_chunk, jobs)
+    segs = [seg for seg, _ in chunks]
+    # Each key once, in first-seen order across the chunks
+    missing = list(dict.fromkeys(key for _, chunk_missing in chunks for key in chunk_missing))
+    if missing:
+        shutil.rmtree(segdir)
+        sys.exit(missing_translations_error(a.theme, a.lang, missing))
     lst = segdir / "list.txt"
     lst.write_text("".join(f"file '{s.name}'\n" for s in segs))
     # faststart moves the index (moov atom) to the front, so playback starts before the download ends.

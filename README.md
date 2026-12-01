@@ -494,9 +494,11 @@ translations('fr', {
 the timings:
 
 - the `text` of each subtitle
-- its `say`, for the voice: the dictionary entry of the English `say` when
-  there is one, else the translated `text` is spoken; `say: ''` stays
-  silent in every language
+- its `say`, for the voice: the English `say` is translated only when the
+  dictionary has an entry for it; else the voice reads the translated
+  `text`. `say: ''` stays silent in every language. `make i18n` never
+  lists `say` texts: add an entry by hand when the translated `text` needs
+  a spoken form
 - the chapter `title` of each scene
 - the `label` of each of its `sources`
 
@@ -551,14 +553,15 @@ it reports the new English texts as missing and the old ones as unused.
 
 **The translation check.** `make i18n` (`scripts/i18n_check.py`) checks
 every language of every theme, English aside; `THEME` and `LANGS` narrow
-it. It renders a sample frame per subtitle, in English and in the
-language, and fails on:
+it. It renders a frame every 0.1 s in the language, to collect the `tr()`
+keys the page looks up, and a sample frame per subtitle, in English and in
+the language, to compare their text. It fails on:
 
 - a dictionary the page does not list, or a listed one that does not
   exist; a dictionary that does not parse
 - missing entries, absent or empty: subtitles, chapter titles, source
-  labels, the `tr()` keys of the sample frames, the head keys and the
-  Markdown labels
+  labels, the `tr()` keys of any frame, the head keys and the Markdown
+  labels
 - unused entries
 - a translation whose `{name}` placeholders differ from its key's
 - characters the brand fonts lack (below)
@@ -567,8 +570,8 @@ language, and fails on:
   not a translation of the dictionary; each one is listed with its scene and
   its time in the language
 
-A `tr()` key or a label shown only between two sample frames escapes the
-check, and an entry used there alone reports as unused.
+A label shown only between two sample frames escapes the visible text
+check.
 
 **URLs and the player.** `?lang=<lang>` opens a theme page in a language,
 for example `http://localhost:8000/themes/<theme>/?lang=fr`; without it,
@@ -609,9 +612,11 @@ outputs of that language alone. Without make, each script takes
 `--lang <lang>`, English by default.
 
 **Voice-over in other languages.** The `languages` option of
-`voiceOver()` gives the voice of each other language, any option merged
-over the English config (a `lexicon` or `music` given replaces the
-English one):
+`voiceOver()` gives the voice of each other language, its options merged
+over the English config, but for the `lexicon`: a language never inherits
+the English one, as its fixes spell English sounds, and sets its own. The
+`music` settings are inherited, while each language gets its own music
+track, in its folder:
 
 ```js
 voiceOver({
@@ -647,15 +652,24 @@ of each language, with its `hreflang`. With `SITE_URL`, the build adds:
   `x-default` to the English page
 - one sitemap entry per language, its `<lastmod>` from the theme folder
   and the Markdown version of that language
-- no static canonical link: the player writes the canonical link of the
-  language it plays
+- no static canonical link: the player sets the canonical link of the
+  language it plays, English included, from these `hreflang` alternates
 
 The build embeds the head of each other language in a JSON block,
 `<script type="application/json" id="page-languages">`: on a `?lang=`
-page, the player sets `<html lang>`, the title, description, canonical
-link, structured data (with its `inLanguage`) and transcript of that
-language. The build stops when a head key has no translation or a
-Markdown version is missing.
+page, the player sets `<html lang>`, the title, description, structured
+data (with its `inLanguage`) and transcript of that language.
+
+**Languages in progress.** The build publishes a language once it is
+complete: the page lists its dictionary, every entry is translated, the
+head keys included, and `src/themes/<theme>.<lang>.md` exists. `make html`
+and CI stop on an incomplete language, naming it and the reason.
+`make serve` builds in draft mode, `HTML_DRAFTS=1`, to show a language in
+progress: it leaves the language out of the built page (no `hreflang`,
+sitemap entry, Markdown link or JSON entry) with one warning line, and
+`?lang=<lang>` plays what is translated so far, under the English head,
+once the page lists the dictionary. A draft build leaves
+`output/index.html` up to date: run `make -B html` to check a strict one.
 
 **Known limits.**
 
@@ -721,9 +735,10 @@ is a link that opens in a new tab, paused or playing. The frozen `?t=`
 frames never show it, so the videos have no such link.
 
 `make serve` serves the home page on `/` and each player on
-`/themes/<theme>/`, over HTTP on `127.0.0.1` (rebuilding them first if
-needed), on port 8000 by default (`CASPER_PORT` in a Casper workspace);
-override it with `make serve PORT=9000`.
+`/themes/<theme>/`, over HTTP on `127.0.0.1` (building them first, in
+draft mode: see [Languages](#languages)), on port 8000 by default
+(`CASPER_PORT` in a Casper workspace); override it with
+`make serve PORT=9000`.
 
 A `#t=<time>` fragment opens a player paused at that time, in seconds
 (`70`, `70.5`) or `m:ss` as in the time label (`1:10`, `1:10.5`), for

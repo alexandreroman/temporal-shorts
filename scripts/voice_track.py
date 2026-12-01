@@ -64,9 +64,9 @@ OVERSAMPLED_RATE = 4 * SAMPLE_RATE
 AUDIO_BITRATE = "192k"
 
 # The voice-over of the page: its settings with the language the page plays in, the video length and every subtitle
-# in playing order, or null for a page without a voice. A page that does not load src/i18n.js plays in English.
+# in playing order, or null for a page without a voice.
 READ_VOICE = """VOICE && JSON.stringify({
-  config: {...VOICE, lang: typeof i18nReport === 'function' ? i18nReport().lang : 'en'},
+  config: {...VOICE, lang: i18nReport().lang},
   total: TOTAL,
   subs: scenes.flatMap(sc => sc.subs.map(s => ({start: s.start, spoken: s.spoken, voice: s.voice}))),
 })"""

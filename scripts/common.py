@@ -142,10 +142,68 @@ def translate(translations, key, **values):
     return PLACEHOLDER.sub(lambda match: str(values.get(match.group(1), match.group(0))), text)
 
 
+# The page head texts that a dictionary translates, as the HTML build and the translation check read them: the
+# <title>, the description, the audience (who the video is for) and the markdown-title (the name of the video).
+TITLE_TAG = re.compile(r"<title>(.*?)</title>", re.DOTALL)
+DESCRIPTION_TAG = re.compile(r'<meta name="description" content="([^"]*)">')
+AUDIENCE_TAG = re.compile(r'<meta name="audience" content="([^"]*)">')
+MARKDOWN_TITLE_TAG = re.compile(r'<meta name="markdown-title" content="([^"]*)">')
+HEAD_TAGS = (TITLE_TAG, DESCRIPTION_TAG, AUDIENCE_TAG, MARKDOWN_TITLE_TAG)
+
+
 def head_key(text):
     """The dictionary key of a page head text (title, description, audience, markdown-title): its whitespace runs
     collapsed to one space, stripped."""
     return " ".join(text.split())
+
+
+def page_head_keys(html):
+    """The dictionary keys of the head texts of a page, in the order of HEAD_TAGS, entities decoded; a text the page
+    lacks has none."""
+    keys = []
+    for pattern in HEAD_TAGS:
+        match = pattern.search(html)
+        if match:
+            keys.append(head_key(unescape(match.group(1))))
+    return keys
+
+
+# The script tags of a page, in order, by their src: ../../engine.js, i18n/fr.js, scenes/01-intro.js...
+SCRIPT_TAG = re.compile(r'<script src="([^"]+)"></script>')
+# A dictionary in the src of a script tag, e.g. i18n/fr.js, its language code captured
+DICTIONARY_SRC = re.compile(r"^i18n/([a-z]{2})\.js$")
+RUNTIME_SRC = "../../i18n.js"
+SHARED_SRC = "../../shared.js"
+
+
+def dictionary_tag_problem(lang, scripts):
+    """The problem of the script tag of a language's dictionary in a page's script list, or None: unlisted, or out
+    of place (it goes after ../../i18n.js and before ../../shared.js)."""
+    own = f"i18n/{lang}.js"
+    if own not in scripts:
+        return f'the page does not list <script src="{own}"></script>'
+    if not (RUNTIME_SRC in scripts and SHARED_SRC in scripts
+            and scripts.index(RUNTIME_SRC) < scripts.index(own) < scripts.index(SHARED_SRC)):
+        return f"the page lists {own} out of place: after {RUNTIME_SRC} and before {SHARED_SRC}"
+    return None
+
+
+def page_script_problems(theme, lang, scripts):
+    """The problems of a theme page's script list for a language: its dictionary unlisted or out of place, a
+    dictionary file of the theme unlisted, a listed dictionary with no file."""
+    problems = []
+    own_problem = dictionary_tag_problem(lang, scripts)
+    if own_problem:
+        problems.append(own_problem)
+    own = f"i18n/{lang}.js"
+    listed = {src for src in scripts if DICTIONARY_SRC.match(src)}
+    files = {f"i18n/{path.name}" for path in (THEMES_DIR / theme / "i18n").glob("*.js")}
+    # the language's own dictionary, unlisted, is reported above
+    for src in sorted(files - listed - {own}):
+        problems.append(f"the page does not list {src}, a dictionary of the theme")
+    for src in sorted(listed - files):
+        problems.append(f"the page lists {src}, which does not exist")
+    return problems
 
 # Resolves to the number of loaded font faces. A missing font file rejects its load: catch it so that
 # check_fonts() can report the count instead of a bare network error.
@@ -191,10 +249,10 @@ def check_lang(theme, lang):
         sys.exit(f"ERROR: {theme} has no language {lang!r}: its languages are {', '.join(languages)}")
 
 
-def page_url(theme, lang="en", t=0):
-    """The file:// URL of the theme page, frozen at t seconds: `?t=<t>`, then `&lang=<lang>` for a language other
-    than English, so that English URLs stay unchanged."""
-    query = f"?t={t}"
+def page_url(theme, lang="en"):
+    """The file:// URL of the theme page, frozen at t=0: `?t=0`, then `&lang=<lang>` for a language other than
+    English, so that English URLs stay unchanged."""
+    query = "?t=0"
     if lang != SOURCE_LANG:
         query += f"&lang={lang}"
     return theme_page(theme).as_uri() + query
@@ -212,20 +270,22 @@ def check_fonts(page):
         sys.exit(f"ERROR: only {loaded}/4 brand fonts loaded. Run `make setup` (fonts go in src/fonts/).")
 
 
+def missing_translations_error(theme, lang, missing):
+    """The error message of a page that missed translations, naming the first few missing keys."""
+    shown = ", ".join(repr(key) for key in missing[:MISSING_KEYS_SHOWN])
+    more = ", ..." if len(missing) > MISSING_KEYS_SHOWN else ""
+    return (f"ERROR: {theme}: {len(missing)} missing {lang} translation(s): {shown}{more}\n"
+            f"Run `make i18n THEME={theme} LANGS={lang}` to list them.")
+
+
 def check_translations(page, theme, lang, require_translations):
     """Exit with an error unless the page plays in the language, or, if require_translations, when it misses a
     translation: its text would fall back to English."""
-    report = page.evaluate("typeof i18nReport === 'function' ? i18nReport() : null")
-    if report is None:
-        sys.exit(f"ERROR: {theme}: the page has no i18nReport(): does it load ../../i18n.js after ../../engine.js?")
+    report = page.evaluate("i18nReport()")
     if report["lang"] != lang:
         sys.exit(f"ERROR: {theme}: the page plays in {report['lang']}, not {lang}: does it load i18n/{lang}.js?")
-    missing = report["missing"]
-    if require_translations and missing:
-        shown = ", ".join(repr(key) for key in missing[:MISSING_KEYS_SHOWN])
-        more = ", ..." if len(missing) > MISSING_KEYS_SHOWN else ""
-        sys.exit(f"ERROR: {theme}: {len(missing)} missing {lang} translation(s): {shown}{more}\n"
-                 f"Run `make i18n THEME={theme} LANGS={lang}` to list them.")
+    if require_translations and report["missing"]:
+        sys.exit(missing_translations_error(theme, lang, report["missing"]))
 
 
 def open_page(pw, theme, lang="en", require_translations=True):
@@ -249,7 +309,7 @@ def open_page(pw, theme, lang="en", require_translations=True):
     check_fonts(page)
     if not page.evaluate(PRELOAD_MARK):
         sys.exit("ERROR: the Temporal symbol (#mark in src/styles.css) did not load.")
-    # English pages are left as they are: they play the source text, whether or not they load src/i18n.js.
+    # English pages play the source text: there is no translation to check.
     if lang != SOURCE_LANG:
         check_translations(page, theme, lang, require_translations)
     return browser, page

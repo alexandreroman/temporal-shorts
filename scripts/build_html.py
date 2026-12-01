@@ -19,8 +19,12 @@ A theme with dictionaries (src/themes/<theme>/i18n/<lang>.js) plays in each of i
 ?lang=<lang>. Its page also links to the Markdown version of each other language, /themes/<theme>.<lang>.md, copied
 from src/themes/<theme>.<lang>.md, and holds a JSON block, <script type="application/json" id="page-languages">,
 from which the player takes the head and transcript of the page in that language: its title, description,
-canonical URL, structured data and transcript, read from the dictionary (the page head texts) and from that
-language's Markdown version. The build exits when a head text has no translation or a Markdown version is missing.
+structured data and transcript, read from the dictionary (the page head texts) and from that language's Markdown
+version. A language is published only once complete: the page lists its dictionary, every entry of the dictionary
+is translated, the page head texts included, and its Markdown version exists. The build exits on an incomplete
+language, unless the HTML_DRAFTS environment variable is 1, as in the builds of `make serve`: it then leaves that
+language out of the built head, sitemap and Markdown links, with a warning: ?lang=<lang> may still play it, under
+the English head.
 
 The site icon, src/favicon.svg, and its PNG version for phones, src/apple-touch-icon.png, written by
 `make social`, are copied to the root of output/, and every page links to them by absolute path.
@@ -30,7 +34,8 @@ the deployed site, set by the Pages workflow, each page also gets a canonical li
 social networks (Open Graph, X card), then structured data for search engines (JSON-LD): the home page as a
 WebSite of the listed themes, each theme page as a LearningResource, its audience from <meta name="audience">, with
 its breadcrumb trail. These keep the bare title. A theme page with other languages also gets hreflang links to the
-URL of each language, and no static canonical link: the player sets the one of the language it plays. output/ also
+URL of each language, and no static canonical link: one static page serves every language, so the player sets the
+canonical link of the language it plays, English included, from those hreflang links. output/ also
 gets a sitemap.xml of the home page and the listed themes in each of their languages, and a robots.txt that points
 to it. Each sitemap URL carries as <lastmod> the date of the last commit that changed the page's own content
 (src/index.html; a theme folder, which holds its dictionaries, and its Markdown version in that language), read with
@@ -39,8 +44,10 @@ build deletes the sitemap.xml and robots.txt of an earlier one. Standard library
 
   python scripts/build_html.py
   SITE_URL=https://example.com python scripts/build_html.py
+  HTML_DRAFTS=1 python scripts/build_html.py
 """
 import base64
+import functools
 import json
 import os
 import re
@@ -51,9 +58,10 @@ from html import escape, unescape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (CRAWLER_FILES, HOME_PAGE, OUTPUT, ROOT, SITE_ICONS, SOURCE_LANG, SRC, built_page, head_key,
-                    lang_suffix, page_sources, read_translations, theme_dictionary, theme_languages, theme_markdown,
-                    theme_names, theme_page)
+from common import (AUDIENCE_TAG, CRAWLER_FILES, DESCRIPTION_TAG, HOME_PAGE, OUTPUT, ROOT, SCRIPT_TAG, SITE_ICONS,
+                    SOURCE_LANG, SRC, TITLE_TAG, built_page, dictionary_tag_problem, head_key, lang_suffix,
+                    page_head_keys, page_sources, read_translations, theme_dictionary, theme_languages,
+                    theme_markdown, theme_names, theme_page)
 
 SITE_NAME = "Temporal Shorts"
 # The preview image of a page lives next to it, in src/ and output/ alike, so its URL is the page URL + this name.
@@ -86,16 +94,10 @@ MIME_TYPES = {
 
 # Relative to the stylesheet, as the browser resolves them.
 FONT_URL = re.compile(r"url\((fonts/[^)]+)\)")
-# Paths are relative to the page, e.g. ../../engine.js or scenes/01-llm-call.js in a theme page.
-SCRIPT_TAG = re.compile(r'<script src="([^"]+)"></script>')
 STYLESHEET_TAG = re.compile(r'<link rel="stylesheet" href="([^"]+)">')
 # an asset file, in src/assets/ or one of its folders (assets/languages/go.svg)
 ASSET_REF = re.compile(r"assets/[\w.-]+(?:/[\w.-]+)*")
 DATA_URI = re.compile(r"data:[^\"')\s]+")
-TITLE_TAG = re.compile(r"<title>(.*?)</title>", re.DOTALL)
-DESCRIPTION_TAG = re.compile(r'<meta name="description" content="([^"]*)">')
-# Who a theme's video is for, e.g. "Developers": read for the structured data, required on every theme page.
-AUDIENCE_TAG = re.compile(r'<meta name="audience" content="([^"]*)">')
 # A link carrying the standard hidden attribute, whatever its other attributes and their order; match it
 # case-insensitively, like every HTML attribute name. The lookahead after the tag name leaves the whitespace before
 # a first attribute to start the name of hidden, and the lookahead after hidden ends it, so that an href such as
@@ -201,6 +203,12 @@ def site_url():
     return os.environ.get("SITE_URL", "").strip().rstrip("/")
 
 
+def drafts_allowed():
+    """True when HTML_DRAFTS is 1, as in the builds of `make serve`: an incomplete language is left out of its page
+    with a warning instead of stopping the build."""
+    return os.environ.get("HTML_DRAFTS") == "1"
+
+
 def public_url(source, site):
     """The URL of a page on the site: its folder, e.g. <site>/themes/<theme>/, never index.html."""
     folder = source.parent.relative_to(SRC)
@@ -214,7 +222,7 @@ def page_text(html, source, pattern, what):
     if match is None:
         sys.exit(f"ERROR: {source} has no {what}")
     # The page text is HTML already: unescape it first, so that an entity such as &amp; is not escaped twice.
-    return " ".join(unescape(match.group(1)).split())
+    return head_key(unescape(match.group(1)))
 
 
 def page_title(html, source):
@@ -236,9 +244,58 @@ def insert_after_description(html, tags):
     return html[:description_end] + tags + html[description_end:]
 
 
+def incomplete_reason(theme, lang, html):
+    """Why a language of a theme is not ready to publish, or None when it is complete: the page (html) lists its
+    dictionary in place, every entry of the dictionary is translated, the page head texts have an entry, and its
+    Markdown version exists."""
+    tag_problem = dictionary_tag_problem(lang, SCRIPT_TAG.findall(html))
+    if tag_problem:
+        return tag_problem
+    translations = read_translations(theme, lang)
+    dictionary = theme_dictionary(theme, lang).relative_to(ROOT)
+    empty = [key for key, value in translations.items() if not value.strip()]
+    if empty:
+        return f"{dictionary}: {len(empty)} empty translation(s), starting with {empty[0]!r}"
+    absent = [key for key in page_head_keys(html) if key not in translations]
+    if absent:
+        return f"{dictionary}: no translation of the page head text {absent[0]!r}"
+    markdown = theme_markdown(theme, lang)
+    if not markdown.is_file():
+        return f"missing Markdown version {markdown.relative_to(ROOT)}"
+    return None
+
+
+# Cached: the head, the Markdown links, the JSON block and the sitemap of a theme all ask, and the warning of a draft
+# language must show once per build.
+@functools.cache
+def published_languages(theme):
+    """The languages of a theme that its built page plays: English, then each complete language, in the order of
+    theme_languages().
+
+    Exit on an incomplete language, naming it and the reason; with HTML_DRAFTS=1 (drafts_allowed()), leave it out
+    with a warning instead.
+    """
+    html = read_source(theme_page(theme))
+    languages = [SOURCE_LANG]
+    for lang in theme_languages(theme):
+        if lang == SOURCE_LANG:
+            continue
+        reason = incomplete_reason(theme, lang, html)
+        if reason is None:
+            languages.append(lang)
+        elif drafts_allowed():
+            print(f"WARNING: left out {theme} in {lang}, a draft: {reason}", file=sys.stderr)
+        else:
+            sys.exit(f"ERROR: {theme} in {lang} is incomplete: {reason}\n"
+                     f"Run `make i18n THEME={theme} LANGS={lang}` to list what is missing, and "
+                     f"`make markdown THEME={theme} LANGS={lang}`; HTML_DRAFTS=1 leaves the language out, as "
+                     f"`make serve` does.")
+    return languages
+
+
 def translated_languages(theme):
-    """The languages of a theme other than English: those of its dictionaries, in the order of theme_languages()."""
-    return [lang for lang in theme_languages(theme) if lang != SOURCE_LANG]
+    """The published languages of a theme other than English (see published_languages())."""
+    return [lang for lang in published_languages(theme) if lang != SOURCE_LANG]
 
 
 def language_url(url, lang):
@@ -351,8 +408,9 @@ def theme_structured_data(theme, site, title, description, audience, lang=SOURCE
 
 def script_json(data):
     """JSON text safe inside an HTML <script> block."""
-    # A literal "</" could close the block early, as in inline_scripts(); "<\/" means the same in JSON.
-    return json.dumps(data, indent=2, ensure_ascii=False).replace("</", "<\\/")
+    # A literal "</script" would close the block early, and "<!--" would change how the browser parses the rest of
+    # it; the escape \u003c means "<" to a JSON parser, and "<" appears in JSON in strings only.
+    return json.dumps(data, indent=2, ensure_ascii=False).replace("<", "\\u003c")
 
 
 def structured_data_script(data):
@@ -370,13 +428,14 @@ def head_tags(source, site, title, description, audience):
     tags = ICON_LINKS
     languages = [SOURCE_LANG]
     if source != HOME_PAGE:
-        languages = theme_languages(source.parent.name)
+        languages = published_languages(source.parent.name)
         tags += markdown_links(source.parent.name)
     if not site:
         return tags
     url = public_url(source, site)
     if len(languages) > 1:
-        # One static page serves every language: the player sets the canonical link of the language it plays.
+        # One static page serves every language: the player sets the canonical link of the language it plays,
+        # English included, from these hreflang links.
         tags += language_links(url, languages)
     else:
         tags += canonical_link(url)
@@ -412,40 +471,31 @@ def markdown_version(theme, lang=SOURCE_LANG):
     return markdown
 
 
-def head_translation(theme, lang, translations, what, text):
-    """The translation of a page head text (what: its tag) from the theme's dictionary in lang; exit if it is
-    missing or empty."""
-    key = head_key(text)
-    translation = " ".join(translations.get(key, "").split())
-    if not translation:
-        dictionary = theme_dictionary(theme, lang).relative_to(ROOT)
-        sys.exit(f"ERROR: {dictionary}: missing or empty translation of the page {what}, key {key!r}\n"
-                 f"Run `make i18n THEME={theme} LANGS={lang}` to list the missing entries.")
-    return translation
+def head_translation(translations, text):
+    """The translation of a page head text, whitespace collapsed; published_languages() made sure it exists."""
+    return head_key(translations[head_key(text)])
 
 
 def page_languages(theme, site, title, description, audience):
-    """The head and transcript of a theme page in each language other than English, by language code.
+    """The head and transcript of a theme page in each published language other than English, by language code.
 
     The player of a page opened with ?lang=<lang> takes them from the JSON block of page_languages_script(). Each
-    language holds its title with the site name, description, canonical URL and structured data (both None without
-    a site), the transcript built from its Markdown version, and the path of that version.
+    language holds its title with the site name, description, structured data (None without a site), the transcript
+    built from its Markdown version, and the path of that version. The canonical link is not part of it: the player
+    takes it from the hreflang links of the page.
     """
     languages = {}
     for lang in translated_languages(theme):
         translations = read_translations(theme, lang)
-        lang_title = head_translation(theme, lang, translations, "<title>", title)
-        lang_description = head_translation(theme, lang, translations, '<meta name="description">', description)
-        lang_audience = head_translation(theme, lang, translations, '<meta name="audience">', audience)
-        canonical = None
+        lang_title = head_translation(translations, title)
+        lang_description = head_translation(translations, description)
+        lang_audience = head_translation(translations, audience)
         structured_data = None
         if site:
-            canonical = language_url(public_url(theme_page(theme), site), lang)
             structured_data = theme_structured_data(theme, site, lang_title, lang_description, lang_audience, lang)
         languages[lang] = {
             "title": suffixed_title(lang_title),
             "description": lang_description,
-            "canonical": canonical,
             "structuredData": structured_data,
             "transcript": transcript_html(markdown_version(theme, lang)),
             "markdown": markdown_url(theme, lang),
@@ -613,7 +663,7 @@ def sitemap(site):
     """
     entries = [(HOME_PAGE, SOURCE_LANG)]
     for theme in listed_themes():
-        entries += [(theme_page(theme), lang) for lang in theme_languages(theme)]
+        entries += [(theme_page(theme), lang) for lang in published_languages(theme)]
     dates = last_change_dates(entries) or {}
     lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for page, lang in entries:

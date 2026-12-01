@@ -31,8 +31,10 @@ THEMES := $(THEME)
 endif
 
 # The languages of a theme: English, then one per dictionary src/themes/<theme>/i18n/<lang>.js. Sorted, as GNU Make
-# 3.81 (macOS) leaves the results of $(wildcard) unsorted.
-theme_langs = en $(sort $(basename $(notdir $(wildcard src/themes/$(1)/i18n/*.js))))
+# 3.81 (macOS) leaves the results of $(wildcard) unsorted. A file whose name holds another dot, such as a backup
+# fr.bak.js, names no language: its stem, fr.bak, is dropped.
+dictionary_stems = $(basename $(notdir $(wildcard src/themes/$(1)/i18n/*.js)))
+theme_langs = en $(sort $(foreach stem,$(call dictionary_stems,$(1)),$(if $(findstring .,$(stem)),,$(stem))))
 
 # The targets above also cover every language of each selected theme; LANGS="<code> ..." restricts them to those
 # languages, e.g. LANGS=fr or LANGS="en fr". Not LANG, the locale of the shell. preview takes at most one.
@@ -42,11 +44,14 @@ VALID_LANGS := $(sort $(foreach theme,$(THEMES),$(call theme_langs,$(theme))))
 # The languages of LANGS that a selected theme has, in its own order.
 selected_langs = $(if $(LANGS),$(filter $(LANGS),$(call theme_langs,$(1))),$(call theme_langs,$(1)))
 
-# A language of LANGS that no selected theme has is an error, but for `make i18n THEME=<theme> LANGS=<codes>` alone:
-# it checks a language whose dictionary does not exist yet, which I18N_ARGS=--update creates.
+# A language of LANGS that no selected theme has is an error when a goal reads LANGS (html, serve, clean, setup and
+# social do not), except in `make i18n THEME=<theme> LANGS=<codes>` alone: it checks a language whose dictionary does
+# not exist yet, which I18N_ARGS=--update creates.
+LANG_GOALS := timeline layout preview voice i18n render srt markdown output/%.mp4 output/%.srt src/themes/%.md
 UNKNOWN_LANGS := $(filter-out $(VALID_LANGS),$(LANGS))
 NEW_LANGS :=
 ifneq ($(UNKNOWN_LANGS),)
+ifneq ($(filter $(LANG_GOALS),$(MAKECMDGOALS)),)
 ifeq ($(MAKECMDGOALS),i18n)
 ifneq ($(THEME),)
 NEW_LANGS := $(UNKNOWN_LANGS)
@@ -54,6 +59,7 @@ endif
 endif
 ifeq ($(NEW_LANGS),)
 $(error Unknown LANGS=$(UNKNOWN_LANGS)$(if $(THEME), for THEME=$(THEME)). Valid languages: $(VALID_LANGS))
+endif
 endif
 endif
 
@@ -70,7 +76,7 @@ ALL_VARIANTS := $(foreach theme,$(ALL_THEMES),\
                   $(foreach lang,$(call theme_langs,$(theme)),$(call variant,$(theme),$(lang))))
 # The language of a stem, and its option for the scripts: none for English, whose commands keep their form.
 stem_lang = $(or $(patsubst .%,%,$(suffix $(1))),en)
-lang_option = $(if $(suffix $(1)), --lang $(patsubst .%,%,$(suffix $(1))))
+lang_option = $(if $(suffix $(1)), --lang $(call stem_lang,$(1)))
 
 # render burns the subtitles in; SUBS=off renders the videos without them, e.g. to ship the SRT of `make srt`
 # alongside. They get their own file, output/<theme>-nosubs.mp4, so that each version has its own up-to-date check.
@@ -229,7 +235,10 @@ social: $(FONTS) | $(VENV)    ## preview images + touch icon, committed -> src/*
 
 html: $(HTML)     ## home page + one standalone HTML player per theme -> output/ [SITE_URL=<url>]
 
-serve: $(HTML)    ## home page and players on http://localhost:PORT (CASPER_PORT, else 8000)
+# serve_html.py builds the pages itself, in draft mode (HTML_DRAFTS=1): a language in progress is left out of the
+# built head with a warning, where `make html` and CI stop. Its build leaves output/index.html up to date: run
+# `make -B html` to check a strict build after it.
+serve: $(FONTS)   ## home page and players on http://localhost:PORT (CASPER_PORT, else 8000)
 	$(PY) scripts/serve_html.py --port $(PORT)
 
 clean:            ## delete every generated file: output/ (MP4, SRT, HTML, previews, render leftovers)

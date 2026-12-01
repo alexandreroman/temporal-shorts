@@ -5,17 +5,18 @@ It fails, printing each problem grouped by kind with counts, on:
     and every dictionary of the theme (src/themes/<theme>/i18n/*.js), none that does not exist;
   - a dictionary that does not parse (read_translations() in scripts/common.py);
   - missing entries, absent or empty: the subtitles, chapter titles, source labels and tr() keys the page looks up
-    while it renders one sample frame per subtitle (and per scene without subtitle), the page head keys (<title>,
-    description, audience, markdown-title) and the fixed labels of the Markdown export (EXPORT_KEYS);
+    while it renders a frame every 0.1 s over the whole video, the page head keys (<title>, description, audience,
+    markdown-title) and the fixed labels of the Markdown export (EXPORT_KEYS);
   - unused entries: keys none of the above looks up;
   - placeholders: a translation whose {name} placeholders differ from its key's;
   - characters the brand fonts lack: outside the Fontsource latin subset that src/fonts/ holds;
-  - visible English text: a text with a letter shown at the same sample frame in English and in the language, outside
-    the subtitle and any [translate="no"] element, and not a translation of the dictionary. Each one is a label to
-    wrap in tr() or to mark translate="no" (code, product names), listed with its scene and its time in the language.
+  - visible English text: a text with a letter shown at the same sample frame (one per subtitle, and per scene
+    without subtitle) in English and in the language, outside the subtitle and any [translate="no"] element, and not
+    a translation of the dictionary. Each one is a label to wrap in tr() or to mark translate="no" (code, product
+    names), listed with its scene and its time in the language.
 
-Its limits: tr() keys and labels shown only between the sample frames are not seen (an entry used there alone
-reports as unused); a label split by inner HTML tags is checked one text node at a time.
+Its limits: a label shown only between the sample frames escapes the visible text check; a label split by inner HTML
+tags is checked one text node at a time.
 
 With --update, it first creates the dictionary if the theme has none, lists it on the theme page if the page does
 not, then adds every missing key with an empty translation, in first-seen order, existing entries untouched; then it
@@ -25,30 +26,18 @@ checks and reports as without --update.
 """
 import argparse
 import json
-import re
 import sys
-from html import unescape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (EXPORT_KEYS, LANG_CODE, PLACEHOLDER, ROOT, SOURCE_LANG, THEMES_DIR, add_theme_argument,
-                    head_key, open_page, read_translations, subtitle_text, theme_dictionary, theme_page)
+from common import (DICTIONARY_SRC, EXPORT_KEYS, LANG_CODE, PLACEHOLDER, ROOT, RUNTIME_SRC, SCRIPT_TAG, SOURCE_LANG,
+                    add_theme_argument, open_page, page_head_keys, page_script_problems, read_translations,
+                    subtitle_text, theme_dictionary, theme_page)
 from playwright.sync_api import sync_playwright
 
-# The script tags of a page, in order, by their src: ../../engine.js, i18n/fr.js, scenes/01-intro.js...
-SCRIPT_TAG = re.compile(r'<script src="([^"]+)"></script>')
-# A dictionary in the src of a script tag, e.g. i18n/fr.js, its language code captured
-DICTIONARY_SRC = re.compile(r"^i18n/([a-z]{2})\.js$")
-RUNTIME_SRC = "../../i18n.js"
-SHARED_SRC = "../../shared.js"
-
-# The page head texts translated by the HTML build, read as it reads them (scripts/build_html.py)
-HEAD_TAGS = (
-    ("<title>", re.compile(r"<title>(.*?)</title>", re.DOTALL)),
-    ("description", re.compile(r'<meta name="description" content="([^"]*)">')),
-    ("audience", re.compile(r'<meta name="audience" content="([^"]*)">')),
-    ("markdown-title", re.compile(r'<meta name="markdown-title" content="([^"]*)">')),
-)
+# The rate of the frames rendered to collect the tr() keys the page looks up: a key used between two sample frames
+# is neither missed nor reported as unused.
+LOOKUP_FRAMES_PER_SECOND = 10
 
 # The characters of the brand fonts: the unicode-range of the latin subset of Fontsource, the only subset that
 # scripts/fonts.sh downloads, as the latin @font-face rules of
@@ -174,36 +163,6 @@ def add_missing_entries(theme, lang, dictionary, missing):
     return updated
 
 
-def page_script_problems(theme, lang, scripts):
-    """The problems of the page's script list: the language's dictionary unlisted or out of place, a dictionary
-    file unlisted, a listed dictionary with no file."""
-    problems = []
-    own = f"i18n/{lang}.js"
-    if own not in scripts:
-        problems.append(f'the page does not list <script src="{own}"></script> (--update adds it)')
-    elif not (RUNTIME_SRC in scripts and SHARED_SRC in scripts
-              and scripts.index(RUNTIME_SRC) < scripts.index(own) < scripts.index(SHARED_SRC)):
-        problems.append(f"the page lists {own} out of place: after {RUNTIME_SRC} and before {SHARED_SRC}")
-    listed = {src for src in scripts if DICTIONARY_SRC.match(src)}
-    files = {f"i18n/{path.name}" for path in (THEMES_DIR / theme / "i18n").glob("*.js")}
-    # the language's own dictionary, unlisted, is reported above
-    for src in sorted(files - listed - {own}):
-        problems.append(f"the page does not list {src}, a dictionary of the theme")
-    for src in sorted(listed - files):
-        problems.append(f"the page lists {src}, which does not exist")
-    return problems
-
-
-def head_keys(html):
-    """The dictionary keys of the page head texts, in the order of HEAD_TAGS; a text the page lacks has none."""
-    keys = []
-    for _, pattern in HEAD_TAGS:
-        match = pattern.search(html)
-        if match:
-            keys.append(head_key(unescape(match.group(1))))
-    return keys
-
-
 # ---------- sample frames
 
 def sample_times(index, scene):
@@ -222,6 +181,15 @@ def sample_page(page):
         for sample, t in sample_times(index, scene):
             samples[sample] = {"t": t, "texts": page.evaluate(VISIBLE_TEXTS, t)}
     return scenes, samples
+
+
+def look_up_every_key(page):
+    """Render a frame every 1 / LOOKUP_FRAMES_PER_SECOND s over the whole video, with no text walk, so that the
+    page's i18nReport() records each tr() key it looks up, even between the sample frames."""
+    page.evaluate("""(rate) => {
+      const frames = Math.floor(TOTAL * rate);
+      for (let frame = 0; frame <= frames; frame++) renderAt(frame / rate);
+    }""", LOOKUP_FRAMES_PER_SECOND)
 
 
 def scene_label(index, scene, scene_count):
@@ -286,13 +254,13 @@ def with_plain_text(texts):
     return set(texts) | plain
 
 
-def english_text_problems(english, translated, dictionary, used):
+def english_text_problems(english, translated, dictionary, page_missing):
     """The texts shown at the same sample frame in English and in the language that are neither a translation of
-    the dictionary nor a key the page looked up (its translation is missing, reported as such), once each, at their
-    first scene and time in the language."""
+    the dictionary nor a key the page looked up with no translation (reported as missing), once each, at their first
+    scene and time in the language."""
     english_scenes, english_samples = english
     _, samples = translated
-    accepted = with_plain_text([value for value in dictionary.values() if value]) | with_plain_text(used)
+    accepted = with_plain_text([value for value in dictionary.values() if value]) | with_plain_text(page_missing)
     found = {}
     for sample, frame in samples.items():
         english_texts = set(english_samples.get(sample, {"texts": []})["texts"])
@@ -333,6 +301,7 @@ def read_pages(theme, lang):
         # A translation in progress is checked too: its missing entries show in English, as in the live player.
         browser, page = open_page(pw, theme, lang, require_translations=False)
         translated = sample_page(page)
+        look_up_every_key(page)
         report = page.evaluate("i18nReport()")
         browser.close()
     return english, translated, report
@@ -354,7 +323,7 @@ def main():
     scripts = SCRIPT_TAG.findall(html)
     script_problems = page_script_problems(theme, lang, scripts)
     dictionary = read_translations(theme, lang)
-    fixed_keys = [*head_keys(html), *EXPORT_KEYS]
+    fixed_keys = [*page_head_keys(html), *EXPORT_KEYS]
 
     groups = [("Page", script_problems)]
     frame_count = 0
@@ -376,7 +345,7 @@ def main():
     ]
     if frame_count:
         groups.append(('Visible English text, to wrap in tr() or mark translate="no"',
-                       english_text_problems(english, translated, dictionary, report["used"])))
+                       english_text_problems(english, translated, dictionary, report["missing"])))
     sys.exit(print_report(theme, lang, groups, len(dictionary), frame_count))
 
 
