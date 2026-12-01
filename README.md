@@ -3,9 +3,9 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/alexandreroman/temporal-shorts/pages.yml?branch=main&label=ci)](https://github.com/alexandreroman/temporal-shorts/actions/workflows/pages.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-Temporal Shorts: short explainer videos (English, burned-in subtitles,
-silent unless a theme opts in to a voice-over) about
-[Temporal](https://temporal.io).
+Temporal Shorts: short explainer videos (written in English, in other
+languages where a theme is translated, burned-in subtitles, silent unless
+a theme opts in to a voice-over) about [Temporal](https://temporal.io).
 
 Each video is a theme:
 
@@ -88,7 +88,8 @@ HTML pages.
 src/index.html         home page: one card per theme (styles in home.css)
 src/styles.css         Temporal brand styles and the live player's CSS
 src/engine.js          timeline, easing, placement, SVG paths and icons,
-                       components, page start (boot)
+                       components, scene translation, page start (boot)
+src/i18n.js            languages: ?lang=, translations(), tr()
 src/shared.js          brand helpers shared by the themes (colors, the
                        lockup and Temporal Cloud zone, tiles, title and
                        end cards, recap row, step rows, the agentic loop,
@@ -99,15 +100,19 @@ src/shared.js          brand helpers shared by the themes (colors, the
                        counters, small animation helpers, camera and
                        motion helpers) and the "What you can build"
                        chapter (useCaseScene)
-src/player.js          live player: controls, fit-to-window, shortcuts
+src/player.js          live player: controls, fit-to-window, shortcuts,
+                       language links
 src/themes/<theme>/    one folder per theme: index.html, the 1920x1080
                        theme page (background, subtitles, header, script
                        list); scenes/ (one file per scene: subtitle text +
                        animations), theme-only helpers and social.png;
+                       i18n/<lang>.js, one dictionary per other language;
                        voice/ for a theme with a voice-over: its clips
-                       and clips.js (make voice)
+                       and clips.js (make voice), voice/<lang>/ for
+                       another language
 src/themes/<theme>.md  Markdown version of a theme for coding agents
-                       (make markdown)
+                       (make markdown); <theme>.<lang>.md in another
+                       language
 src/home.css, home.js  home page styles and star field
 src/social.html        home link preview card, captured by make social
 src/social.png         link preview image of the home page (make social)
@@ -119,12 +124,13 @@ src/assets/            Temporal lockup and symbol, founders' photo, language
 src/fonts/             brand fonts (downloaded by make), see
                        src/fonts/README.md
 scripts/               setup, fonts, render, preview, timeline, layout
-                       check, voice-over, SRT export, Markdown export,
+                       check, voice-over, translation check
+                       (i18n_check.py), SRT export, Markdown export,
                        social images, HTML build and server
 docs/<theme>/script.md full script: subtitles, timings, animations
 output/                generated .srt, .mp4 and standalone .html (the HTML
                        pages mirror src/: index.html, themes/<theme>/,
-                       themes/<theme>.md)
+                       themes/<theme>[.<lang>].md)
 .github/workflows/     pages.yml: deploys the HTML pages to GitHub Pages
 CLAUDE.md              conventions for Claude sessions working on the project
 preview.png            README screenshot (Durable AI Agents at 2:40)
@@ -143,6 +149,7 @@ make timeline                # checks that everything loads, prints timings
 make layout                  # checks every scene stays inside y 150-880
 make preview THEME=durable-ai-agents T="3 140 160"  # -> output/preview.png
 make voice                   # voice-over clips of the voiced themes
+make i18n                    # checks the translations of every theme
 make render                  # videos -> output/<theme>.mp4
 make render SUBS=off         # same, no subtitles -> output/<theme>-nosubs.mp4
 make srt                     # subtitles -> output/<theme>.srt
@@ -156,26 +163,31 @@ make clean                   # delete output/ (every generated file)
 The targets run on `.venv/bin/python` once `make setup` has created it,
 otherwise on the system `python3`: enough for `html` and `serve`, which need
 only the standard library. `timeline`, `layout`, `preview`, `voice`,
-`render`, `srt`, `markdown` and `social` need Playwright and stop with a hint
-to run `make setup` when it is missing. Once the virtualenv exists, these
-eight targets rerun `make setup` by themselves when `requirements.txt` or
-`scripts/setup.sh` changes, so that a pinned Playwright upgrade also brings
-its Chromium build; this alone does not rebuild an up-to-date MP4, SRT or
-Markdown file. Override the interpreter with `PY`, for example
-`make html PY=python`: no automatic setup then. Every target that needs the
-brand fonts downloads them first when they are missing.
+`i18n`, `render`, `srt`, `markdown` and `social` need Playwright and stop
+with a hint to run `make setup` when it is missing. Once the virtualenv
+exists, these nine targets rerun `make setup` by themselves when
+`requirements.txt` or `scripts/setup.sh` changes, so that a pinned
+Playwright upgrade also brings its Chromium build; this alone does not
+rebuild an up-to-date MP4, SRT or Markdown file. Override the interpreter
+with `PY`, for example `make html PY=python`: no automatic setup then.
+Every target that needs the brand fonts downloads them first when they
+are missing.
 
-`timeline`, `layout`, `voice`, `render`, `srt` and `markdown` cover every
-theme; `timeline` and `layout` print each one under a `== <theme> ==`
-header. Set the `THEME` variable to restrict them to one theme. `preview`
-needs a theme, as its timestamps belong to one video. Outputs are named
-after the theme:
+`timeline`, `layout`, `voice`, `i18n`, `render`, `srt` and `markdown` cover
+every theme, in each of its languages (`i18n` leaves out English, the
+source); `timeline`, `layout` and `i18n` print each one under a
+`== <theme> ==` header, `== <theme> (<lang>) ==` in another language than
+English. Set the `THEME` variable to restrict them to one theme, and
+`LANGS` to some languages (see [Languages](#languages)). `preview` needs a
+theme, as its timestamps belong to one video. Outputs are named after the
+theme, and the language other than English:
 
 ```bash
 make timeline THEME=durable-execution
 make render THEME=durable-execution   # -> output/durable-execution.mp4
 make srt THEME=agent-harness          # -> output/agent-harness.srt
 make markdown THEME=agent-harness     # -> src/themes/agent-harness.md
+make render THEME=<theme> LANGS=fr    # -> output/<theme>.fr.mp4
 ```
 
 An unknown `THEME` stops make with the list of valid themes.
@@ -188,10 +200,12 @@ that both versions keep their own up-to-date check. `SUBS` accepts `on`
 
 `make render`, `make srt` and `make markdown` only rebuild the outputs that
 are out of date: each `output/<theme>.mp4`, `-nosubs.mp4`, `.srt` or
-`src/themes/<theme>.md` depends on its theme's own sources
-(`src/themes/<theme>/`: its page and its scripts), the shared sources
+`src/themes/<theme>.md` depends on its theme's own sources in its language
+(`src/themes/<theme>/`: its page, its scripts, the voice-over manifest of
+its language and, in another language, its dictionary), the shared sources
 (`src/*.js`, `src/*.css`, assets, fonts, `scripts/common.py`) and the render
-or export script. Editing a scene rebuilds its theme only; editing the home
+or export script. Editing a scene rebuilds its theme only, in every
+language; editing a dictionary, that language only; editing the home
 page (`src/index.html`, `src/home.css`, `src/home.js`) or the live player
 (`src/player.js`) rebuilds no video. `make html` rebuilds when any source of
 any page, a `social.png` image, a site icon, a Markdown version or
@@ -204,12 +218,13 @@ render leftovers. It leaves the virtualenv and the fonts in place.
 Without make:
 
 ```bash
-.venv/bin/python scripts/render_video.py --theme <theme> \
+.venv/bin/python scripts/render_video.py --theme <theme> [--lang fr] \
   [--start 130 --end 140] [--workers 4] [--fps 30] [--no-subtitles]
 ```
 
 `--no-subtitles` hides the subtitles and, without `--out`, writes
-`output/<theme>-nosubs.mp4` instead of `output/<theme>.mp4`.
+`output/<theme>-nosubs.mp4` instead of `output/<theme>.mp4`. `--lang`
+renders another language of the theme, into `output/<theme>.<lang>.mp4`.
 
 The full render takes a few minutes on a recent Mac with several workers.
 The MP4 is H.264 ready for web streaming: its index sits at the start of the
@@ -335,7 +350,8 @@ make voice THEME=<theme> VOICE_ARGS=--force     # regenerate every clip
 make voice THEME=<theme> VOICE_ARGS=--force-music  # recompose the music
 ```
 
-- Each clip lands in `src/themes/<theme>/voice/`, named after a hash of
+- Each clip lands in `src/themes/<theme>/voice/` (`voice/<lang>/` in
+  another language, see [Languages](#languages)), named after a hash of
   everything that shapes its audio: spoken text, voice, model, language,
   settings, seed and output format. A run calls the API only for the
   clips whose hash changed, such as an edited subtitle or new settings,
@@ -432,42 +448,263 @@ timings must match the voice.
 The live player and the frozen `?t=` frames never load the clips or the
 music: the soundtrack exists in the MP4 only.
 
+A translated theme gives each of its languages a voice of its own, or
+none, with the `languages` option of `voiceOver()`: see
+[Languages](#languages).
+
+### Languages
+
+Every theme is written in English: its scenes, subtitles and page head are
+the source of every language, and English is mandatory. A theme may add
+other languages, one dictionary each, played by the same page with
+`?lang=<lang>`; the player switches between them.
+
+**Dictionaries.** `src/themes/<theme>/i18n/<lang>.js` holds one language
+of one theme, `<lang>` being a two-letter lowercase ISO 639-1 code other
+than `en`:
+
+```js
+// <theme> in fr: English text -> translation, an empty one not written yet
+translations('fr', {
+  "Waiting is the hard part": "Attendre, voilà le plus dur",
+  "Over $1,000: manager approval": "Plus de 1 000 $ : accord du manager",
+  "Day {n}": "Jour {n}",
+  "The decision arrives": ""
+});
+```
+
+- The object is strict JSON: double quotes, no trailing comma, no comment
+  inside. Full-line `//` comments are allowed above the call. The page
+  loads the file as a classic script and the Python scripts read it as
+  JSON (`read_translations()` in `scripts/common.py`), so the HTML build
+  needs no browser.
+- Keys are the exact English texts, HTML tags and entities included, as
+  the scenes write them (`"... is a <b>Workflow</b>: ..."`).
+- An empty value is an entry not translated yet. Its text falls back to
+  English: the live page still plays while a translation is in progress,
+  but `make render`, `make srt` and `make markdown` refuse a language with
+  a missing entry, and name the first few.
+- The languages of a theme are English, then the codes of its `i18n/*.js`
+  files. The theme page lists each dictionary with
+  `<script src="i18n/<lang>.js"></script>`, right after
+  `<script src="../../i18n.js"></script>`.
+
+**What the engine translates.** With no scene edit, the engine
+(`translateScenes()` in `src/engine.js`) translates, before it computes
+the timings:
+
+- the `text` of each subtitle
+- its `say`, for the voice: the dictionary entry of the English `say` when
+  there is one, else the translated `text` is spoken; `say: ''` stays
+  silent in every language
+- the chapter `title` of each scene
+- the `label` of each of its `sources`
+
+**What a scene translates.** A label drawn by a scene is translated where
+the scene wraps it in `tr()` (`src/i18n.js`):
+`tr('Over $1,000: manager approval')`. A value inside a label is a
+`{name}` placeholder, filled from the second argument:
+`tr('Day {n}', { n: day })`, key `"Day {n}"`, whose translation keeps the
+same placeholders. In English, `tr()` returns its key, placeholders
+filled, so English frames stay pixel-identical. An element whose text
+reads the same in every language, such as code or a product name, carries
+`translate="no"`: the code card of `makeCodeCard()` does.
+
+Subtitle timings follow the translated text (`autoDur()`, or the clip of
+that language) and the animations stay keyed to the cues `c[i]`: every
+language plays the same cues, each at its own pace. A translation keeps
+one entry per subtitle, never splits or merges them.
+
+**Page head and Markdown keys.** The page `<title>`,
+`<meta name="description">`, `<meta name="audience">` and
+`<meta name="markdown-title">` are keys too, their whitespace collapsed to
+single spaces: a title wrapped over two lines is one key. Every dictionary
+also translates the fixed labels of the Markdown export (`EXPORT_KEYS` in
+`scripts/common.py`): `Chapter {n}: {title}`, `Outro`, `Watch the video`,
+`Watch from {time}`, `Source: {links}` and `Sources: {links}`.
+
+**Add a language to a theme.**
+
+1. Create the dictionary:
+   `make i18n THEME=<theme> LANGS=<lang> I18N_ARGS=--update`. It creates
+   `src/themes/<theme>/i18n/<lang>.js` when it does not exist, lists it on
+   the theme page, adds every missing key with an empty value, after the
+   existing entries, which it leaves untouched, then runs the check.
+2. Translate each entry.
+3. Wrap in `tr()` each label the check reports as visible English text, or
+   mark it `translate="no"`, then rerun step 1 for their keys and
+   translate them.
+4. Run `make i18n THEME=<theme> LANGS=<lang>` until it prints `OK`.
+5. Check the frames in that language, as a translation is often longer
+   than its English text: `make layout timeline THEME=<theme> LANGS=<lang>`,
+   then `make preview THEME=<theme> LANGS=<lang> T="<times>"`.
+6. For a voice in that language, see "Voice-over in other languages"
+   below, before step 7: the voice sets the timings.
+7. Run `make markdown THEME=<theme> LANGS=<lang>`, then commit the
+   dictionary, the theme page and `src/themes/<theme>.<lang>.md`.
+
+The home page card of the theme then lists its languages, `EN · FR`, and
+`make render`, `make srt` and `make markdown` cover the new language with
+the others. After a text change in a translated theme, run `make i18n`:
+it reports the new English texts as missing and the old ones as unused.
+`I18N_ARGS=--update` adds the new keys; delete the unused entries by hand.
+
+**The translation check.** `make i18n` (`scripts/i18n_check.py`) checks
+every language of every theme, English aside; `THEME` and `LANGS` narrow
+it. It renders a sample frame per subtitle, in English and in the
+language, and fails on:
+
+- a dictionary the page does not list, or a listed one that does not
+  exist; a dictionary that does not parse
+- missing entries, absent or empty: subtitles, chapter titles, source
+  labels, the `tr()` keys of the sample frames, the head keys and the
+  Markdown labels
+- unused entries
+- a translation whose `{name}` placeholders differ from its key's
+- characters the brand fonts lack (below)
+- visible English text: a text shown at the same sample frame in both
+  languages, outside the subtitle and any `translate="no"` element, and
+  not a translation of the dictionary; each one is listed with its scene and
+  its time in the language
+
+A `tr()` key or a label shown only between two sample frames escapes the
+check, and an entry used there alone reports as unused.
+
+**URLs and the player.** `?lang=<lang>` opens a theme page in a language,
+for example `http://localhost:8000/themes/<theme>/?lang=fr`; without it,
+the page plays in English. An invalid code, or a language the theme does
+not have, plays in English with a console warning. `#t=` follows, in the
+time of that language: `/themes/<theme>/?lang=fr#t=70`. A frozen frame
+takes both parameters: `index.html?t=12&lang=fr`.
+
+A theme with two languages or more shows one link per language, `EN`,
+`FR`, in the player's control bar. A click reloads the page in that
+language on the same subtitle (at its start, or at the start of the scene
+between two subtitles), with the same playback state: playing or paused,
+speed, presenter mode and a held stop. A click with a modifier key opens
+the language in a new tab, from the start. Each language keeps its own
+position for reloads. The player's own controls stay in English.
+
+**Outputs.** Every target covers each language of each theme; the
+English outputs keep their names, and those of another language add its
+code:
+
+| English                     | Another language                   |
+| --------------------------- | ---------------------------------- |
+| `output/<theme>.mp4`        | `output/<theme>.<lang>.mp4`        |
+| `output/<theme>-nosubs.mp4` | `output/<theme>.<lang>-nosubs.mp4` |
+| `output/<theme>.srt`        | `output/<theme>.<lang>.srt`        |
+| `src/themes/<theme>.md`     | `src/themes/<theme>.<lang>.md`     |
+| `src/themes/<theme>/voice/` | `src/themes/<theme>/voice/<lang>/` |
+
+`LANGS="<codes>"` narrows every target to those languages, next to
+`THEME`: `make render LANGS=fr`, `make srt LANGS="en fr"`. Its name is not
+`LANG`, the locale of the shell. A code that no selected theme has stops
+make with the valid ones, except in `make i18n THEME=<theme> LANGS=<lang>`,
+which creates a dictionary. `preview` takes one language at most. A
+dictionary is an input of its own language only: editing it rebuilds the
+outputs of that language alone. Without make, each script takes
+`--lang <lang>`, English by default.
+
+**Voice-over in other languages.** The `languages` option of
+`voiceOver()` gives the voice of each other language, any option merged
+over the English config (a `lexicon` or `music` given replaces the
+English one):
+
+```js
+voiceOver({
+  voiceId: '...',             // the English voice
+  modelId: 'eleven_v4',
+  languages: {
+    fr: { voiceId: 'Xy5q4w05TJGcKXPWeWoz', language: 'fr',
+          lexicon: { LLM: 'elle elle aime' } },
+  },
+});
+```
+
+- A language without an entry is silent: its subtitles keep their
+  `autoDur()` timing, and `make voice` skips it.
+- The clips, music bed and manifest of a language live in
+  `src/themes/<theme>/voice/<lang>/`; its manifest, `voice/<lang>/clips.js`,
+  calls `voiceClips({...}, '<lang>')`. The theme page lists it too,
+  `<script src="voice/<lang>/clips.js"></script>`, after its `shared.js`
+  (`make voice` warns when it does not), and keeps the clips of the
+  language it plays.
+- `make voice THEME=<theme> LANGS=<lang> VOICE_ARGS=--dry-run` lists the
+  clips to generate and their cost; without `--dry-run`, it generates them.
+  A run never touches the folder of another language. Commit
+  `voice/<lang>/` with the change.
+- A pronunciation fix goes in the `lexicon` of that language, or the
+  dictionary entry of the English `say`.
+
+**Search engines and link previews.** One static page serves every
+language of a theme. Each built theme page links to the Markdown version
+of each language, with its `hreflang`. With `SITE_URL`, the build adds:
+
+- `hreflang` alternates to the `?lang=` URL of each language, and
+  `x-default` to the English page
+- one sitemap entry per language, its `<lastmod>` from the theme folder
+  and the Markdown version of that language
+- no static canonical link: the player writes the canonical link of the
+  language it plays
+
+The build embeds the head of each other language in a JSON block,
+`<script type="application/json" id="page-languages">`: on a `?lang=`
+page, the player sets `<html lang>`, the title, description, canonical
+link, structured data (with its `inLanguage`) and transcript of that
+language. The build stops when a head key has no translation or a
+Markdown version is missing.
+
+**Known limits.**
+
+- Link preview crawlers run no JavaScript: the link previews and the
+  `social.png` images stay English in every language.
+- Search engines that run no JavaScript see the English head. Google
+  advises against a URL parameter for the language; a `?lang=` URL keeps
+  one page per theme, at the cost of these limits.
+- Fonts: `scripts/fonts.sh` downloads the Fontsource `latin` subset of the
+  brand fonts, which covers English and the Western European languages
+  (French, Spanish, German, Italian, Portuguese...). `make i18n` flags any
+  other character, which would render in a fallback font.
+- `docs/<theme>/script.md` stays English only.
+
 ### Home page and standalone HTML players
 
-`make html` builds `output/index.html`, the home page, and one player per
-theme, `output/themes/<theme>/index.html`: `output/` mirrors `src/`, so the
-links between the pages are the same in both. The home page links to each
-theme folder, `themes/<theme>/`, which only an HTTP server resolves to its
+`make html` builds `output/index.html`, the home page, and one player per theme,
+`output/themes/<theme>/index.html`: `output/` mirrors `src/`, so the links
+between the pages are the same in both. The home page links to each theme
+folder, `themes/<theme>/`, which only an HTTP server resolves to its
 `index.html`: `make serve` is the only way to view the home page and the
-players. Each player has its styles, scripts, fonts and images inlined, so
-it needs no other file. The animation fits the window, its starry
-background and glow filling the window whatever its shape, and plays once,
-unless loop is enabled (it is off by default); the controls (home,
-play/pause, seek bar, time, speed, loop, subtitles, presenter mode,
-fullscreen) hide after a few seconds of playback and come back when the
-mouse moves. On narrow windows, the bar drops the time, and below that the
-speed, loop and presenter mode buttons unless they are on. Each control
-shows its name and shortcut on hover. The home button goes back to the home
-page (`/`). Playback runs at 1x by default; the
-speed button switches between 1x and 0.5x. At 0.5x, only the still moments
-between animations stretch, which leaves time to explain the screen; the
-animations keep their normal speed. Subtitles are shown by default; the CC
-button hides or shows them. Presenter mode hides the subtitles, plays at
-0.5x and holds at each subtitle cue after the first of a scene, before that
-cue's animations begin, and again just before each scene fades out, with a
-faint pause mark in the top-right corner while it holds; once the picture
-stands still until the next hold, it jumps straight to it. Space, Right,
-PageDown or the play button resumes. In presenter mode, a step runs from one
-pause to the next. Right releases a pause, so the transition plays, or else
-jumps to the next pause and holds there. Left plays the previous step, which
-ends at the current pause, or restarts the current step if more than 2 s in;
-it lands playing, so the step plays and holds again at its end.
-PageUp/PageDown act as Left/Right. These keys leave the controls hidden, so
-a clicker keeps the screen clean. Shortcuts: Space = play/pause, Left/Right
-or PageUp/PageDown = previous/next section (Left first restarts the current
-section if more than 2 s in), or previous/next step in presenter mode,
-S = speed 1x/0.5x, L = loop on/off, C = subtitles on/off, P = presenter
-mode on/off, F = fullscreen.
+players. Each player has its styles, scripts, fonts and images inlined, so it
+needs no other file. The animation fits the window, its starry background and
+glow filling the window whatever its shape, and plays once, unless loop is
+enabled (it is off by default); the controls (home, play/pause, seek bar, time,
+speed, loop, subtitles, presenter mode, the languages of a translated theme,
+fullscreen) hide after a few seconds of playback and come back when the mouse
+moves. On narrow windows, the bar drops the time, and below that the speed, loop
+and presenter mode buttons unless they are on. Each control shows its name and
+shortcut on hover. The home button goes back to the home page (`/`). In a theme
+with several languages, one link per language, `EN`, `FR`, reloads the page in
+that language on the same subtitle (see [Languages](#languages)); on the home
+page, the card of such a theme lists them as plain labels, `EN · FR`. Playback
+runs at 1x by default; the speed button switches between 1x and 0.5x. At 0.5x,
+only the still moments between animations stretch, which leaves time to explain
+the screen; the animations keep their normal speed. Subtitles are shown by
+default; the CC button hides or shows them. Presenter mode hides the subtitles,
+plays at 0.5x and holds at each subtitle cue after the first of a scene, before
+that cue's animations begin, and again just before each scene fades out, with a
+faint pause mark in the top-right corner while it holds; once the picture stands
+still until the next hold, it jumps straight to it. Space, Right, PageDown or
+the play button resumes. In presenter mode, a step runs from one pause to the
+next. Right releases a pause, so the transition plays, or else jumps to the next
+pause and holds there. Left plays the previous step, which ends at the current
+pause, or restarts the current step if more than 2 s in; it lands playing, so
+the step plays and holds again at its end. PageUp/PageDown act as Left/Right.
+These keys leave the controls hidden, so a clicker keeps the screen clean.
+Shortcuts: Space = play/pause, Left/Right or PageUp/PageDown = previous/next
+section (Left first restarts the current section if more than 2 s in), or
+previous/next step in presenter mode, S = speed 1x/0.5x, L = loop on/off, C =
+subtitles on/off, P = presenter mode on/off, F = fullscreen.
 
 A scene with `sources` (see [Editing](#editing)) lists where its facts
 come from on the header band, fading with the scene: one line, "SOURCES"
@@ -488,12 +725,14 @@ override it with `make serve PORT=9000`.
 A `#t=<time>` fragment opens a player paused at that time, in seconds
 (`70`, `70.5`) or `m:ss` as in the time label (`1:10`, `1:10.5`), for
 example `http://localhost:8000/themes/human-in-the-loop/#t=70`; Space plays
-on. Editing the fragment in an open tab jumps there, paused. An invalid
-value is ignored, and a reload keeps the current position over the
-fragment. While paused, the player writes its position into the URL in
-whole seconds (`#t=70`), so copying the URL shares that moment; playing
-clears the fragment. Not to be confused with `?t=<seconds>`, the frozen
-frame of frame capture, without the player.
+on. In another language, `?lang=<lang>` comes first, and the time is that
+of the language: `/themes/<theme>/?lang=fr#t=70` (see
+[Languages](#languages)). Editing the fragment in an open tab jumps there,
+paused. An invalid value is ignored, and a reload keeps the current
+position over the fragment. While paused, the player writes its position
+into the URL in whole seconds (`#t=70`), so copying the URL shares that
+moment; playing clears the fragment. Not to be confused with
+`?t=<seconds>`, the frozen frame of frame capture, without the player.
 
 `make serve` hot-reloads: edit a file in `src/` and the server rebuilds the
 pages, then every open tab reloads by itself and a player resumes at the
@@ -503,7 +742,8 @@ The reload script is added to the served pages only, never to the built
 files.
 
 `make serve` also serves the Markdown version of each theme on
-`/themes/<theme>.md`, as `text/markdown` (see
+`/themes/<theme>.md`, and `/themes/<theme>.<lang>.md` in another
+language, as `text/markdown` (see
 [Markdown versions for coding agents](#markdown-versions-for-coding-agents)),
 the site icons on `/favicon.svg` and `/apple-touch-icon.png`, and
 `/sitemap.xml` and `/robots.txt` when a build with `SITE_URL` wrote them
@@ -547,6 +787,16 @@ any text change, a subtitle, a chapter title, the `markdown-title` or
 description of a page, run `make markdown` and commit the updated files
 with the change. Never edit them by hand.
 
+A translated theme has one Markdown version per language:
+`src/themes/<theme>.<lang>.md`, published at `/themes/<theme>.<lang>.md`
+and linked from the theme page with its `hreflang`. Its chapters,
+subtitles and source labels come translated from the page in that
+language; its heading, summary and fixed labels (`Watch the video`,
+`Chapter {n}: {title}`...) from the dictionary; its player links open the
+page in that language, `/themes/<theme>/?lang=<lang>#t=<seconds>`. The
+export refuses a language with a missing translation (see
+[Languages](#languages)).
+
 ### Social link previews
 
 The deployed pages carry link preview tags, so a shared link shows a card
@@ -559,7 +809,9 @@ build stops if either is missing, with or without the tags. The tags sit
 at the top of `<head>`, right after the description, ahead of the inlined
 fonts and scripts: crawlers such as Slack's read only the start of a page,
 and the build stops if `og:image` comes after the first inline style or
-script.
+script. These crawlers run no JavaScript: every language of a translated
+theme shares its English tags and image, and its canonical link comes from
+the player (see [Languages](#languages)).
 
 These tags need the absolute root URL of the site, which `make html` reads
 from the `SITE_URL` variable (a make or environment variable; the script,
@@ -637,7 +889,8 @@ With `SITE_URL`, as these need absolute URLs, the build also writes:
   the home page. The author and publisher are a person, Alexandre Roman:
   the site is no official Temporal site.
 - `output/sitemap.xml`, the URLs of the home page and the listed themes
-  (hidden cards excluded), and `output/robots.txt`, which lets every
+  (hidden cards excluded), a theme once per language (`?lang=<lang>`
+  outside English), and `output/robots.txt`, which lets every
   crawler in and points to the sitemap. A build without `SITE_URL`
   deletes those of an earlier one, so that a local server never offers
   the deployed site's URLs.
@@ -645,15 +898,20 @@ With `SITE_URL`, as these need absolute URLs, the build also writes:
 Each sitemap URL carries as `<lastmod>` the committer date of the last
 commit that changed the page's own content, read with `git log`:
 `src/index.html` for the home page, the theme folder and its Markdown
-version for a theme. The shared sources (`engine.js`, `styles.css`,
-`shared.js`, assets) do not count, and uncommitted changes neither. The
-dates come from git, not from file times, which a checkout resets. A
-shallow clone holds a single commit, whose date would stand for every
-page: there, and without git, the build leaves `<lastmod>` out and says
-why.
+version in that language for a theme. The shared sources (`engine.js`,
+`styles.css`, `shared.js`, assets) do not count, and uncommitted changes
+neither. The dates come from git, not from file times, which a checkout
+resets. A shallow clone holds a single commit, whose date would stand for
+every page: there, and without git, the build leaves `<lastmod>` out and
+says why.
 
 The build stops if a theme page has no `<meta name="audience">`, with or
 without `SITE_URL`, or no entry in `THEME_TOPICS` with it.
+
+A theme in several languages gets, with `SITE_URL`, `hreflang` links to
+each language and no static canonical link, and the player of a `?lang=`
+page writes the head, structured data (`inLanguage`) and transcript of its
+language: see [Languages](#languages).
 
 ### Site icon
 
@@ -679,7 +937,11 @@ editing different scenes never touch the same file.
   shifts everything after it; check with `make timeline THEME=<theme>`,
   then `make preview THEME=<theme> T="<times>"`. Then run `make srt` and
   `make markdown`, and commit the updated `src/themes/<theme>.md` (and
-  `src/themes/<theme>/voice/`).
+  `src/themes/<theme>/voice/`). In a translated theme, also run
+  `make i18n THEME=<theme> I18N_ARGS=--update`, translate the new entries
+  and delete the unused ones in each dictionary, before `make markdown`.
+- On-screen label: in a translated theme, wrap a new label in `tr()` and
+  add its key to each dictionary (see [Languages](#languages)).
 - Animation: the scene's `update(t, c, s)` function, where `t` is the scene's
   local time and `c[i]` the moment subtitle `i` starts. Every animation is
   keyed to these cues. Continuous ambient loops (spinners, blinks, dashed
@@ -746,6 +1008,8 @@ editing different scenes never touch the same file.
 1. Copy a theme page, for example `src/themes/durable-execution/index.html`,
    to `src/themes/<theme>/index.html`. Keep its
    `<meta name="viewport">`, which fits the player to phone screens, and
+   its `<script src="../../i18n.js"></script>` right after
+   `../../engine.js`, which every page loads, translated or not, and
    set its head and its list of scene scripts: `<title>`, written for
    search results; `<meta name="description">`;
    `<meta name="audience">`, who the video is for (`General audience`,
@@ -778,6 +1042,8 @@ editing different scenes never touch the same file.
    theme page, run `make voice THEME=<theme>` before steps 6 and 7 (the
    voice sets the timings), and commit `src/themes/<theme>/voice/` (see
    [Voice-over](#voice-over)).
+9. Optional, other languages: write the theme in English first, then add
+   each language with its dictionary (see [Languages](#languages)).
 
 Videos have no maximum length; `make timeline THEME=<theme>` reports it.
 
