@@ -494,6 +494,11 @@ def generate_ending_music(theme, data, dry_run, force):
     relative = path.relative_to(ROOT)
     replaced = sorted(track for track in tracks.values() if track != path)
     untimed = untimed_subs(theme, data)
+    # The length must come from the clips: a page that does not load the manifest times them with autoDur(). Checked
+    # before the plan, so that a missing clip is reported as the cause, not a plan error or a plan for a wrong length.
+    if untimed and not dry_run:
+        sys.exit(f"ERROR: {label}: {len(untimed)} spoken subtitle(s) not timed by their clip, so the video length is "
+                 f"unknown: no music composed. Check that the theme page loads {manifest_src(config['lang'])}")
     # Built before any call, so that a plan the video cannot hold stops the run, dry or not
     body = music_body(theme, config, length_ms)
     if "composition_plan" in body:
@@ -510,12 +515,16 @@ def generate_ending_music(theme, data, dry_run, force):
             print(f"  would delete {track.relative_to(ROOT)}")
         print(f"{label}: about {seconds:.1f} s of music to bill (dry run, {basis})")
         return
-    # The length must come from the clips: a page that does not load the manifest times them with autoDur()
-    if untimed:
-        sys.exit(f"ERROR: {label}: {len(untimed)} spoken subtitle(s) not timed by their clip, so the video length is "
-                 f"unknown: no music composed. Check that the theme page loads {manifest_src(config['lang'])}")
+
+    # A track much shorter than asked would land its ending before the end of the video
+    def check_length(tmp):
+        composed = probe_duration(tmp)
+        if composed < seconds - MUSIC_ENDING_TOLERANCE:
+            sys.exit(f"ERROR: {label}: the API composed {composed:.1f}s of music instead of {seconds:.3f}s, more than "
+                     f"{MUSIC_ENDING_TOLERANCE:g}s short: nothing written (the composition was billed)")
+
     audio = compose_music(api_key(), theme, config, length_ms)
-    write_atomically(path, audio)
+    write_atomically(path, audio, check=check_length)
     print(f"  composed {relative} ({reason}): {seconds:.3f}s asked, {probe_duration(path):.3f}s received")
     # Only once the new track is written: a failed composition leaves the old one in place
     for track in replaced:
