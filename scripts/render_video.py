@@ -4,6 +4,7 @@ voice-over, see scripts/voice_track.py; subtitles burned in unless --no-subtitle
 Usage:
   python scripts/render_video.py --theme durable-ai-agents   # full video, 30 fps -> output/durable-ai-agents.mp4
   python scripts/render_video.py --theme durable-ai-agents --no-subtitles   # -> output/durable-ai-agents-nosubs.mp4
+  python scripts/render_video.py --theme durable-ai-agents --lang fr   # -> output/durable-ai-agents.fr.mp4
   python scripts/render_video.py --theme durable-ai-agents --start 130 --end 140 --out output/test.mp4
 """
 import argparse, os, shutil, subprocess, sys, tempfile, time
@@ -11,15 +12,15 @@ from multiprocessing import Pool
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import OUTPUT, add_theme_argument, open_page, warm_up
+from common import OUTPUT, add_lang_argument, add_theme_argument, check_lang, lang_suffix, open_page, warm_up
 from voice_track import build_audio_track, require_clips, require_music, voice_data
 from playwright.sync_api import sync_playwright
 
 
 def render_chunk(job):
-    idx, theme, n0, n1, fps, crf, subtitles, seg_path = job
+    idx, theme, lang, n0, n1, fps, crf, subtitles, seg_path = job
     with sync_playwright() as pw:
-        browser, page = open_page(pw, theme)
+        browser, page = open_page(pw, theme, lang)
         if not subtitles:
             # Hides the subtitle box without touching the page sources: renderAt() still drives its opacity,
             # every other pixel stays identical to the subtitled video.
@@ -58,14 +59,19 @@ def main():
     ap.add_argument("--no-subtitles", dest="subtitles", action="store_false",
                     help="hide the burned-in subtitles, e.g. to ship the SRT of `make srt` alongside")
     ap.add_argument("--out", default=None,
-                    help="default: output/<theme>.mp4, or output/<theme>-nosubs.mp4 with --no-subtitles")
+                    help="default: output/<theme>.mp4, or output/<theme>-nosubs.mp4 with --no-subtitles; "
+                         "output/<theme>.<lang>.mp4 and output/<theme>.<lang>-nosubs.mp4 in another language")
     add_theme_argument(ap)
+    add_lang_argument(ap)
     a = ap.parse_args()
+    check_lang(a.theme, a.lang)
     suffix = "" if a.subtitles else "-nosubs"
-    out = a.out or str(OUTPUT / f"{a.theme}{suffix}.mp4")
+    out = a.out or str(OUTPUT / f"{a.theme}{lang_suffix(a.lang)}{suffix}.mp4")
 
     with sync_playwright() as pw:
-        browser, page = open_page(pw, a.theme)
+        # In a language other than English, every translation is required before any frame: the render would show
+        # English text.
+        browser, page = open_page(pw, a.theme, a.lang)
         total = page.evaluate("TOTAL"); voice = voice_data(page); browser.close()
     # Before any frame: a voiced theme without its clips has the wrong timings, and one without its music bed the
     # wrong sound: the render would be wasted.
@@ -85,7 +91,7 @@ def main():
         audio = build_audio_track(a.theme, voice, segdir / "audio.m4a", n0 / a.fps, n1 / a.fps, segdir)
     k = max(1, min(a.workers, (n1 - n0) // 60))
     bounds = [n0 + (n1 - n0) * i // k for i in range(k + 1)]
-    jobs = [(i, a.theme, bounds[i], bounds[i + 1], a.fps, a.crf, a.subtitles, segdir / f"seg_{i:02d}.mp4")
+    jobs = [(i, a.theme, a.lang, bounds[i], bounds[i + 1], a.fps, a.crf, a.subtitles, segdir / f"seg_{i:02d}.mp4")
             for i in range(k)]
     print(f"Rendering {n1 - n0} frames ({(n1 - n0) / a.fps:.1f}s of {total:.1f}s) with {k} worker(s)…")
     t0 = time.time()

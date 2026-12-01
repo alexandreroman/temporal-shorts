@@ -1,11 +1,12 @@
-"""Write output/<theme>.srt from the subtitle timings of the theme's scenes (src/themes/<theme>/scenes/).
+"""Write output/<theme>.srt from the subtitle timings of the theme's scenes (src/themes/<theme>/scenes/), or
+output/<theme>.<lang>.srt in another language of the theme (--lang), which must have all its translations.
 
-  python scripts/export_srt.py --theme <theme>
+  python scripts/export_srt.py --theme <theme> [--lang <lang>]
 """
 import argparse, json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import OUTPUT, add_theme_argument, open_page, subtitle_text
+from common import OUTPUT, add_lang_argument, add_theme_argument, check_lang, lang_suffix, open_page, subtitle_text
 from voice_track import require_clips, voice_data
 from playwright.sync_api import sync_playwright
 
@@ -15,9 +16,11 @@ def ts(t):
 
 ap = argparse.ArgumentParser()
 add_theme_argument(ap)
+add_lang_argument(ap)
 args = ap.parse_args()
+check_lang(args.theme, args.lang)
 with sync_playwright() as pw:
-    browser, page = open_page(pw, args.theme)
+    browser, page = open_page(pw, args.theme, args.lang)
     subs = json.loads(page.evaluate("JSON.stringify(scenes.flatMap(s => s.subs.map(x => [x.start, x.end, x.text])))"))
     voice = voice_data(page)
     browser.close()
@@ -25,7 +28,7 @@ with sync_playwright() as pw:
 if voice:
     require_clips(args.theme, voice)
 OUTPUT.mkdir(exist_ok=True)
-out = OUTPUT / f"{args.theme}.srt"
+out = OUTPUT / f"{args.theme}{lang_suffix(args.lang)}.srt"
 cues = [f"{i}\n{ts(a)} --> {ts(b)}\n{subtitle_text(t)}\n\n" for i, (a, b, t) in enumerate(subs, 1)]
 out.write_text("".join(cues), encoding="utf-8")
 print(out)

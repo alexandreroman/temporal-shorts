@@ -1,4 +1,6 @@
-"""Shared helpers: locate the project and its themes, open a theme page in headless Chromium."""
+"""Shared helpers: locate the project and its themes, read their translations, open a theme page in headless
+Chromium."""
+import json
 import re
 import sys
 from html import unescape
@@ -32,9 +34,10 @@ def theme_page(theme):
     return THEMES_DIR / theme / "index.html"
 
 
-def theme_markdown(theme):
-    """The Markdown version of a theme, for coding agents: src/themes/<theme>.md, next to the theme folder."""
-    return THEMES_DIR / f"{theme}.md"
+def theme_markdown(theme, lang="en"):
+    """The Markdown version of a theme in a language, for coding agents, next to the theme folder:
+    src/themes/<theme>.md in English, src/themes/<theme>.<lang>.md in another language."""
+    return THEMES_DIR / f"{theme}{lang_suffix(lang)}.md"
 
 
 def page_sources():
@@ -48,6 +51,101 @@ def built_page(source):
 
 
 THEMES = theme_names()
+
+# English is the source language of every theme: its text is written in the scenes and pages, never in a dictionary.
+SOURCE_LANG = "en"
+LANG_CODE = re.compile(r"^[a-z]{2}$")
+# A dictionary file, src/themes/<theme>/i18n/<lang>.js, once its leading comment lines are dropped: one call
+# `translations('<lang>', <JSON object>);`, read by the theme page as a classic script and here as JSON.
+TRANSLATIONS_CALL = re.compile(r"""^translations\(\s*(['"])([^'"]*)\1\s*,(.*)\)\s*;\s*$""", re.DOTALL)
+# The number of missing keys open_page() names when it refuses a page with missing translations.
+MISSING_KEYS_SHOWN = 5
+
+
+def lang_suffix(lang):
+    """The part of an output name that tells its language: empty in English, so that English names stay unchanged,
+    else a dot and the code, e.g. ".fr"."""
+    return "" if lang == SOURCE_LANG else f".{lang}"
+
+
+def theme_dictionary(theme, lang):
+    """The dictionary of a theme in a language other than English: src/themes/<theme>/i18n/<lang>.js."""
+    return THEMES_DIR / theme / "i18n" / f"{lang}.js"
+
+
+def theme_languages(theme):
+    """The languages of a theme: English first, then the sorted codes of its dictionaries (src/themes/<theme>/i18n/).
+
+    Exit with an error naming a dictionary whose file name is not a two-letter lowercase code, or is English.
+    """
+    translated = []
+    for path in sorted((THEMES_DIR / theme / "i18n").glob("*.js")):
+        lang = path.stem
+        if not LANG_CODE.match(lang) or lang == SOURCE_LANG:
+            sys.exit(f"ERROR: {path.relative_to(ROOT)}: a dictionary is named after a two-letter lowercase language "
+                     f"code other than {SOURCE_LANG}, e.g. fr.js")
+        translated.append(lang)
+    return [SOURCE_LANG, *translated]
+
+
+def read_translations(theme, lang):
+    """The dictionary of a theme in a language: {English text: translation}, empty values included (not translated
+    yet).
+
+    The file holds full-line // comments and blank lines, then exactly `translations('<lang>', <JSON object>);`.
+    Exit with the path and the reason when it does not, when the code differs from the file name, or when a value
+    is not a string.
+    """
+    path = theme_dictionary(theme, lang)
+    where = path.relative_to(ROOT)
+    if not path.is_file():
+        sys.exit(f"ERROR: {where}: no such file")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    while lines and (not lines[0].strip() or lines[0].lstrip().startswith("//")):
+        lines.pop(0)
+    call = TRANSLATIONS_CALL.match("\n".join(lines))
+    if call is None:
+        sys.exit(f"ERROR: {where}: expected comment lines, then one `translations('{lang}', {{ ... }});` call")
+    code = call.group(2)
+    if code != lang:
+        sys.exit(f"ERROR: {where}: translations('{code}', ...) in the dictionary of {lang}")
+    try:
+        dictionary = json.loads(call.group(3))
+    except json.JSONDecodeError as error:
+        sys.exit(f"ERROR: {where}: the dictionary is not valid JSON: {error}")
+    if not isinstance(dictionary, dict):
+        sys.exit(f"ERROR: {where}: the dictionary is not a JSON object")
+    for key, value in dictionary.items():
+        if not isinstance(value, str):
+            sys.exit(f"ERROR: {where}: the translation of {key!r} is not a string: {value!r}")
+    return dictionary
+
+
+# The fixed English labels of the Markdown export (scripts/export_markdown.py), required in every dictionary: the
+# values in braces are filled by translate(), and each translation keeps the same placeholders.
+EXPORT_KEYS = (
+    "Chapter {n}: {title}",
+    "Outro",
+    "Watch the video",
+    "Watch from {time}",
+    "Source: {links}",
+    "Sources: {links}",
+)
+PLACEHOLDER = re.compile(r"\{(\w+)\}")
+
+
+def translate(translations, key, **values):
+    """The translation of a key with its {name} placeholders filled from values, as tr() does in the pages; the key
+    itself in English, where translations is None. A missing key raises KeyError: check the dictionary first."""
+    text = key if translations is None else translations[key]
+    # A regular expression rather than str.format(): a brace in a translation stays as it is, as in the pages.
+    return PLACEHOLDER.sub(lambda match: str(values.get(match.group(1), match.group(0))), text)
+
+
+def head_key(text):
+    """The dictionary key of a page head text (title, description, audience, markdown-title): its whitespace runs
+    collapsed to one space, stripped."""
+    return " ".join(text.split())
 
 # Resolves to the number of loaded font faces. A missing font file rejects its load: catch it so that
 # check_fonts() can report the count instead of a bare network error.
@@ -80,9 +178,26 @@ def add_theme_argument(parser):
     parser.add_argument("--theme", choices=THEMES, required=True, help="video to work on")
 
 
-def page_url(theme):
-    """The file:// URL of the theme page."""
-    return theme_page(theme).as_uri()
+def add_lang_argument(parser):
+    """Add the --lang option to an argparse parser, English by default; check it with check_lang() after parsing,
+    as the languages depend on the theme."""
+    parser.add_argument("--lang", default=SOURCE_LANG, help=f"language of the video (default: {SOURCE_LANG})")
+
+
+def check_lang(theme, lang):
+    """Exit with an error, listing the languages of the theme, unless the theme has this language."""
+    languages = theme_languages(theme)
+    if lang not in languages:
+        sys.exit(f"ERROR: {theme} has no language {lang!r}: its languages are {', '.join(languages)}")
+
+
+def page_url(theme, lang="en", t=0):
+    """The file:// URL of the theme page, frozen at t seconds: `?t=<t>`, then `&lang=<lang>` for a language other
+    than English, so that English URLs stay unchanged."""
+    query = f"?t={t}"
+    if lang != SOURCE_LANG:
+        query += f"&lang={lang}"
+    return theme_page(theme).as_uri() + query
 
 
 def launch_browser(pw):
@@ -97,23 +212,46 @@ def check_fonts(page):
         sys.exit(f"ERROR: only {loaded}/4 brand fonts loaded. Run `make setup` (fonts go in src/fonts/).")
 
 
-def open_page(pw, theme):
-    """Return (browser, page) for the theme, frozen at t=0; call renderAt(t) to move.
+def check_translations(page, theme, lang, require_translations):
+    """Exit with an error unless the page plays in the language, or, if require_translations, when it misses a
+    translation: its text would fall back to English."""
+    report = page.evaluate("typeof i18nReport === 'function' ? i18nReport() : null")
+    if report is None:
+        sys.exit(f"ERROR: {theme}: the page has no i18nReport(): does it load ../../i18n.js after ../../engine.js?")
+    if report["lang"] != lang:
+        sys.exit(f"ERROR: {theme}: the page plays in {report['lang']}, not {lang}: does it load i18n/{lang}.js?")
+    missing = report["missing"]
+    if require_translations and missing:
+        shown = ", ".join(repr(key) for key in missing[:MISSING_KEYS_SHOWN])
+        more = ", ..." if len(missing) > MISSING_KEYS_SHOWN else ""
+        sys.exit(f"ERROR: {theme}: {len(missing)} missing {lang} translation(s): {shown}{more}\n"
+                 f"Run `make i18n THEME={theme} LANGS={lang}` to list them.")
+
+
+def open_page(pw, theme, lang="en", require_translations=True):
+    """Return (browser, page) for the theme in a language, frozen at t=0; call renderAt(t) to move.
 
     Exit with an error if the page throws while loading, or the brand fonts or the Temporal symbol are
-    missing. Errors thrown later by renderAt(t) surface as exceptions from page.evaluate().
+    missing. In a language other than English, also exit unless the theme has the language, or, if
+    require_translations, when the page misses a translation. Errors thrown later by renderAt(t) surface as
+    exceptions from page.evaluate().
     """
+    if lang != SOURCE_LANG:
+        check_lang(theme, lang)
     browser = launch_browser(pw)
     page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(page_url(theme) + "?t=0")
+    page.goto(page_url(theme, lang))
     # goto() returns once the page has loaded, so every error thrown by its scripts is already reported.
     if errors:
         sys.exit("ERROR: JavaScript errors while loading the page:\n" + "\n".join(errors))
     check_fonts(page)
     if not page.evaluate(PRELOAD_MARK):
         sys.exit("ERROR: the Temporal symbol (#mark in src/styles.css) did not load.")
+    # English pages are left as they are: they play the source text, whether or not they load src/i18n.js.
+    if lang != SOURCE_LANG:
+        check_translations(page, theme, lang, require_translations)
     return browser, page
 
 
