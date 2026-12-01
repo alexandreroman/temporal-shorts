@@ -20,7 +20,10 @@ in a subfolder of voice/.
 
 A theme with a voiceOver() `music` also gets one instrumental track per language with a voice,
 voice/[<lang>/]music-<hash>.<ext>, composed once a little longer than the video, and composed again under the same name
-only when the video outgrows it.
+only when the video outgrows it. A music bed with an ending (music `ending: true`),
+voice/[<lang>/]music-<hash>-<length>ms.<ext>, is composed at the video's length, and composed again only when the
+video's length moves more than MUSIC_ENDING_TOLERANCE away from the length in its name; with a music `plan`, from a
+composition plan: a main part, then a final section that holds the ending.
 
 The API key comes from ELEVENLABS_API_KEY, in the environment or in the git-ignored .env at the repository root.
 What the render and the exports need (reading the page's voice-over, checking the clips, mixing the audio track)
@@ -44,9 +47,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (ROOT, SOURCE_LANG, add_lang_argument, add_theme_argument, check_lang, check_translations, open_page,
                     theme_page)
-from voice_track import (AUDIO_FORMATS, HASH_LENGTH, clip_duration, clip_filter, clip_name, clip_problem,
-                         config_dir, language_code, music_name, probe_duration, spoken_subs, voice_data, voice_dir,
-                         voice_label)
+from voice_track import (AUDIO_FORMATS, HASH_LENGTH, MUSIC_ENDING_TOLERANCE, clip_duration, clip_filter, clip_name,
+                         clip_problem, config_dir, ending_music_name, ending_music_tracks, fitting_ending_track,
+                         language_code, music_name, probe_duration, spoken_subs, voice_data, voice_dir, voice_label)
 from playwright.sync_api import sync_playwright
 
 API_URL = "https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format={output_format}"
@@ -55,10 +58,12 @@ API_KEY_NAME = "ELEVENLABS_API_KEY"
 ENV_FILE = ROOT / ".env"
 # eleven_v3 has no request stitching: no previous_text / next_text
 MODELS_WITHOUT_STITCHING = {"eleven_v3"}
-# A clip file: HASH_LENGTH hex characters, then an audio extension; a music bed: the same after "music-". Only these
-# files are ever deleted, and only in the voice folder of the language run.
+# A clip file: HASH_LENGTH hex characters, then an audio extension; a music bed: the same after "music-", with its
+# composed length ("-60000ms") before the extension for a music bed with an ending. Only these files are ever deleted,
+# and only in the voice folder of the language run.
 CLIP_EXTENSIONS = "|".join(sorted(AUDIO_FORMATS))
-GENERATED_FILE = re.compile(rf"(music-)?[0-9a-f]{{{HASH_LENGTH}}}\.({CLIP_EXTENSIONS})")
+GENERATED_FILE = re.compile(rf"([0-9a-f]{{{HASH_LENGTH}}}|music-[0-9a-f]{{{HASH_LENGTH}}}(-[0-9]+ms)?)"
+                            rf"\.({CLIP_EXTENSIONS})")
 # 429 (rate limit or too many concurrent requests), 5xx and network errors are worth retrying; any other is not.
 RETRIES = 3
 RETRY_DELAY = 2.0
@@ -66,10 +71,17 @@ REQUEST_TIMEOUT = 120
 # Composing a few minutes of music takes much longer than speaking a sentence
 MUSIC_TIMEOUT = 600
 # The music bed is composed MUSIC_EXTRA seconds longer than the video, so that small text edits never outgrow it,
-# and composed again once the video comes closer than MUSIC_MARGIN to its end. The API composes up to 10 min.
+# and composed again once the video comes closer than MUSIC_MARGIN to its end; a music bed with an ending is composed
+# at the video's length instead (MUSIC_ENDING_TOLERANCE). The API composes up to 10 min.
 MUSIC_EXTRA = 10
 MUSIC_MARGIN = 2
 MUSIC_MAX_LENGTH = 600
+# The API's bounds of a section of a composition plan, in ms: a longer main part is split into equal sections
+PLAN_SECTION_MIN_MS = 3000
+PLAN_SECTION_MAX_MS = 120000
+# A plan has no force_instrumental: the section names say that no one sings, and the styles keep the vocals out
+PLAN_MAIN_TEXT = "[Instrumental]"
+PLAN_ENDING_TEXT = "[Instrumental Outro]"
 # What to do when a music request fails after reaching the server: it may have been billed
 MAYBE_BILLED = ("the composition may have been billed: check the history of the ElevenLabs account before running "
                 "make voice again")
@@ -153,13 +165,38 @@ def api_error_message(error):
     return json.dumps(detail, ensure_ascii=False)[:500]
 
 
-def music_body(config, seconds):
-    """The JSON body of a music request: an instrumental composed from the prompt. No seed: the API accepts one only
-    with a composition plan, not with a prompt."""
+def composition_plan(label, plan, length_ms):
+    """The composition_plan of a music request, `length_ms` long, from the music `plan` of voiceOver(): the main
+    part, in as many equal sections as the API's longest section requires, then the final section of the ending.
+    `label` names the theme and its language in the error of a video too short for the ending."""
+    ending_ms = round(plan["endingDuration"] * 1000)
+    main_ms = length_ms - ending_ms
+    if main_ms < PLAN_SECTION_MIN_MS:
+        sys.exit(f"ERROR: {label}: the video ({length_ms / 1000:.1f}s) leaves less than "
+                 f"{PLAN_SECTION_MIN_MS / 1000:g}s of music before its {ending_ms / 1000:g}s ending: shorten the "
+                 "plan's endingDuration")
+    count = math.ceil(main_ms / PLAN_SECTION_MAX_MS)
+    chunks = []
+    for i in range(count):
+        # The milliseconds left over by the division go to the first sections, one each
+        duration_ms = main_ms // count + (1 if i < main_ms % count else 0)
+        chunks.append({"text": PLAN_MAIN_TEXT, "duration_ms": duration_ms, "positive_styles": plan["styles"],
+                       "negative_styles": plan["negativeStyles"]})
+    chunks.append({"text": PLAN_ENDING_TEXT, "duration_ms": ending_ms, "positive_styles": plan["endingStyles"],
+                   "negative_styles": plan["endingNegativeStyles"]})
+    return {"chunks": chunks}
+
+
+def music_body(theme, config, length_ms):
+    """The JSON body of a music request: an instrumental composed from the prompt, or from the composition plan of
+    the music `plan`. No seed: the API accepts one only with a composition plan, and the prompt path never had one."""
     music = config["music"]
+    if music["plan"] is not None:
+        plan = composition_plan(voice_label(theme, config), music["plan"], length_ms)
+        return {"composition_plan": plan, "model_id": music["modelId"]}
     return {
         "prompt": music["prompt"],
-        "music_length_ms": seconds * 1000,
+        "music_length_ms": length_ms,
         "model_id": music["modelId"],
         "force_instrumental": True,
     }
@@ -173,11 +210,11 @@ def synthesize(key, config, text, previous_text, next_text):
                       retry_after_send=True)
 
 
-def compose_music(key, config, seconds):
-    """The audio bytes of the theme's music bed, `seconds` long."""
+def compose_music(key, theme, config, length_ms):
+    """The audio bytes of the music bed of the config's language, `length_ms` milliseconds long."""
     url = MUSIC_URL.format(output_format=urllib.parse.quote(config["outputFormat"], safe=""))
     # A composition costs far more than a sentence: never retried once the request may have reached the server
-    return post_audio(key, url, music_body(config, seconds), MUSIC_TIMEOUT, retry_after_send=False)
+    return post_audio(key, url, music_body(theme, config, length_ms), MUSIC_TIMEOUT, retry_after_send=False)
 
 
 def never_sent(error):
@@ -326,7 +363,7 @@ def generate_clips(theme, data, dry_run, force):
     names = {text: clip_name(config, text) for text in texts}
     todo = [text for text in texts if force or not (folder / names[text]).is_file()]
     characters = sum(len(text) for text in todo)
-    stale = unreferenced_clips(folder, {*names.values(), music_name(config)})
+    stale = unreferenced_clips(folder, {*names.values(), *music_names(theme, config)})
 
     if dry_run:
         for text in todo:
@@ -358,6 +395,18 @@ def generate_clips(theme, data, dry_run, force):
     return bool(todo) or rewritten
 
 
+def music_names(theme, config):
+    """The music files of the config's voice folder that the config uses: its music bed, or with an ending every
+    track of the config, whatever the length it was composed at: generate_ending_music() deletes those it replaces,
+    once the new one is written."""
+    music = config["music"]
+    if music is None:
+        return set()
+    if music["ending"]:
+        return {path.name for path in ending_music_tracks(theme, config).values()}
+    return {music_name(config)}
+
+
 def music_length(total):
     """The length to compose the music bed at, in whole seconds: MUSIC_EXTRA past the video, within the API limit."""
     return min(MUSIC_MAX_LENGTH, math.ceil(total + MUSIC_EXTRA))
@@ -377,6 +426,9 @@ def generate_music(theme, data, dry_run, force):
     if total > MUSIC_MAX_LENGTH:
         sys.exit(f"ERROR: {label}: the video ({total:.1f}s) is longer than the longest music the API composes "
                  f"({MUSIC_MAX_LENGTH}s): remove the voiceOver() music")
+    if config["music"]["ending"]:
+        generate_ending_music(theme, data, dry_run, force)
+        return
     path = config_dir(theme, config) / music_name(config)
     relative = path.relative_to(ROOT)
     needed = min(total + MUSIC_MARGIN, MUSIC_MAX_LENGTH)
@@ -409,10 +461,67 @@ def generate_music(theme, data, dry_run, force):
             sys.exit(f"ERROR: {label}: the API composed {composed:.1f}s of music instead of {seconds}s, shorter than "
                      f"the {needed:.1f}s needed: nothing written (the composition was billed)")
 
-    audio = compose_music(api_key(), config, seconds)
+    audio = compose_music(api_key(), theme, config, seconds * 1000)
     write_atomically(path, audio, check=check_length)
     print(f"  composed {relative} ({reason}): {seconds}s")
     print(f"{label}: about {seconds} s of music billed")
+
+
+def generate_ending_music(theme, data, dry_run, force):
+    """Compose the music bed with an ending at the video's length, when it is missing, composed for a length more than
+    MUSIC_ENDING_TOLERANCE away from the video's, or forced; then delete the tracks it replaces, in the voice folder
+    of the config's language only. The render lands its final chord shortly before the end of the video
+    (voice_track.ending_offset())."""
+    config = data["config"]
+    total = data["total"]
+    label = voice_label(theme, config)
+    tracks = ending_music_tracks(theme, config)
+    fitting = fitting_ending_track(tracks, total)
+    if fitting is not None and not force:
+        print(f"{label}: music bed {fitting.relative_to(ROOT)} reused (composed for a {total:.1f}s video, within "
+              f"{MUSIC_ENDING_TOLERANCE:g}s)")
+        return
+    if fitting is not None:
+        reason = "forced"
+    elif tracks:
+        lengths = ", ".join(f"{length_ms / 1000:.1f}s" for length_ms in sorted(tracks))
+        reason = f"composed for {lengths}, the video lasts {total:.1f}s"
+    else:
+        reason = "missing"
+    length_ms = round(total * 1000)
+    seconds = length_ms / 1000
+    path = config_dir(theme, config) / ending_music_name(config, length_ms)
+    relative = path.relative_to(ROOT)
+    replaced = sorted(track for track in tracks.values() if track != path)
+    untimed = untimed_subs(theme, data)
+    # Built before any call, so that a plan the video cannot hold stops the run, dry or not
+    body = music_body(theme, config, length_ms)
+    if "composition_plan" in body:
+        sections = ", ".join(f"{chunk['text']} {chunk['duration_ms'] / 1000:.3f}s"
+                             for chunk in body["composition_plan"]["chunks"])
+        print(f"  composition plan: {sections}")
+    if dry_run:
+        if untimed:
+            basis = f"estimate: {len(untimed)} clip(s) missing, fallback timings"
+        else:
+            basis = "video length from the current clips"
+        print(f"  would compose {relative} ({reason}): {seconds:.3f}s, with its ending")
+        for track in replaced:
+            print(f"  would delete {track.relative_to(ROOT)}")
+        print(f"{label}: about {seconds:.1f} s of music to bill (dry run, {basis})")
+        return
+    # The length must come from the clips: a page that does not load the manifest times them with autoDur()
+    if untimed:
+        sys.exit(f"ERROR: {label}: {len(untimed)} spoken subtitle(s) not timed by their clip, so the video length is "
+                 f"unknown: no music composed. Check that the theme page loads {manifest_src(config['lang'])}")
+    audio = compose_music(api_key(), theme, config, length_ms)
+    write_atomically(path, audio)
+    print(f"  composed {relative} ({reason}): {seconds:.3f}s asked, {probe_duration(path):.3f}s received")
+    # Only once the new track is written: a failed composition leaves the old one in place
+    for track in replaced:
+        track.unlink()
+        print(f"  deleted {track.relative_to(ROOT)}")
+    print(f"{label}: about {seconds:.1f} s of music billed")
 
 
 def read_voice(theme, lang):

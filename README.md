@@ -428,9 +428,9 @@ voiceOver({
   chapters, and fades out with the video.
 - `ending: true` gives the video a real musical ending instead of the
   fade-out: `make voice` composes the track at the video's length, in
-  `voice/music-<hash>-<length>ms.mp3`, the name recording the length it
-  asked for, and composes it again only when the video's length moves
-  more than 0.5 s away from it (`MUSIC_ENDING_TOLERANCE` in
+  `voice/[<lang>/]music-<hash>-<length>ms.mp3`, the name recording the
+  length it asked for, and composes it again only when the video's
+  length moves more than 0.5 s away from it (`MUSIC_ENDING_TOLERANCE` in
   `scripts/voice_track.py`), or when forced: the ending must land on the
   last frame, and each new composition costs credits again. The
   render plays it with no fade-out, `fadeOut` stays 0 (any other value

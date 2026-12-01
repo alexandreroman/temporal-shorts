@@ -126,7 +126,7 @@ voice_dir = src/themes/$(1)/voice$(if $(filter-out en,$(2)),/$(2))
 theme_sources = src/themes/$(1)/index.html \
                 $(wildcard src/themes/$(1)/*.js src/themes/$(1)/scenes/*.js $(call voice_dir,$(1),$(2))/*.js) \
                 $(if $(filter-out en,$(2)),src/themes/$(1)/i18n/$(2).js)
-# The voice-over clips and the optional music bed (music-<hash>.*) of a theme in one language, written by
+# The voice-over clips and the optional music bed (music-<hash>[-<n>ms].*) of a theme in one language, written by
 # `make voice` and committed: inputs of its MP4 only, the audio track.
 theme_voice_clips = $(wildcard $(call voice_dir,$(1),$(2))/*.mp3 $(call voice_dir,$(1),$(2))/*.wav)
 # The same inputs for a stem, <theme> or <theme>.<lang>, in the rules of the outputs.
