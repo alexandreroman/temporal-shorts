@@ -31,6 +31,10 @@ function startPlayer() {
     // so the slash stays legible at 20 px.
     exitPresenter: '<path d="M8 4h14M20 4v9a2 2 0 0 1-2 2M12.5 15H6a2 2 0 0 1-2-2V8"/><path d="M3 3l18 18"/>'
       + EASEL_STAND,
+    // A caret pointing up, toward the language menu that opens above the bar.
+    caret: '<path d="M7 14.5l5-5 5 5"/>',
+    // A check mark, before the language playing in the language menu.
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   };
   // Keyboard shortcuts by control id, as bound by the keydown handler below.
   const SHORTCUTS = { play: 'Space', speed: 'S', loop: 'L', subs: 'C', presenter: 'P', fs: 'F' };
@@ -57,7 +61,6 @@ function startPlayer() {
     + '<button type="button" id="play"></button><div id="seek"><i><b></b></i></div>'
     + '<span id="time"></span><button type="button" id="speed"></button>'
     + '<button type="button" id="loop"></button><button type="button" id="subs"></button>'
-    + '<span id="langs" role="group" aria-label="Language" hidden></span>'
     + '<button type="button" id="presenter"></button><button type="button" id="fs"></button>';
   document.body.appendChild(ctl);
   const homeLink = document.getElementById('home');
@@ -70,7 +73,6 @@ function startPlayer() {
   const seekBar = document.getElementById('seek');
   const seekFill = seekBar.querySelector('b');
   const timeLabel = document.getElementById('time');
-  const languageGroup = document.getElementById('langs');
   // The language the page plays in (see i18n.js), and every language it can play in.
   const language = playedLanguage();
   const languages = pageLanguages();
@@ -700,26 +702,136 @@ function startPlayer() {
     else setIcon(fullscreenButton, 'enterFullscreen', 'Fullscreen');
   }
 
-  // One link per language of the page, when it has two or more: EN, FR. Links, as they open another page: the same
-  // path with ?lang=<code>, no `lang` parameter for English, the other parameters kept. The tooltip names the
-  // language in English, as the rest of the player UI.
-  function addLanguageLinks() {
+  // The language switch, when the page has two languages or more: one button showing the code of the language
+  // playing (FR), which opens a menu above the bar listing every language, named in its own language (English,
+  // Français) with its code. The items are links, as they open another page: the same path with ?lang=<code>, no
+  // `lang` parameter for English, the other parameters kept. Null with a single language.
+  let languageSwitch = null;
+  let languageButton = null;
+  let languageMenu = null;
+
+  function addLanguageMenu() {
     if (languages.length < 2) return;
-    const languageNames = new Intl.DisplayNames(['en'], { type: 'language' });
-    for (const code of languages) {
-      const link = document.createElement('a');
-      link.className = 'lang';
-      link.href = languageUrl(code);
-      link.hreflang = code;
-      link.textContent = code.toUpperCase();
-      setLabel(link, languageNames.of(code));
-      if (code === language) link.setAttribute('aria-current', 'true');
-      link.addEventListener('click', event => switchLanguage(event, code));
-      // As for the controls: a mouse click leaves the focus where it is, so Space stays a global play/pause key.
-      link.addEventListener('mousedown', event => event.preventDefault());
-      languageGroup.append(link);
+    languageSwitch = document.createElement('div');
+    languageSwitch.id = 'language-switch';
+
+    languageButton = document.createElement('button');
+    languageButton.type = 'button';
+    languageButton.id = 'language';
+    languageButton.setAttribute('aria-haspopup', 'menu');
+    languageButton.setAttribute('aria-expanded', 'false');
+    languageButton.setAttribute('aria-controls', 'language-menu');
+    const code = document.createElement('span');
+    code.textContent = language.toUpperCase();
+    languageButton.append(code);
+    const caret = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS.caret}</svg>`;
+    languageButton.insertAdjacentHTML('beforeend', caret);
+    setLabel(languageButton, 'Language');
+    // As for the controls: a mouse click leaves the focus where it is, so Space stays a global play/pause key.
+    languageButton.addEventListener('mousedown', event => event.preventDefault());
+    languageButton.addEventListener('click', event => {
+      if (isLanguageMenuOpen()) {
+        closeLanguageMenu();
+        return;
+      }
+      setLanguageMenuOpen(true);
+      // A click from the keyboard (Enter or Space: no pointer, so detail 0) moves the focus into the menu, on the
+      // language playing; a mouse click leaves it where it is.
+      if (event.detail === 0) languageMenu.querySelector('[aria-current]').focus();
+    });
+
+    languageMenu = document.createElement('div');
+    languageMenu.id = 'language-menu';
+    languageMenu.setAttribute('role', 'menu');
+    languageMenu.setAttribute('aria-label', 'Language');
+    languageMenu.hidden = true;
+    for (const code of languages) languageMenu.append(languageItem(code));
+
+    languageSwitch.append(languageButton, languageMenu);
+    presenterButton.before(languageSwitch);
+
+    // A click or tap outside the switch closes the menu; the button's own click toggles it.
+    document.addEventListener('pointerdown', event => {
+      if (isLanguageMenuOpen() && !languageSwitch.contains(event.target)) closeLanguageMenu();
+    });
+    // Tabbing out of the switch closes the menu too.
+    languageSwitch.addEventListener('focusout', event => {
+      if (!languageSwitch.contains(event.relatedTarget)) closeLanguageMenu();
+    });
+    document.addEventListener('keydown', handleLanguageMenuKey);
+  }
+
+  // One item: a check before the language playing, its name in its own language, then its code.
+  function languageItem(code) {
+    const item = document.createElement('a');
+    item.href = languageUrl(code);
+    item.hreflang = code;
+    item.lang = code;
+    item.setAttribute('role', 'menuitem');
+    if (code === language) item.setAttribute('aria-current', 'true');
+    const name = new Intl.DisplayNames([code], { type: 'language' }).of(code);
+    const nameLabel = document.createElement('span');
+    nameLabel.className = 'name';
+    nameLabel.textContent = name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
+    const codeLabel = document.createElement('span');
+    codeLabel.className = 'code';
+    codeLabel.textContent = code.toUpperCase();
+    item.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS.check}</svg>`;
+    item.append(nameLabel, codeLabel);
+    item.addEventListener('mousedown', event => event.preventDefault());
+    item.addEventListener('click', event => {
+      switchLanguage(event, code);
+      closeLanguageMenu();
+    });
+    return item;
+  }
+
+  function setLanguageMenuOpen(open) {
+    languageMenu.hidden = !open;
+    languageButton.setAttribute('aria-expanded', String(open));
+  }
+
+  function isLanguageMenuOpen() {
+    return languageMenu !== null && !languageMenu.hidden;
+  }
+
+  // Closes the menu, if open. Focus inside it would be lost with it: give it back to the button that opened it.
+  function closeLanguageMenu() {
+    if (!isLanguageMenuOpen()) return;
+    const focusInside = languageMenu.contains(document.activeElement);
+    setLanguageMenuOpen(false);
+    if (focusInside) languageButton.focus();
+  }
+
+  // While the menu is open: Escape closes it, the arrow keys, Home and End move between its items (Tab and Enter
+  // work natively), and every other key is left to the browser: the player's shortcuts wait for the menu to close.
+  function handleLanguageMenuKey(event) {
+    if (!isLanguageMenuOpen()) return;
+    // Keyboard use keeps the controls, and so the menu, from hiding.
+    wake();
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeLanguageMenu();
+      return;
     }
-    languageGroup.hidden = false;
+    // The arrows wrap around; from outside the menu (opened with the mouse), Down goes to the first item, Up to
+    // the last.
+    const items = [...languageMenu.querySelectorAll('a')];
+    const index = items.indexOf(document.activeElement);
+    let target;
+    if (event.key === 'ArrowDown') {
+      target = items[(index + 1) % items.length];
+    } else if (event.key === 'ArrowUp') {
+      target = items[index <= 0 ? items.length - 1 : index - 1];
+    } else if (event.key === 'Home') {
+      target = items[0];
+    } else if (event.key === 'End') {
+      target = items[items.length - 1];
+    } else {
+      return;
+    }
+    event.preventDefault();
+    target.focus();
   }
 
   function languageUrl(code) {
@@ -792,7 +904,11 @@ function startPlayer() {
     root.classList.remove('idle');
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => {
-      if (playing && !dragging && !ctl.matches(':hover')) root.classList.add('idle');
+      if (playing && !dragging && !ctl.matches(':hover')) {
+        root.classList.add('idle');
+        // An open menu would stay over the stage, invisible but in the way: it hides with the controls.
+        closeLanguageMenu();
+      }
     }, 2500);
   }
 
@@ -874,6 +990,8 @@ function startPlayer() {
 
   document.addEventListener('keydown', event => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
+    // The language menu has its own keys (see handleLanguageMenuKey()): no shortcut runs under it.
+    if (isLanguageMenuOpen()) return;
     if (event.key === ' ' && event.target instanceof HTMLButtonElement) return;
     if (event.key === ' ') togglePlay();
     // Slide clickers send PageUp and PageDown.
@@ -903,7 +1021,7 @@ function startPlayer() {
 
   restoreStartState();
   applyTranslatedHead();
-  addLanguageLinks();
+  addLanguageMenu();
   setIcon(homeLink, 'home', 'All videos');
   setLabel(speedButton, 'Speed');
   updateSpeedButton();
