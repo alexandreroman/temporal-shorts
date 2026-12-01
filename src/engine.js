@@ -350,8 +350,9 @@ const VOICE_OPTIONS = [
 ];
 const MUSIC_OPTIONS = ['prompt', 'modelId', 'level', 'duck', 'fadeIn', 'fadeOut'];
 
-// The voiceOver() config of the page language: the English config itself, or its `languages` entry merged over it;
-// null for a language without one, which is silent. Checks every entry, whatever the page language.
+// The voiceOver() config of the page language: the English config itself, or its `languages` entry merged over it,
+// with the entry's own lexicon only; null for a language without one, which is silent. Checks every entry, whatever
+// the page language.
 function voiceOfLanguage(config) {
   const languages = config?.languages ?? {};
   for (const [lang, options] of Object.entries(languages)) {
@@ -366,7 +367,9 @@ function voiceOfLanguage(config) {
   const lang = playedLanguage();
   if (lang === 'en') return config;
   if (!Object.hasOwn(languages, lang)) return null;
-  return { ...config, ...languages[lang] };
+  const options = languages[lang] ?? {};
+  // English respellings would mispronounce another language: a lexicon is never inherited
+  return { ...config, ...options, lexicon: options.lexicon ?? {} };
 }
 
 // Opt the theme in to a voice-over. config: voiceId and modelId (required, ElevenLabs ids), language (ISO 639-1),
@@ -378,8 +381,10 @@ function voiceOfLanguage(config) {
 // music (default null): an instrumental bed under the voice, one track per theme, see voiceMusic().
 // A subtitle's optional `say` replaces its text for the voice; `say: ''` keeps it silent.
 // languages (default {}): the voice of each other language of the theme, { fr: { voiceId, language: 'fr', ... } },
-// any option above merged over this English config (a lexicon or a music given replaces the English one). A language
-// with no entry is silent: VOICE stays null on its page, and its subtitles keep their autoDur() timing.
+// each option above merged over this English config, which it inherits unless the entry gives it (music included:
+// `make voice` generates one track per language), except the lexicon, never inherited: the entry's own lexicon, or {}
+// without one. A language with no entry is silent: VOICE stays null on its page, and its subtitles keep their
+// autoDur() timing.
 function voiceOver(config) {
   // An unknown key, such as a misspelled outputFormat, would silently fall back to a default
   const unknown = Object.keys(config ?? {}).filter(key => key !== 'languages' && !VOICE_OPTIONS.includes(key));
@@ -630,6 +635,10 @@ function renderAt(t, g = t) {
 // Start a theme page, called by its last script: build every scene, then freeze on ?t=<seconds> (frame capture)
 // or start the live player (startPlayer() comes from player.js, loaded after the scenes).
 function boot() {
+  // The page language shapes the text rendering (uppercase, font locl features, hyphenation) of the live page and the
+  // frozen frames alike. English pages keep their <html lang="en"> untouched, so their frames stay pixel-identical.
+  const lang = playedLanguage();
+  if (lang !== 'en') document.documentElement.lang = lang;
   buildAll();
   const query = new URLSearchParams(location.search);
   if (query.has('t')) renderAt(parseFloat(query.get('t')));

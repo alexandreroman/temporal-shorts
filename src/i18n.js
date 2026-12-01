@@ -96,12 +96,11 @@ function pageLanguages() {
   return ['en', ...DICTIONARIES.keys()];
 }
 
-// The translation state of the page, JSON-serializable for the scripts (page.evaluate): the language it plays in, its
-// languages, and the keys looked up so far, with those missing a translation
+// The translation state of the page, JSON-serializable for the scripts (page.evaluate): the language it plays in and
+// the keys looked up so far, with those missing a translation
 function i18nReport() {
   return {
     lang: playedLanguage(),
-    languages: pageLanguages(),
     missing: [...missingKeys],
     used: [...usedKeys],
   };
