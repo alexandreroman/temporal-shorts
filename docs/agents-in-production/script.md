@@ -26,7 +26,7 @@ at the event (`?lang=fr`), with French typography: a no-break space before
 Event History, Signal and Worker stay English as proper names, and so do
 the Temporal Web UI and its JSON (ch2), but for the customer's message.
 
-The home card is hidden: the video stays unlisted, reachable by its URL.
+The video has its card on the home page, the last one.
 
 The running example: a customer support agent handles ticket #4821, a
 refund request of €89. Four steps, "Read the ticket", "Check the order",

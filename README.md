@@ -52,16 +52,15 @@ Each video is a theme:
   sandboxed tools, keys kept with their team, behind Nexus, human
   approvals in code the model cannot bypass, the Event History as a
   searchable audit trail.
-- **AI Agents in Production** (`agents-in-production`): in English and
-  French (`?lang=fr`), for the Tech.Rocks event in Paris, and unlisted on
-  the home page; for developers, architects and CTOs, how Temporal records
-  each step of an AI agent as an event, so that after a crash another
-  instance replays the events to catch up and carries on, with nothing
-  redone and no token wasted, then the Event History as the agent's audit
-  trail in the Temporal UI (input, result, time of each decision), then a
-  human validation (human in the loop: the agent waits as long as needed
-  without staying active, a durable timer keeps counting, a restart keeps
-  its context, and the approval's Signal resumes it).
+- **AI Agents in Production** (`agents-in-production`): in English and French
+  (`?lang=fr`), for the Tech.Rocks event in Paris; for developers, architects
+  and CTOs, how Temporal records each step of an AI agent as an event, so that
+  after a crash another instance replays the events to catch up and carries on,
+  with nothing redone and no token wasted, then the Event History as the agent's
+  audit trail in the Temporal UI (input, result, time of each decision), then a
+  human approval (human in the loop: the agent waits as long as needed without
+  staying active, a durable timer keeps counting, a restart keeps its context,
+  and the approval's Signal resumes it).
 
 ![Durable AI Agents at 2:40: after a crash, the agent resumes on another
 app instance and Temporal returns the saved results from the Event

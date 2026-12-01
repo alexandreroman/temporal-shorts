@@ -686,8 +686,8 @@ English texts the scenes write.
   voice-over for the conference stays out of main (see [Voiced videos for
   conference playback](project_conference-voice-over.md)). Burned-in
   subtitles; every subtitle is a short, complete spoken sentence.
-- Home card hidden (unlisted, reachable by URL), titled "AI Agents in
-  Production". Shared code takes this theme's needs through opt-in
+- Listed on the home page, last card, titled "AI Agents in Production".
+  Shared code takes this theme's needs through opt-in
   options whose defaults keep the other themes pixel-identical:
   `makeTitleBlock` `kicker: null`, `makeEndCard` `link`, the engine's
   scene option `segsOut`.
