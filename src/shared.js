@@ -1022,6 +1022,8 @@ function makeCodeCard(parent, opts) {
   } = opts;
   const h = padY * 2 + lines.length * lineH;
   const card = E(parent, '', 'paper', { width: w + 'px', height: h + 'px' });
+  // code stays as written in every language: the translation check skips it (scripts/i18n_check.py)
+  card.setAttribute('translate', 'no');
   card.w = w; card.h = h; card.lineH = lineH; card.padY = padY;
   // the highlight sits under the text, so it is created first
   card.bar = E(card, '', '', {

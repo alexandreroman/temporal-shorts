@@ -20,12 +20,14 @@ descendants count through it. Its limits:
     the descendants of a scaled element that overflow it are not seen. A scene camera (makeCamera(), class `cam`)
     is the exception: its zoom is a shot, not a pop, so its descendants count as the shot frames them.
 
-  python scripts/layout_check.py --theme <theme>
+In a language other than English (--lang), it checks the translated scenes, as a longer label may leave the frame.
+
+  python scripts/layout_check.py --theme <theme> [--lang <lang>]
 """
 import argparse, math, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import add_theme_argument, open_page
+from common import SOURCE_LANG, add_lang_argument, add_theme_argument, check_lang, open_page
 from playwright.sync_api import sync_playwright
 
 # The layout rule shared by every theme: each scene (intro, chapters, outro) keeps its resting content inside the
@@ -204,13 +206,18 @@ def verdicts(top, bottom):
 def main():
     ap = argparse.ArgumentParser()
     add_theme_argument(ap)
+    add_lang_argument(ap)
     a = ap.parse_args()
+    check_lang(a.theme, a.lang)
     with sync_playwright() as pw:
-        browser, page = open_page(pw, a.theme)
+        # A translation in progress is checked too: its missing entries show in English, as in the live player.
+        browser, page = open_page(pw, a.theme, a.lang, require_translations=False)
         scenes = page.evaluate(SCENES)
         boxes = [measure_scene(page, index, scene) for index, scene in enumerate(scenes)]
         browser.close()
 
+    if a.lang != SOURCE_LANG:
+        print(f"language: {a.lang}")
     print(f"Content frame: y {FRAME_TOP}-{FRAME_BOTTOM}, middle {FRAME_MIDDLE:g}, min height {MIN_HEIGHT}")
     print(f"{'#':>2}  {'chapter':7}  {'title':34}  {'top':>4}  {'bottom':>6}  {'height':>6}  {'middle':>6}  verdict")
     any_out = False

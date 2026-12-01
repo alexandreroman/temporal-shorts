@@ -1,6 +1,6 @@
 ---
 name: "Home page design"
-description: "Theme picker cards: equal size, flexible grid for future videos, no duration, no 'silent', small text"
+description: "Theme picker cards: equal size, flexible grid for future videos, no duration, no languages, no 'silent', small text"
 type: feedback
 ---
 
@@ -27,6 +27,9 @@ The theme picker (`src/index.html`, `src/home.css`) follows these rules:
 - The home page `<meta name="description">` names the themes and is
   edited by hand.
 - Cards show no video duration.
+- The home page shows no language list, on the cards or elsewhere: a
+  viewer picks the language of a translated theme in the player's
+  language menu.
 - The page text never calls the videos "silent" and never mentions sound or
   audio.
 - Card titles and descriptions use small text (24 px titles, 16 px

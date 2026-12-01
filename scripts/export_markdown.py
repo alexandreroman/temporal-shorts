@@ -9,7 +9,13 @@ The links to the player are absolute paths from the site root, /themes/<theme>/#
 at a domain root (the player's home button links to /). The file is committed, like social.png: CI has no
 Playwright, so `make html` only copies it to output/themes/<theme>.md.
 
-  python scripts/export_markdown.py --theme <theme>
+In another language of the theme (--lang), it writes src/themes/<theme>.<lang>.md from the page in that language,
+which must have all its translations: the chapters, subtitles and source labels come translated from the page, the
+title, the summary and the fixed labels of the document (EXPORT_KEYS in scripts/common.py, e.g. "Watch the video")
+from the theme's dictionary (src/themes/<theme>/i18n/<lang>.js), and the player links open the page in that
+language, /themes/<theme>/?lang=<lang>#t=<seconds>.
+
+  python scripts/export_markdown.py --theme <theme> [--lang <lang>]
 """
 import argparse
 import json
@@ -20,13 +26,12 @@ import textwrap
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import ROOT, add_theme_argument, open_page, subtitle_text, theme_markdown
+from common import (EXPORT_KEYS, ROOT, SOURCE_LANG, add_lang_argument, add_theme_argument, check_lang, head_key,
+                    open_page, read_translations, subtitle_text, theme_markdown, translate)
 from voice_track import require_clips, voice_data
 from playwright.sync_api import sync_playwright
 
 LINE_WIDTH = 80
-# A scene without a chapter after the chapters, the closing scene, gets its own section under this heading.
-OUTRO_HEADING = "Outro"
 
 # Everything the page knows of its text: the scenes in playing order, with their chapters and subtitles.
 READ_PAGE = """JSON.stringify({
@@ -47,10 +52,15 @@ SETEXT_UNDERLINE = re.compile(r"^=+\s*$")
 URL_UNSAFE = {" ": "%20", "(": "%28", ")": "%29"}
 
 
-def read_page(theme):
-    """The title, summary and scenes of the theme, read from its page in headless Chromium."""
+def read_page(theme, lang):
+    """The title, summary and scenes of the theme in a language, read from its page in headless Chromium, and the
+    dictionary of the fixed labels: None in English.
+
+    The page head stays in English in every language: in another language, the title and summary are translated
+    with the theme's dictionary.
+    """
     with sync_playwright() as pw:
-        browser, page = open_page(pw, theme)
+        browser, page = open_page(pw, theme, lang)
         data = json.loads(page.evaluate(READ_PAGE))
         voice = voice_data(page)
         browser.close()
@@ -62,7 +72,24 @@ def read_page(theme):
     if not data["title"]:
         sys.exit(f'ERROR: src/themes/{theme}/index.html has no <meta name="markdown-title" content="...">, the '
                  "title of its Markdown version")
+    data["translations"] = None
+    if lang != SOURCE_LANG:
+        dictionary = read_translations(theme, lang)
+        data["title"] = required_translation(theme, lang, dictionary, head_key(data["title"]))
+        data["summary"] = required_translation(theme, lang, dictionary, head_key(data["summary"]))
+        for key in EXPORT_KEYS:
+            required_translation(theme, lang, dictionary, key)
+        data["translations"] = dictionary
     return data
+
+
+def required_translation(theme, lang, dictionary, key):
+    """The translation of a key, from the theme's dictionary; exit when it is missing or empty."""
+    translation = dictionary.get(key)
+    if not translation:
+        sys.exit(f"ERROR: {theme}: no {lang} translation of {key!r}\n"
+                 f"Run `make i18n THEME={theme} LANGS={lang}` to list the missing translations.")
+    return translation
 
 
 def check_sources(theme, scene):
@@ -103,14 +130,14 @@ def markdown_url(url):
     return "".join(URL_UNSAFE.get(char, char) for char in url)
 
 
-def sources_line(sources):
+def sources_line(sources, translations):
     """The "Sources: [label](url), ..." line of a section.
 
     One line, never wrapped: the URLs outgrow LINE_WIDTH anyway, and a wrap would split a label across lines.
     """
     links = [f"[{plain_text(source['label'])}]({markdown_url(source['url'])})" for source in sources]
-    lead = "Source:" if len(links) == 1 else "Sources:"
-    return f"{lead} {', '.join(links)}"
+    key = "Source: {links}" if len(links) == 1 else "Sources: {links}"
+    return translate(translations, key, links=", ".join(links))
 
 
 def time_label(seconds):
@@ -118,22 +145,25 @@ def time_label(seconds):
     return f"{seconds // 60}:{seconds % 60:02}"
 
 
-def sections(scenes):
+def sections(scenes, translations):
     """Group the subtitles into sections: the lead (scenes before the first chapter), one per chapter, then the outro.
 
-    Each section is a dict with its heading (None for the lead), its start in seconds, its subtitles and the sources
-    of its scenes.
+    Each section is a dict with its kind ("lead", "chapter" or "outro"), its heading (None for the lead), its start
+    in seconds, its subtitles and the sources of its scenes. A scene without a chapter after the chapters, the
+    closing scene, starts the outro.
     """
-    lead = {"heading": None, "start": 0, "subs": [], "sources": []}
+    lead = {"kind": "lead", "heading": None, "start": 0, "subs": [], "sources": []}
     result = [lead]
     for scene in scenes:
         current = result[-1]
         if scene["chapter"]:
-            heading = f"Chapter {scene['chapter']}: {plain_text(scene['title'])}"
-            current = {"heading": heading, "start": scene["start"], "subs": [], "sources": []}
+            heading = translate(translations, "Chapter {n}: {title}", n=scene["chapter"],
+                                title=plain_text(scene["title"]))
+            current = {"kind": "chapter", "heading": heading, "start": scene["start"], "subs": [], "sources": []}
             result.append(current)
-        elif current["heading"] not in (None, OUTRO_HEADING):
-            current = {"heading": OUTRO_HEADING, "start": scene["start"], "subs": [], "sources": []}
+        elif current["kind"] == "chapter":
+            heading = translate(translations, "Outro")
+            current = {"kind": "outro", "heading": heading, "start": scene["start"], "subs": [], "sources": []}
             result.append(current)
         current["subs"] += [plain_text(subtitle_text(sub)) for sub in scene["subs"]]
         current["sources"] += scene["sources"]
@@ -148,33 +178,46 @@ def player_seconds(start):
     return math.ceil(start)
 
 
-def markdown(theme, data):
-    """The Markdown document of the theme."""
-    player = f"/themes/{theme}/"
+def player_url(theme, lang):
+    """The absolute path of the theme's player in a language: /themes/<theme>/, with ?lang=<lang> in a language other
+    than English."""
+    url = f"/themes/{theme}/"
+    if lang != SOURCE_LANG:
+        url += f"?lang={lang}"
+    return url
+
+
+def markdown(theme, lang, data):
+    """The Markdown document of the theme in a language."""
+    player = player_url(theme, lang)
+    translations = data["translations"]
     blocks = [
         f"# {plain_text(data['title'])}",
         paragraph(plain_text(data["summary"])),
-        f"[Watch the video]({player})",
+        f"[{translate(translations, 'Watch the video')}]({player})",
     ]
-    for section in sections(data["scenes"]):
+    for section in sections(data["scenes"], translations):
         if section["heading"] is not None:
             seconds = player_seconds(section["start"])
+            watch_from = translate(translations, "Watch from {time}", time=time_label(seconds))
             blocks.append(f"## {section['heading']}")
-            blocks.append(f"[Watch from {time_label(seconds)}]({player}#t={seconds})")
+            blocks.append(f"[{watch_from}]({player}#t={seconds})")
         if section["subs"]:
             blocks.append(paragraph(" ".join(section["subs"])))
         if section["sources"]:
-            blocks.append(sources_line(section["sources"]))
+            blocks.append(sources_line(section["sources"], translations))
     return "\n\n".join(blocks) + "\n"
 
 
 def main():
     parser = argparse.ArgumentParser(description="Write the Markdown version of a theme, for coding agents.")
     add_theme_argument(parser)
+    add_lang_argument(parser)
     args = parser.parse_args()
-    data = read_page(args.theme)
-    out = theme_markdown(args.theme)
-    out.write_text(markdown(args.theme, data), encoding="utf-8")
+    check_lang(args.theme, args.lang)
+    data = read_page(args.theme, args.lang)
+    out = theme_markdown(args.theme, args.lang)
+    out.write_text(markdown(args.theme, args.lang, data), encoding="utf-8")
     print(out.relative_to(ROOT))
 
 

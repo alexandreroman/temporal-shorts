@@ -4,22 +4,26 @@
 
 / and /index.html serve the home page (output/index.html), the theme picker; /themes/<theme>/ (or
 /themes/<theme>/index.html) serves the standalone HTML player of that theme
-(output/themes/<theme>/index.html), and /themes/<theme>.md its Markdown version for coding agents
-(output/themes/<theme>.md), as text/markdown. /favicon.svg and /apple-touch-icon.png serve the site icons, and
+(output/themes/<theme>/index.html), in any of its languages with ?lang=<lang>, and /themes/<theme>.md its Markdown
+version for coding agents (output/themes/<theme>.md), as text/markdown, /themes/<theme>.<lang>.md that of another
+language. /favicon.svg and /apple-touch-icon.png serve the site icons, and
 /sitemap.xml and /robots.txt the files for search engine crawlers, when a build with SITE_URL wrote them. The URLs
 mirror the output/ tree, so the relative links between the pages work. Only these files are served, nothing else
 from output/.
 
-A watcher thread rebuilds the pages (scripts/build_html.py) when a file under src/ or a build script
-changes, a Markdown version written by `make markdown` included. Every open tab follows the version of the
-built pages over Server-Sent Events (/events) and reloads when they are rebuilt, by the watcher or by
-`make html`; a player then resumes at the same position. The reload script is added to the served bytes
+The server builds the pages (scripts/build_html.py) before it starts, then a watcher thread rebuilds them when a file
+under src/ or a build script changes, a Markdown version written by `make markdown` included. Both builds run in
+draft mode (HTML_DRAFTS=1): a language in progress is left out of the built head with a warning instead of stopping
+the build, as `make html` and CI do. Every open tab follows the version of the built pages over Server-Sent Events
+(/events) and reloads when they are rebuilt, by the watcher or by `make html`; a player then resumes at the same
+position. The reload script is added to the served bytes
 only: the built files stay clean standalone pages. In a Casper workspace, the theme picker URL is published to
 the workspace info panel while the server runs. Standard library only.
 """
 import argparse
 import errno
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -33,7 +37,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (CRAWLER_FILES, HOME_PAGE, OUTPUT, ROOT, SITE_ICONS, SRC, built_page, page_sources,
+from common import (CRAWLER_FILES, HOME_PAGE, OUTPUT, ROOT, SITE_ICONS, SOURCE_LANG, SRC, built_page, page_sources,
                     theme_markdown, theme_names, theme_page)
 
 BUILD_SCRIPT = ROOT / "scripts" / "build_html.py"
@@ -50,6 +54,9 @@ CONTENT_TYPES = {
     ".txt": "text/plain; charset=utf-8",
 }
 HEARTBEAT_SECONDS = 15
+# The URL of a theme's Markdown version: /themes/<theme>.md in English, /themes/<theme>.<lang>.md in another language,
+# <lang> a two-letter lowercase code. Theme names hold no dot.
+MARKDOWN_PATH = re.compile(r"/themes/([^/.]+)(?:\.([a-z]{2}))?\.md")
 
 # Added before </body> of the served page. It only listens: no DOM change, so ?t= frames stay identical.
 # EventSource reconnects by itself after a server restart; any version other than the one this page was
@@ -91,14 +98,33 @@ def requested_page(url_path):
     return None
 
 
+def requested_markdown(url_path):
+    """The built Markdown version a request path names, or None: the English one of a known theme, or the one of
+    another language once the build has copied it."""
+    match = MARKDOWN_PATH.fullmatch(url_path)
+    if match is None:
+        return None
+    theme, lang = match.group(1), match.group(2) or SOURCE_LANG
+    # /themes/<theme>.en.md would be a second URL of the English version
+    if theme not in theme_names() or match.group(2) == SOURCE_LANG:
+        return None
+    markdown = built_page(theme_markdown(theme, lang))
+    # Checked on disk rather than against the theme's languages: the build copies only those it publishes, and a
+    # dictionary being written may not parse yet.
+    if lang != SOURCE_LANG and not markdown.is_file():
+        return None
+    return markdown
+
+
 def requested_static_file(url_path):
-    """The built file served as is for a request path, a theme's Markdown version or a file of the site root, or None.
+    """The built file served as is for a request path, a theme's Markdown version in one of its languages or a file of
+    the site root, or None.
 
     The same whitelist as requested_page(): only the exact URL of a known file is served.
     """
-    for theme in theme_names():
-        if url_path == f"/themes/{theme}.md":
-            return built_page(theme_markdown(theme))
+    markdown = requested_markdown(url_path)
+    if markdown is not None:
+        return markdown
     for name in (*SITE_ICONS, *CRAWLER_FILES):
         if url_path == f"/{name}":
             return OUTPUT / name
@@ -236,20 +262,36 @@ def source_snapshot():
     return snapshot
 
 
+def build_command():
+    """The command and environment of a build in draft mode: an incomplete language is left out with a warning."""
+    return [sys.executable, str(BUILD_SCRIPT)], {**os.environ, "HTML_DRAFTS": "1"}
+
+
+def build_pages():
+    """Build the pages before serving them, the build output shown as it runs; exit if the build fails."""
+    command, env = build_command()
+    if subprocess.run(command, env=env).returncode != 0:
+        sys.exit("ERROR: the pages did not build: see the error above")
+
+
 def rebuild_page():
     """Run the build script; on failure, print its error and leave the last good pages in place."""
     started = time.monotonic()
-    result = subprocess.run([sys.executable, str(BUILD_SCRIPT)], capture_output=True, text=True)
+    command, env = build_command()
+    result = subprocess.run(command, env=env, capture_output=True, text=True)
     if result.returncode == 0:
         print(f"Rebuilt the pages in {time.monotonic() - started:.1f} s", flush=True)
+        # The warnings of the draft languages left out
+        if result.stderr.strip():
+            print(result.stderr.strip(), flush=True)
     else:
         error = (result.stderr or result.stdout).strip()
         print(f"Build failed, still serving the last good pages:\n{error}", flush=True)
 
 
-def watch(page_version):
-    """Poll forever: rebuild the pages when the sources change, publish the pages version when it changes."""
-    built = source_snapshot()  # `make serve` builds the pages before starting the server
+def watch(page_version, built):
+    """Poll forever: rebuild the pages when the sources change from the snapshot `built`, publish the pages version
+    when it changes."""
     previous = built
     while True:
         time.sleep(POLL_SECONDS)
@@ -309,9 +351,12 @@ def main():
         if error.errno == errno.EADDRINUSE:
             sys.exit(f"ERROR: port {args.port} is already in use. Pick another one: make serve PORT=<port>")
         raise
+    # Taken before the build, so that an edit made while it runs triggers a rebuild.
+    built = source_snapshot()
+    build_pages()
     server.page_version = PageVersion()
     # A daemon thread, like the request threads: it never delays the exit on Ctrl-C or SIGTERM.
-    threading.Thread(target=watch, args=(server.page_version,), daemon=True).start()
+    threading.Thread(target=watch, args=(server.page_version, built), daemon=True).start()
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGHUP, stop)

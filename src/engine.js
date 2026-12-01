@@ -350,6 +350,29 @@ const VOICE_OPTIONS = [
 ];
 const MUSIC_OPTIONS = ['prompt', 'modelId', 'level', 'duck', 'fadeIn', 'fadeOut'];
 
+// The voiceOver() config of the page language: the English config itself, or its `languages` entry merged over it,
+// with the entry's own language (default: its key) and lexicon only; null for a language without one, which is silent.
+// Checks every entry, whatever the page language.
+function voiceOfLanguage(config) {
+  const languages = config?.languages ?? {};
+  for (const [lang, options] of Object.entries(languages)) {
+    if (lang === 'en' || !LANG_CODE.test(lang)) {
+      throw new Error(`voiceOver() languages: ${lang} is not a language code other than en (two lowercase letters)`);
+    }
+    const unknown = Object.keys(options ?? {}).filter(key => !VOICE_OPTIONS.includes(key));
+    if (unknown.length) {
+      throw new Error(`voiceOver() languages.${lang}: unknown option ${unknown.join(', ')}; valid: ${VOICE_OPTIONS}`);
+    }
+  }
+  const lang = playedLanguage();
+  if (lang === 'en') return config;
+  if (!Object.hasOwn(languages, lang)) return null;
+  const options = languages[lang] ?? {};
+  // The English language code would be sent with French text, and English respellings would mispronounce another
+  // language: neither is inherited
+  return { ...config, language: lang, ...options, lexicon: options.lexicon ?? {} };
+}
+
 // Opt the theme in to a voice-over. config: voiceId and modelId (required, ElevenLabs ids), language (ISO 639-1),
 // settings (sent as is as the API's voice_settings, keys spelled as the API does: stability, similarity_boost...),
 // seed (default 1), outputFormat (default 'mp3_44100_128', mp3_* or wav_*), lexicon ({ word: 'how to say it' },
@@ -358,10 +381,17 @@ const MUSIC_OPTIONS = ['prompt', 'modelId', 'level', 'duck', 'fadeIn', 'fadeOut'
 // tempo and trim apply when the clips are mixed, not to the committed clips: changing them costs no API call.
 // music (default null): an instrumental bed under the voice, one track per theme, see voiceMusic().
 // A subtitle's optional `say` replaces its text for the voice; `say: ''` keeps it silent.
+// languages (default {}): the voice of each other language of the theme, { fr: { voiceId, language: 'fr', ... } },
+// each option above merged over this English config, which it inherits unless the entry gives it (music included:
+// `make voice` generates one track per language), except the language, the entry's key unless the entry gives it,
+// and the lexicon, never inherited: the entry's own lexicon, or {} without one. A language with no entry is silent:
+// VOICE stays null on its page, and its subtitles keep their autoDur() timing.
 function voiceOver(config) {
   // An unknown key, such as a misspelled outputFormat, would silently fall back to a default
-  const unknown = Object.keys(config ?? {}).filter(key => !VOICE_OPTIONS.includes(key));
+  const unknown = Object.keys(config ?? {}).filter(key => key !== 'languages' && !VOICE_OPTIONS.includes(key));
   if (unknown.length) throw new Error(`voiceOver(): unknown option ${unknown.join(', ')}; valid: ${VOICE_OPTIONS}`);
+  config = voiceOfLanguage(config);
+  if (config === null) return;
   if (!config?.voiceId) throw new Error('voiceOver() needs a `voiceId`, the ElevenLabs voice of the subtitles');
   if (!config.modelId) throw new Error("voiceOver() needs a `modelId`, the ElevenLabs model, e.g. 'eleven_v4'");
   VOICE = {
@@ -427,8 +457,11 @@ function lexiconRegex(keys) {
   return new RegExp(`(?<![\\p{L}\\p{N}])(?:${alternatives})(?![\\p{L}\\p{N}])`, 'gu');
 }
 
-// Called by the generated voice/clips.js of a voiced theme: map = { "<spoken text>": { file, dur } }
-function voiceClips(map) {
+// Called by the generated voice/clips.js of a voiced theme: map = { "<spoken text>": { file, dur } }, the clips of
+// lang (voice/<lang>/clips.js in another language than English). A page lists the clips of all its languages and
+// keeps those of the language it plays in.
+function voiceClips(map, lang = 'en') {
+  if (lang !== playedLanguage()) return;
   VOICE_CLIPS = new Map(Object.entries(map));
 }
 
@@ -488,7 +521,29 @@ function collectChapters() {
   });
 }
 
+// Translates the text of every scene into the page language (see i18n.js), before anything reads it: the subtitle
+// timings follow the translated text. A `say` takes the translation of the English `say` when the dictionary has one,
+// else it is dropped, so that the voice speaks the translated text; `say: ''` stays silent in every language. In
+// English, tr() returns each text as is.
+function translateScenes() {
+  const english = playedLanguage() === 'en';
+  for (const sc of scenes) {
+    if (sc.title) sc.title = tr(sc.title);
+    for (const s of sc.subs) {
+      s.text = tr(s.text);
+      if (!english && typeof s.say === 'string' && s.say) {
+        const say = trOptional(s.say);
+        if (say === undefined) delete s.say;
+        else s.say = say;
+      }
+    }
+    // new objects: a source list may be shared by several scenes, and must be translated once
+    if (sc.sources) sc.sources = sc.sources.map(source => ({ ...source, label: tr(source.label) }));
+  }
+}
+
 function buildAll() {
+  translateScenes();
   collectChapters();
   // inserted before #hdr so the header, progress segments and subtitles stay on top of every scene
   const hdr = document.getElementById('hdr');
@@ -581,6 +636,10 @@ function renderAt(t, g = t) {
 // Start a theme page, called by its last script: build every scene, then freeze on ?t=<seconds> (frame capture)
 // or start the live player (startPlayer() comes from player.js, loaded after the scenes).
 function boot() {
+  // The page language shapes the text rendering (uppercase, font locl features, hyphenation) of the live page and the
+  // frozen frames alike. English pages keep their <html lang="en"> untouched, so their frames stay pixel-identical.
+  const lang = playedLanguage();
+  if (lang !== 'en') document.documentElement.lang = lang;
   buildAll();
   const query = new URLSearchParams(location.search);
   if (query.has('t')) renderAt(parseFloat(query.get('t')));

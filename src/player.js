@@ -31,6 +31,10 @@ function startPlayer() {
     // so the slash stays legible at 20 px.
     exitPresenter: '<path d="M8 4h14M20 4v9a2 2 0 0 1-2 2M12.5 15H6a2 2 0 0 1-2-2V8"/><path d="M3 3l18 18"/>'
       + EASEL_STAND,
+    // A caret pointing up, toward the language menu that opens above the bar.
+    caret: '<path d="M7 14.5l5-5 5 5"/>',
+    // A check mark, before the language playing in the language menu.
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   };
   // Keyboard shortcuts by control id, as bound by the keydown handler below.
   const SHORTCUTS = { play: 'Space', speed: 'S', loop: 'L', subs: 'C', presenter: 'P', fs: 'F' };
@@ -69,6 +73,9 @@ function startPlayer() {
   const seekBar = document.getElementById('seek');
   const seekFill = seekBar.querySelector('b');
   const timeLabel = document.getElementById('time');
+  // The language the page plays in (see i18n.js), and every language it can play in.
+  const language = playedLanguage();
+  const languages = pageLanguages();
 
   // Hold mark: a discreet pause glyph in the top-right corner while held at a presenter stop, for the
   // presenter's eyes. Hidden from assistive technologies, which get the play button's "Play" label instead.
@@ -294,33 +301,102 @@ function startPlayer() {
 
   // Resume at the same position after a reload: the `make serve` hot reload, or F5.
   // Browser settings can block sessionStorage; the player then simply starts from the beginning.
-  // One key per page: the session is shared by every theme page of the same origin.
-  const STATE_KEY = 'player-state:' + location.pathname;
+  // One key per page and language: the session is shared by every theme page of the same origin, and the times of
+  // two languages differ (their subtitles last as long as their text or voice-over), so a reload in French never
+  // restores an English time.
+  const STATE_KEY = 'player-state:' + location.pathname + (language === 'en' ? '' : `:${language}`);
   addEventListener('pagehide', () => {
     try { sessionStorage.setItem(STATE_KEY, JSON.stringify({ time, playing, speed, presenter, held })); } catch {}
   });
-  // A reload keeps the restored position over the URL's #t=, so a hot reload after an edit stays where the viewer is.
-  if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(STATE_KEY));
-      if (saved) {
-        time = clamp(saved.time, 0, TOTAL);
-        playing = saved.playing;
-        speed = saved.speed === 0.5 ? 0.5 : 1;
-        presenter = saved.presenter === true;
-        held = presenter && saved.held === true;
-        subtitlesShown = !presenter;
+  // A language switch, written by the page left and read once by the page of the new language, at the same path.
+  const SWITCH_KEY = 'player-language-switch:' + location.pathname;
+
+  // The starting position and playback state, in order of precedence: a language switch, then the saved state on a
+  // reload, then the URL's #t=. Called once the presenter stops exist, which a switch may land on.
+  function restoreStartState() {
+    const switchRecord = takeSwitchRecord();
+    if (switchRecord) {
+      applyPlaybackState(switchRecord);
+      // The viewer's own choices outlive the switch; a record without them keeps the defaults of its mode.
+      if (typeof switchRecord.subtitles === 'boolean') subtitlesShown = switchRecord.subtitles;
+      looping = switchRecord.looping === true;
+      const stop = stopTimeOf(switchRecord.stop);
+      if (held && stop !== undefined) {
+        time = stop;
+      } else {
+        held = false;
+        time = storyTime(switchRecord);
       }
-    } catch {}
-  } else {
-    // Paused, to inspect that frame: Space plays on.
-    const start = parseTimeFragment(location.hash);
-    if (start !== null) {
-      time = clamp(start, 0, TOTAL);
-      playing = false;
+    } else if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+      // A reload keeps the restored position over the URL's #t=, so a hot reload after an edit stays where the
+      // viewer is.
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(STATE_KEY));
+        if (saved) {
+          applyPlaybackState(saved);
+          time = clamp(saved.time, 0, TOTAL);
+        }
+      } catch {}
+    } else {
+      // Paused, to inspect that frame: Space plays on.
+      const start = parseTimeFragment(location.hash);
+      if (start !== null) {
+        time = clamp(start, 0, TOTAL);
+        playing = false;
+      }
+    }
+    ambient = time;
+  }
+
+  function applyPlaybackState(saved) {
+    playing = saved.playing === true;
+    speed = saved.speed === 0.5 ? 0.5 : 1;
+    presenter = saved.presenter === true;
+    held = presenter && saved.held === true;
+    subtitlesShown = !presenter;
+  }
+
+  // The switch record of this path, removed as it is read so that it applies to one page load only; null without
+  // one, or when sessionStorage is blocked. A record for another language is discarded: the switch it was written
+  // for never happened (a cancelled navigation), and it must not move a later, unrelated load of this path.
+  function takeSwitchRecord() {
+    try {
+      const record = JSON.parse(sessionStorage.getItem(SWITCH_KEY));
+      sessionStorage.removeItem(SWITCH_KEY);
+      if (record?.language !== language) return null;
+      return record;
+    } catch {
+      return null;
     }
   }
-  ambient = time;
+
+  // Where the story stands at time t, in terms that every language shares: the index of the scene and that of its
+  // subtitle on screen, -1 between two subtitles. The subtitle is found as renderAt() finds it.
+  function storyPosition(t) {
+    let position = null;
+    scenes.forEach((sc, scene) => {
+      sc.subs.forEach((s, sub) => {
+        if (t >= s.start && t < s.end) position = { scene, sub };
+      });
+    });
+    if (position) return position;
+    return { scene: Math.max(0, scenes.findLastIndex(sc => sc.start <= t)), sub: -1 };
+  }
+
+  // The fade-in of a subtitle, in seconds, as in renderAt()
+  const SUBTITLE_FADE_IN = 0.18;
+
+  // The time of a story position in the language of this page: the start of its subtitle, or of its scene between
+  // two subtitles. Paused, the subtitle has faded in, so it shows. The start of the video for a position this page
+  // does not have.
+  function storyTime({ scene, sub }) {
+    const sc = scenes[scene];
+    if (!sc) return 0;
+    const subtitle = sc.subs[sub];
+    if (!subtitle) return sc.start;
+    if (playing) return subtitle.start;
+    return Math.min(subtitle.start + SUBTITLE_FADE_IN, subtitle.end);
+  }
 
   // The time of a `#t=<time>` URL fragment, in seconds: `70`, `70.5`, or `m:ss` as in the time label (`1:10`,
   // `1:10.5`). Null when missing or invalid. A fragment, unlike ?t= (the frozen frame-capture mode, see boot()).
@@ -509,12 +585,33 @@ function startPlayer() {
   // next scene sets `holdBeforeEnd` (seconds, or (c, dur) => seconds, resolved by buildAll()) to hold that much
   // before its end instead, before that animation starts. When the scene stops changing well before a stop, the
   // player jumps to it as soon as the picture freezes (see skipStillToStop()).
-  const presenterStops = [];
-  for (const sc of scenes) {
-    for (const sub of sc.subs.slice(1)) presenterStops.push(sub.start - (sub.stopLead ?? 0));
-    presenterStops.push(sc.end - (sc.holdBeforeEnd ?? sc.fadeOut ?? SCENE_FADE));
+  // Each stop also says what it is, in terms that every language shares, so a language switch finds the held stop
+  // again (see switchLanguage()): its scene index, and its kind, 'cue' with its subtitle index or 'end'. The times,
+  // and so the sorted order, may differ from one language to another.
+  const stopPoints = [];
+  scenes.forEach((sc, scene) => {
+    sc.subs.forEach((subtitle, sub) => {
+      if (sub === 0) return;
+      stopPoints.push({ time: subtitle.start - (subtitle.stopLead ?? 0), scene, kind: 'cue', sub });
+    });
+    stopPoints.push({ time: sc.end - (sc.holdBeforeEnd ?? sc.fadeOut ?? SCENE_FADE), scene, kind: 'end' });
+  });
+  stopPoints.sort((a, b) => a.time - b.time);
+  const presenterStops = stopPoints.map(point => point.time);
+
+  // What the stop at time t is, { scene, kind, sub } (no sub for an 'end' stop); null when t is no stop.
+  function stopAt(t) {
+    const point = stopPoints.find(p => p.time === t);
+    if (!point) return null;
+    return { scene: point.scene, kind: point.kind, sub: point.sub };
   }
-  presenterStops.sort((a, b) => a - b);
+
+  // The time of a stop described by stopAt(), in the language of this page; undefined when it has no such stop.
+  function stopTimeOf(stop) {
+    if (!stop) return undefined;
+    const point = stopPoints.find(p => p.scene === stop.scene && p.kind === stop.kind && p.sub === stop.sub);
+    return point?.time;
+  }
 
   // The first stop in (from, to]: resuming from exactly a stop point moves on.
   function presenterStop(from, to) {
@@ -631,12 +728,232 @@ function startPlayer() {
     else setIcon(fullscreenButton, 'enterFullscreen', 'Fullscreen');
   }
 
+  // The language switch, when the page has two languages or more: one button showing the code of the language
+  // playing (FR), which opens a menu above the bar listing every language, named in its own language (English,
+  // Français) with its code. The items are links, as they open another page: the same path with ?lang=<code>, no
+  // `lang` parameter for English, the other parameters kept. Null with a single language.
+  let languageSwitch = null;
+  let languageButton = null;
+  let languageMenu = null;
+
+  function addLanguageMenu() {
+    if (languages.length < 2) return;
+    languageSwitch = document.createElement('div');
+    languageSwitch.id = 'language-switch';
+
+    languageButton = document.createElement('button');
+    languageButton.type = 'button';
+    languageButton.id = 'language';
+    languageButton.setAttribute('aria-haspopup', 'menu');
+    languageButton.setAttribute('aria-expanded', 'false');
+    languageButton.setAttribute('aria-controls', 'language-menu');
+    const code = document.createElement('span');
+    code.textContent = language.toUpperCase();
+    languageButton.append(code);
+    const caret = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS.caret}</svg>`;
+    languageButton.insertAdjacentHTML('beforeend', caret);
+    // The name of the language playing, as the menu writes it, so a screen reader announces it as the tooltip shows it
+    setLabel(languageButton, `Language: ${languageName(language)}`);
+    // As for the controls: a mouse click leaves the focus where it is, so Space stays a global play/pause key.
+    languageButton.addEventListener('mousedown', event => event.preventDefault());
+    languageButton.addEventListener('click', event => {
+      if (isLanguageMenuOpen()) {
+        closeLanguageMenu();
+        return;
+      }
+      // Opened from the keyboard after the controls hid, the menu would open inside them, invisible: show them.
+      wake();
+      setLanguageMenuOpen(true);
+      // A click from the keyboard (Enter or Space: no pointer, so detail 0) moves the focus into the menu, on the
+      // language playing; a mouse click leaves it where it is.
+      if (event.detail === 0) languageMenu.querySelector('[aria-current]').focus();
+    });
+
+    languageMenu = document.createElement('div');
+    languageMenu.id = 'language-menu';
+    languageMenu.setAttribute('role', 'menu');
+    languageMenu.setAttribute('aria-label', 'Language');
+    languageMenu.hidden = true;
+    for (const code of languages) languageMenu.append(languageItem(code));
+
+    languageSwitch.append(languageButton, languageMenu);
+    presenterButton.before(languageSwitch);
+
+    // A click or tap outside the switch closes the menu; the button's own click toggles it.
+    document.addEventListener('pointerdown', event => {
+      if (isLanguageMenuOpen() && !languageSwitch.contains(event.target)) closeLanguageMenu();
+    });
+    // Tabbing out of the switch closes the menu too.
+    languageSwitch.addEventListener('focusout', event => {
+      if (!languageSwitch.contains(event.relatedTarget)) closeLanguageMenu();
+    });
+    document.addEventListener('keydown', handleLanguageMenuKey);
+  }
+
+  // One item: a check before the language playing, its name in its own language, then its code.
+  function languageItem(code) {
+    const item = document.createElement('a');
+    item.href = languageUrl(code);
+    item.hreflang = code;
+    item.lang = code;
+    item.setAttribute('role', 'menuitem');
+    if (code === language) item.setAttribute('aria-current', 'true');
+    const nameLabel = document.createElement('span');
+    nameLabel.className = 'name';
+    nameLabel.textContent = languageName(code);
+    const codeLabel = document.createElement('span');
+    codeLabel.className = 'code';
+    codeLabel.textContent = code.toUpperCase();
+    item.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS.check}</svg>`;
+    item.append(nameLabel, codeLabel);
+    item.addEventListener('mousedown', event => event.preventDefault());
+    item.addEventListener('click', event => {
+      switchLanguage(event, code);
+      closeLanguageMenu();
+    });
+    return item;
+  }
+
+  // The name of a language in that language, capitalized: 'English', 'Français'.
+  function languageName(code) {
+    const name = new Intl.DisplayNames([code], { type: 'language' }).of(code);
+    return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
+  }
+
+  function setLanguageMenuOpen(open) {
+    languageMenu.hidden = !open;
+    languageButton.setAttribute('aria-expanded', String(open));
+  }
+
+  function isLanguageMenuOpen() {
+    return languageMenu !== null && !languageMenu.hidden;
+  }
+
+  // Closes the menu, if open. Focus inside it would be lost with it: give it back to the button that opened it.
+  function closeLanguageMenu() {
+    if (!isLanguageMenuOpen()) return;
+    const focusInside = languageMenu.contains(document.activeElement);
+    setLanguageMenuOpen(false);
+    if (focusInside) languageButton.focus();
+  }
+
+  // While the menu is open: Escape closes it, the arrow keys, Home and End move between its items (Tab and Enter
+  // work natively), and every other key is left to the browser: the player's shortcuts wait for the menu to close.
+  function handleLanguageMenuKey(event) {
+    if (!isLanguageMenuOpen()) return;
+    // Keyboard use keeps the controls, and so the menu, from hiding.
+    wake();
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeLanguageMenu();
+      return;
+    }
+    // The arrows wrap around; from outside the menu (opened with the mouse), Down goes to the first item, Up to
+    // the last.
+    const items = [...languageMenu.querySelectorAll('a')];
+    const index = items.indexOf(document.activeElement);
+    let target;
+    if (event.key === 'ArrowDown') {
+      target = items[(index + 1) % items.length];
+    } else if (event.key === 'ArrowUp') {
+      target = items[index <= 0 ? items.length - 1 : index - 1];
+    } else if (event.key === 'Home') {
+      target = items[0];
+    } else if (event.key === 'End') {
+      target = items[items.length - 1];
+    } else {
+      return;
+    }
+    event.preventDefault();
+    target.focus();
+  }
+
+  function languageUrl(code) {
+    const query = new URLSearchParams(location.search);
+    if (code === 'en') query.delete('lang');
+    else query.set('lang', code);
+    const search = query.toString();
+    return search ? `${location.pathname}?${search}` : location.pathname;
+  }
+
+  // Before the link opens the page of the new language, record where the story stands, so that page opens on the
+  // same subtitle with the same playback state, subtitles and loop included (see restoreStartState()). A held
+  // presenter stays held on the same stop: every language has the same stops, recorded by what they are (see
+  // stopAt()), as their times and order may differ. A click with a modifier key opens a new tab, which starts from
+  // the beginning: no record, which this page would otherwise read on its next load.
+  function switchLanguage(event, code) {
+    if (code === language) {
+      event.preventDefault();
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const record = {
+      language: code,
+      ...storyPosition(time),
+      stop: held ? stopAt(time) : null,
+      playing,
+      speed,
+      presenter,
+      held,
+      subtitles: subtitlesShown,
+      looping,
+    };
+    try { sessionStorage.setItem(SWITCH_KEY, JSON.stringify(record)); } catch {}
+  }
+
+  // One static page serves every language of a theme, so the player sets the canonical link of the language it
+  // plays, English included: the URL of that language's hreflang link, which the HTML build writes only with
+  // SITE_URL (the Markdown links have a type, page links none). Without one, there is no canonical link to set.
+  function applyCanonicalLink() {
+    const alternate = document.head.querySelector(`link[rel="alternate"][hreflang="${language}"]:not([type])`);
+    if (!alternate) return;
+    headElement('link[rel="canonical"]', 'link', { rel: 'canonical' }).href = alternate.href;
+  }
+
+  // A page played in another language than English takes the translated head and transcript of that language, so
+  // that the browser, screen readers and search engines that run JavaScript get the language on screen. The HTML
+  // build writes them into the #page-languages JSON block, by language: { title, description, structuredData,
+  // transcript }, structuredData null without SITE_URL, transcript the whole <article class="transcript"> element
+  // (see page_languages() in scripts/build_html.py). Pages in src/ and themes in English only have no block. boot()
+  // has already set the language of the page.
+  function applyTranslatedHead() {
+    if (language === 'en') return;
+    const block = document.getElementById('page-languages');
+    if (!block) return;
+    const head = JSON.parse(block.textContent)[language];
+    if (!head) return;
+    document.title = head.title;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', head.description);
+    const transcript = document.querySelector('article.transcript');
+    if (transcript) transcript.outerHTML = head.transcript;
+    if (head.structuredData) {
+      const jsonLd = headElement('script[type="application/ld+json"]', 'script', { type: 'application/ld+json' });
+      jsonLd.textContent = JSON.stringify(head.structuredData, null, 2);
+    }
+    // The Markdown links stay: the page already links to the version of each language, with its hreflang.
+  }
+
+  // The element of <head> that matches selector, created with these attributes when there is none.
+  function headElement(selector, tag, attributes) {
+    let element = document.head.querySelector(selector);
+    if (!element) {
+      element = document.createElement(tag);
+      for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+      document.head.append(element);
+    }
+    return element;
+  }
+
   // Show the controls, then hide them (and the cursor) after 2.5 s without activity while playing.
   function wake() {
     root.classList.remove('idle');
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => {
-      if (playing && !dragging && !ctl.matches(':hover')) root.classList.add('idle');
+      if (playing && !dragging && !ctl.matches(':hover')) {
+        root.classList.add('idle');
+        // An open menu would stay over the stage, invisible but in the way: it hides with the controls.
+        closeLanguageMenu();
+      }
     }, 2500);
   }
 
@@ -718,6 +1035,8 @@ function startPlayer() {
 
   document.addEventListener('keydown', event => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
+    // The language menu has its own keys (see handleLanguageMenuKey()): no shortcut runs under it.
+    if (isLanguageMenuOpen()) return;
     if (event.key === ' ' && event.target instanceof HTMLButtonElement) return;
     if (event.key === ' ') togglePlay();
     // Slide clickers send PageUp and PageDown.
@@ -745,6 +1064,10 @@ function startPlayer() {
     seek(t);
   });
 
+  restoreStartState();
+  applyTranslatedHead();
+  applyCanonicalLink();
+  addLanguageMenu();
   setIcon(homeLink, 'home', 'All videos');
   setLabel(speedButton, 'Speed');
   updateSpeedButton();

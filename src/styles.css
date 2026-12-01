@@ -180,6 +180,30 @@ html,body{margin:0;background:var(--bg)}
 #time{flex:none;font-family:'Mono',monospace;font-size:14px;letter-spacing:.06em;color:var(--slate);white-space:nowrap}
 /* Fixed width, wide enough for "0.5x", so the bar does not shift when the speed changes. */
 #ctl #speed{width:52px;font-family:'Mono',monospace;font-size:14px;letter-spacing:.06em}
+/* Language switch (two languages or more): a button with the code of the language playing and a caret, which
+   opens a menu above the bar, 8 px above it as the tooltips, right-aligned on the button. The menu looks like the
+   sources popover; the language playing has an ultraviolet check, the others an empty slot so the names align. */
+#language-switch{position:relative;display:flex;flex:none}
+#ctl #language{
+  width:auto;gap:4px;padding:0 6px 0 10px;font-family:'Mono',monospace;font-size:14px;letter-spacing:.06em;
+}
+#ctl #language svg{width:14px;height:14px;stroke-width:2.5;color:var(--slate)}
+#ctl #language[aria-expanded=true]{background:rgba(248,250,252,.08)}
+/* No tooltip over the open menu. */
+#ctl #language[aria-expanded=true]::after{opacity:0}
+#language-menu{
+  position:absolute;bottom:calc(100% + 17px);right:0;display:flex;flex-direction:column;gap:2px;padding:6px;
+  background:var(--bg);border:1px solid var(--line);border-radius:var(--r);font-family:'Mono',monospace;
+  font-size:15px;line-height:24px;white-space:nowrap;
+}
+#language-menu[hidden]{display:none}
+#ctl #language-menu a{
+  width:auto;height:auto;justify-content:flex-start;gap:10px;padding:6px 12px 6px 8px;text-decoration:none;
+}
+#ctl #language-menu svg{width:16px;height:16px;color:var(--uv);stroke-width:2.5;visibility:hidden}
+#ctl #language-menu a[aria-current=true] svg{visibility:visible}
+#language-menu .name{flex:1;margin-right:16px}
+#language-menu .code{font-size:13px;letter-spacing:.06em;color:var(--slate)}
 /* Narrow windows, such as phones: the fixed controls would squeeze the seek bar to nothing. The time goes first,
    since the seek bar shows the position; then speed, loop and presenter mode, unless they are on, so the viewer
    can still turn them off. Home, play, seek, subtitles and fullscreen always stay. */
