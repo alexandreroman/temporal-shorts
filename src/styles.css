@@ -180,6 +180,15 @@ html,body{margin:0;background:var(--bg)}
 #time{flex:none;font-family:'Mono',monospace;font-size:14px;letter-spacing:.06em;color:var(--slate);white-space:nowrap}
 /* Fixed width, wide enough for "0.5x", so the bar does not shift when the speed changes. */
 #ctl #speed{width:52px;font-family:'Mono',monospace;font-size:14px;letter-spacing:.06em}
+/* Languages of the page (two or more): one link per code, EN FR, set close together as one control. The others are
+   muted; the one playing is bright and underlined in ultraviolet, as the subtitle box. */
+#langs{display:flex;gap:2px}
+#langs[hidden]{display:none}
+#ctl .lang{
+  font-family:'Mono',monospace;font-size:14px;letter-spacing:.06em;text-decoration:none;color:var(--slate);
+}
+#ctl .lang[aria-current=true]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--uv);cursor:default}
+#ctl .lang[aria-current=true]:hover{background:none}
 /* Narrow windows, such as phones: the fixed controls would squeeze the seek bar to nothing. The time goes first,
    since the seek bar shows the position; then speed, loop and presenter mode, unless they are on, so the viewer
    can still turn them off. Home, play, seek, subtitles and fullscreen always stay. */

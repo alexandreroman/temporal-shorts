@@ -57,6 +57,7 @@ function startPlayer() {
     + '<button type="button" id="play"></button><div id="seek"><i><b></b></i></div>'
     + '<span id="time"></span><button type="button" id="speed"></button>'
     + '<button type="button" id="loop"></button><button type="button" id="subs"></button>'
+    + '<span id="langs" role="group" aria-label="Language" hidden></span>'
     + '<button type="button" id="presenter"></button><button type="button" id="fs"></button>';
   document.body.appendChild(ctl);
   const homeLink = document.getElementById('home');
@@ -69,6 +70,10 @@ function startPlayer() {
   const seekBar = document.getElementById('seek');
   const seekFill = seekBar.querySelector('b');
   const timeLabel = document.getElementById('time');
+  const languageGroup = document.getElementById('langs');
+  // The language the page plays in (see i18n.js), and every language it can play in.
+  const language = playedLanguage();
+  const languages = pageLanguages();
 
   // Hold mark: a discreet pause glyph in the top-right corner while held at a presenter stop, for the
   // presenter's eyes. Hidden from assistive technologies, which get the play button's "Play" label instead.
@@ -294,33 +299,97 @@ function startPlayer() {
 
   // Resume at the same position after a reload: the `make serve` hot reload, or F5.
   // Browser settings can block sessionStorage; the player then simply starts from the beginning.
-  // One key per page: the session is shared by every theme page of the same origin.
-  const STATE_KEY = 'player-state:' + location.pathname;
+  // One key per page and language: the session is shared by every theme page of the same origin, and the times of
+  // two languages differ (their subtitles last as long as their text or voice-over), so a reload in French never
+  // restores an English time.
+  const STATE_KEY = 'player-state:' + location.pathname + (language === 'en' ? '' : `:${language}`);
   addEventListener('pagehide', () => {
     try { sessionStorage.setItem(STATE_KEY, JSON.stringify({ time, playing, speed, presenter, held })); } catch {}
   });
-  // A reload keeps the restored position over the URL's #t=, so a hot reload after an edit stays where the viewer is.
-  if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(STATE_KEY));
-      if (saved) {
-        time = clamp(saved.time, 0, TOTAL);
-        playing = saved.playing;
-        speed = saved.speed === 0.5 ? 0.5 : 1;
-        presenter = saved.presenter === true;
-        held = presenter && saved.held === true;
-        subtitlesShown = !presenter;
+  // A language switch, written by the page left and read once by the page of the new language, at the same path.
+  const SWITCH_KEY = 'player-language-switch:' + location.pathname;
+
+  // The starting position and playback state, in order of precedence: a language switch, then the saved state on a
+  // reload, then the URL's #t=. Called once the presenter stops exist, which a switch may land on.
+  function restoreStartState() {
+    const switchRecord = takeSwitchRecord();
+    if (switchRecord) {
+      applyPlaybackState(switchRecord);
+      const stop = presenterStops[switchRecord.stop];
+      if (held && stop !== undefined) {
+        time = stop;
+      } else {
+        held = false;
+        time = storyTime(switchRecord);
       }
-    } catch {}
-  } else {
-    // Paused, to inspect that frame: Space plays on.
-    const start = parseTimeFragment(location.hash);
-    if (start !== null) {
-      time = clamp(start, 0, TOTAL);
-      playing = false;
+    } else if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+      // A reload keeps the restored position over the URL's #t=, so a hot reload after an edit stays where the
+      // viewer is.
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(STATE_KEY));
+        if (saved) {
+          applyPlaybackState(saved);
+          time = clamp(saved.time, 0, TOTAL);
+        }
+      } catch {}
+    } else {
+      // Paused, to inspect that frame: Space plays on.
+      const start = parseTimeFragment(location.hash);
+      if (start !== null) {
+        time = clamp(start, 0, TOTAL);
+        playing = false;
+      }
+    }
+    ambient = time;
+  }
+
+  function applyPlaybackState(saved) {
+    playing = saved.playing === true;
+    speed = saved.speed === 0.5 ? 0.5 : 1;
+    presenter = saved.presenter === true;
+    held = presenter && saved.held === true;
+    subtitlesShown = !presenter;
+  }
+
+  // The switch record of this path, removed as it is read so that it applies to one page load only; null without
+  // one, or when sessionStorage is blocked.
+  function takeSwitchRecord() {
+    try {
+      const record = JSON.parse(sessionStorage.getItem(SWITCH_KEY));
+      sessionStorage.removeItem(SWITCH_KEY);
+      return record;
+    } catch {
+      return null;
     }
   }
-  ambient = time;
+
+  // Where the story stands at time t, in terms that every language shares: the index of the scene and that of its
+  // subtitle on screen, -1 between two subtitles. The subtitle is found as renderAt() finds it.
+  function storyPosition(t) {
+    let position = null;
+    scenes.forEach((sc, scene) => {
+      sc.subs.forEach((s, sub) => {
+        if (t >= s.start && t < s.end) position = { scene, sub };
+      });
+    });
+    if (position) return position;
+    return { scene: Math.max(0, scenes.findLastIndex(sc => sc.start <= t)), sub: -1 };
+  }
+
+  // The fade-in of a subtitle, in seconds, as in renderAt()
+  const SUBTITLE_FADE_IN = 0.18;
+
+  // The time of a story position in the language of this page: the start of its subtitle, or of its scene between
+  // two subtitles. Paused, the subtitle has faded in, so it shows. The start of the video for a position this page
+  // does not have.
+  function storyTime({ scene, sub }) {
+    const sc = scenes[scene];
+    if (!sc) return 0;
+    const subtitle = sc.subs[sub];
+    if (!subtitle) return sc.start;
+    if (playing) return subtitle.start;
+    return Math.min(subtitle.start + SUBTITLE_FADE_IN, subtitle.end);
+  }
 
   // The time of a `#t=<time>` URL fragment, in seconds: `70`, `70.5`, or `m:ss` as in the time label (`1:10`,
   // `1:10.5`). Null when missing or invalid. A fragment, unlike ?t= (the frozen frame-capture mode, see boot()).
@@ -631,6 +700,93 @@ function startPlayer() {
     else setIcon(fullscreenButton, 'enterFullscreen', 'Fullscreen');
   }
 
+  // One link per language of the page, when it has two or more: EN, FR. Links, as they open another page: the same
+  // path with ?lang=<code>, no `lang` parameter for English, the other parameters kept. The tooltip names the
+  // language in English, as the rest of the player UI.
+  function addLanguageLinks() {
+    if (languages.length < 2) return;
+    const languageNames = new Intl.DisplayNames(['en'], { type: 'language' });
+    for (const code of languages) {
+      const link = document.createElement('a');
+      link.className = 'lang';
+      link.href = languageUrl(code);
+      link.hreflang = code;
+      link.textContent = code.toUpperCase();
+      setLabel(link, languageNames.of(code));
+      if (code === language) link.setAttribute('aria-current', 'true');
+      link.addEventListener('click', event => switchLanguage(event, code));
+      // As for the controls: a mouse click leaves the focus where it is, so Space stays a global play/pause key.
+      link.addEventListener('mousedown', event => event.preventDefault());
+      languageGroup.append(link);
+    }
+    languageGroup.hidden = false;
+  }
+
+  function languageUrl(code) {
+    const query = new URLSearchParams(location.search);
+    if (code === 'en') query.delete('lang');
+    else query.set('lang', code);
+    const search = query.toString();
+    return search ? `${location.pathname}?${search}` : location.pathname;
+  }
+
+  // Before the link opens the page of the new language, record where the story stands, so that page opens on the
+  // same subtitle with the same playback state (see restoreStartState()). A held presenter stays held on the same
+  // stop: the stops are the same in every language, only their times differ. A click with a modifier key opens a
+  // new tab, which starts from the beginning: no record, which this page would otherwise read on its next load.
+  function switchLanguage(event, code) {
+    if (code === language) {
+      event.preventDefault();
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const record = {
+      ...storyPosition(time),
+      stop: held ? presenterStops.indexOf(time) : -1,
+      playing,
+      speed,
+      presenter,
+      held,
+    };
+    try { sessionStorage.setItem(SWITCH_KEY, JSON.stringify(record)); } catch {}
+  }
+
+  // A page played in another language than English takes the translated head and transcript of that language, so
+  // that the browser, screen readers and search engines that run JavaScript get the language on screen. The HTML
+  // build writes them into the #page-languages JSON block, by language: { title, description, canonical,
+  // structuredData, transcript, markdown }, canonical and structuredData null without SITE_URL, transcript the whole
+  // <article class="transcript"> element (see page_languages() in scripts/build_html.py). Pages in src/ and themes
+  // in English only have no block, and nothing changes but the language of the page.
+  function applyTranslatedHead() {
+    if (language === 'en') return;
+    root.lang = language;
+    const block = document.getElementById('page-languages');
+    if (!block) return;
+    const head = JSON.parse(block.textContent)[language];
+    if (!head) return;
+    document.title = head.title;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', head.description);
+    const transcript = document.querySelector('article.transcript');
+    if (transcript) transcript.outerHTML = head.transcript;
+    if (head.canonical) headElement('link[rel="canonical"]', 'link', { rel: 'canonical' }).href = head.canonical;
+    if (head.structuredData) {
+      const jsonLd = headElement('script[type="application/ld+json"]', 'script', { type: 'application/ld+json' });
+      jsonLd.textContent = JSON.stringify(head.structuredData, null, 2);
+    }
+    // The Markdown links stay: the page already links to the version of each language, with its hreflang.
+  }
+
+  // The element of <head> that matches selector, created with these attributes when there is none.
+  function headElement(selector, tag, attributes) {
+    let element = document.head.querySelector(selector);
+    if (!element) {
+      element = document.createElement(tag);
+      for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+      document.head.append(element);
+    }
+    return element;
+  }
+
   // Show the controls, then hide them (and the cursor) after 2.5 s without activity while playing.
   function wake() {
     root.classList.remove('idle');
@@ -745,6 +901,9 @@ function startPlayer() {
     seek(t);
   });
 
+  restoreStartState();
+  applyTranslatedHead();
+  addLanguageLinks();
   setIcon(homeLink, 'home', 'All videos');
   setLabel(speedButton, 'Speed');
   updateSpeedButton();
