@@ -73,52 +73,77 @@ def theme_dictionary(theme, lang):
     return THEMES_DIR / theme / "i18n" / f"{lang}.js"
 
 
+def dictionary_files(theme):
+    """The dictionary files of a theme, src/themes/<theme>/i18n/*.js, sorted by name."""
+    return sorted((THEMES_DIR / theme / "i18n").glob("*.js"))
+
+
+def dictionary_language(path):
+    """The language of a dictionary file: its name without .js, e.g. fr for fr.js.
+
+    Raise ValueError, naming the file, unless the name is a two-letter lowercase code other than English: a backup
+    such as fr.bak.js names no language.
+    """
+    lang = path.stem
+    if not LANG_CODE.match(lang) or lang == SOURCE_LANG:
+        raise ValueError(f"{path.relative_to(ROOT)}: a dictionary is named after a two-letter lowercase language "
+                         f"code other than {SOURCE_LANG}, e.g. fr.js")
+    return lang
+
+
 def theme_languages(theme):
-    """The languages of a theme: English first, then the sorted codes of its dictionaries (src/themes/<theme>/i18n/).
+    """The languages of a theme: English first, then the sorted codes of its dictionaries (dictionary_files()).
 
     Exit with an error naming a dictionary whose file name is not a two-letter lowercase code, or is English.
     """
     translated = []
-    for path in sorted((THEMES_DIR / theme / "i18n").glob("*.js")):
-        lang = path.stem
-        if not LANG_CODE.match(lang) or lang == SOURCE_LANG:
-            sys.exit(f"ERROR: {path.relative_to(ROOT)}: a dictionary is named after a two-letter lowercase language "
-                     f"code other than {SOURCE_LANG}, e.g. fr.js")
-        translated.append(lang)
+    for path in dictionary_files(theme):
+        try:
+            translated.append(dictionary_language(path))
+        except ValueError as error:
+            sys.exit(f"ERROR: {error}")
     return [SOURCE_LANG, *translated]
 
 
-def read_translations(theme, lang):
+def parse_translations(theme, lang):
     """The dictionary of a theme in a language: {English text: translation}, empty values included (not translated
     yet).
 
     The file holds full-line // comments and blank lines, then exactly `translations('<lang>', <JSON object>);`.
-    Exit with the path and the reason when it does not, when the code differs from the file name, or when a value
-    is not a string.
+    Raise ValueError with the path and the reason when it does not, when the code differs from the file name, or
+    when a value is not a string: the HTML build of `make serve` leaves such a draft out instead of stopping.
     """
     path = theme_dictionary(theme, lang)
     where = path.relative_to(ROOT)
     if not path.is_file():
-        sys.exit(f"ERROR: {where}: no such file")
+        raise ValueError(f"{where}: no such file")
     lines = path.read_text(encoding="utf-8").splitlines()
     while lines and (not lines[0].strip() or lines[0].lstrip().startswith("//")):
         lines.pop(0)
     call = TRANSLATIONS_CALL.match("\n".join(lines))
     if call is None:
-        sys.exit(f"ERROR: {where}: expected comment lines, then one `translations('{lang}', {{ ... }});` call")
+        raise ValueError(f"{where}: expected comment lines, then one `translations('{lang}', {{ ... }});` call")
     code = call.group(2)
     if code != lang:
-        sys.exit(f"ERROR: {where}: translations('{code}', ...) in the dictionary of {lang}")
+        raise ValueError(f"{where}: translations('{code}', ...) in the dictionary of {lang}")
     try:
         dictionary = json.loads(call.group(3))
     except json.JSONDecodeError as error:
-        sys.exit(f"ERROR: {where}: the dictionary is not valid JSON: {error}")
+        raise ValueError(f"{where}: the dictionary is not valid JSON: {error}") from error
     if not isinstance(dictionary, dict):
-        sys.exit(f"ERROR: {where}: the dictionary is not a JSON object")
+        raise ValueError(f"{where}: the dictionary is not a JSON object")
     for key, value in dictionary.items():
         if not isinstance(value, str):
-            sys.exit(f"ERROR: {where}: the translation of {key!r} is not a string: {value!r}")
+            raise ValueError(f"{where}: the translation of {key!r} is not a string: {value!r}")
     return dictionary
+
+
+def read_translations(theme, lang):
+    """The dictionary of a theme in a language, as parse_translations() reads it; exit with its error instead."""
+    try:
+        return parse_translations(theme, lang)
+    except ValueError as error:
+        sys.exit(f"ERROR: {error}")
 
 
 # The fixed English labels of the Markdown export (scripts/export_markdown.py), required in every dictionary: the
@@ -197,7 +222,7 @@ def page_script_problems(theme, lang, scripts):
         problems.append(own_problem)
     own = f"i18n/{lang}.js"
     listed = {src for src in scripts if DICTIONARY_SRC.match(src)}
-    files = {f"i18n/{path.name}" for path in (THEMES_DIR / theme / "i18n").glob("*.js")}
+    files = {f"i18n/{path.name}" for path in dictionary_files(theme)}
     # the language's own dictionary, unlisted, is reported above
     for src in sorted(files - listed - {own}):
         problems.append(f"the page does not list {src}, a dictionary of the theme")

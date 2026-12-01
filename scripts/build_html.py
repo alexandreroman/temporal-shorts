@@ -16,15 +16,14 @@ transcript never shows in a video. The <title> of a built theme page also gets t
 Shorts", for browser tabs and search results; the home page title starts with it already.
 
 A theme with dictionaries (src/themes/<theme>/i18n/<lang>.js) plays in each of its languages from the same page, with
-?lang=<lang>. Its page also links to the Markdown version of each other language, /themes/<theme>.<lang>.md, copied
-from src/themes/<theme>.<lang>.md, and holds a JSON block, <script type="application/json" id="page-languages">,
-from which the player takes the head and transcript of the page in that language: its title, description,
-structured data and transcript, read from the dictionary (the page head texts) and from that language's Markdown
-version. A language is published only once complete: the page lists its dictionary, every entry of the dictionary
-is translated, the page head texts included, and its Markdown version exists. The build exits on an incomplete
-language, unless the HTML_DRAFTS environment variable is 1, as in the builds of `make serve`: it then leaves that
-language out of the built head, sitemap and Markdown links, with a warning: ?lang=<lang> may still play it, under
-the English head.
+?lang=<lang>. Its page also links to the Markdown version of each other language, /themes/<theme>.<lang>.md, copied from
+src/themes/<theme>.<lang>.md, and holds a JSON block, <script type="application/json" id="page-languages">, from which
+the player takes the head and transcript of the page in that language: its title, description, structured data and
+transcript, read from the dictionary (the page head texts) and from that language's Markdown version. A language is
+published only once complete: its dictionary parses, the page lists it, every entry of the dictionary is translated, the
+page head texts included, and its Markdown version exists. The build exits on an incomplete language, unless the
+HTML_DRAFTS environment variable is 1, as in the builds of `make serve`: it then leaves that language out of the built
+head, sitemap and Markdown links, with a warning: ?lang=<lang> may still play it, under the English head.
 
 The site icon, src/favicon.svg, and its PNG version for phones, src/apple-touch-icon.png, written by
 `make social`, are copied to the root of output/, and every page links to them by absolute path.
@@ -59,9 +58,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (AUDIENCE_TAG, CRAWLER_FILES, DESCRIPTION_TAG, HOME_PAGE, OUTPUT, ROOT, SCRIPT_TAG, SITE_ICONS,
-                    SOURCE_LANG, SRC, TITLE_TAG, built_page, dictionary_tag_problem, head_key, lang_suffix,
-                    page_head_keys, page_sources, read_translations, theme_dictionary, theme_languages,
-                    theme_markdown, theme_names, theme_page)
+                    SOURCE_LANG, SRC, TITLE_TAG, built_page, dictionary_files, dictionary_language,
+                    dictionary_tag_problem, head_key, lang_suffix, page_head_keys, page_sources, parse_translations,
+                    read_translations, theme_dictionary, theme_markdown, theme_names, theme_page)
 
 SITE_NAME = "Temporal Shorts"
 # The preview image of a page lives next to it, in src/ and output/ alike, so its URL is the page URL + this name.
@@ -245,13 +244,17 @@ def insert_after_description(html, tags):
 
 
 def incomplete_reason(theme, lang, html):
-    """Why a language of a theme is not ready to publish, or None when it is complete: the page (html) lists its
-    dictionary in place, every entry of the dictionary is translated, the page head texts have an entry, and its
-    Markdown version exists."""
+    """Why a language of a theme is not ready to publish, or None when it is complete: its dictionary parses, the
+    page (html) lists it in place, every entry of the dictionary is translated, the page head texts have an entry,
+    and its Markdown version exists."""
+    # A dictionary that does not parse is a draft like any other: a translator may be editing it under `make serve`.
+    try:
+        translations = parse_translations(theme, lang)
+    except ValueError as error:
+        return str(error)
     tag_problem = dictionary_tag_problem(lang, SCRIPT_TAG.findall(html))
     if tag_problem:
         return tag_problem
-    translations = read_translations(theme, lang)
     dictionary = theme_dictionary(theme, lang).relative_to(ROOT)
     empty = [key for key, value in translations.items() if not value.strip()]
     if empty:
@@ -270,17 +273,22 @@ def incomplete_reason(theme, lang, html):
 @functools.cache
 def published_languages(theme):
     """The languages of a theme that its built page plays: English, then each complete language, in the order of
-    theme_languages().
+    its dictionary files.
 
     Exit on an incomplete language, naming it and the reason; with HTML_DRAFTS=1 (drafts_allowed()), leave it out
-    with a warning instead.
+    with a warning instead. A dictionary file named after no language, such as a backup fr.bak.js, counts as an
+    incomplete language.
     """
     html = read_source(theme_page(theme))
     languages = [SOURCE_LANG]
-    for lang in theme_languages(theme):
-        if lang == SOURCE_LANG:
-            continue
-        reason = incomplete_reason(theme, lang, html)
+    for path in dictionary_files(theme):
+        lang = path.stem
+        try:
+            dictionary_language(path)
+        except ValueError as error:
+            reason = str(error)
+        else:
+            reason = incomplete_reason(theme, lang, html)
         if reason is None:
             languages.append(lang)
         elif drafts_allowed():
@@ -481,8 +489,8 @@ def page_languages(theme, site, title, description, audience):
 
     The player of a page opened with ?lang=<lang> takes them from the JSON block of page_languages_script(). Each
     language holds its title with the site name, description, structured data (None without a site), the transcript
-    built from its Markdown version, and the path of that version. The canonical link is not part of it: the player
-    takes it from the hreflang links of the page.
+    built from its Markdown version. The canonical link is not part of it: the player takes it from the hreflang
+    links of the page.
     """
     languages = {}
     for lang in translated_languages(theme):
@@ -498,7 +506,6 @@ def page_languages(theme, site, title, description, audience):
             "description": lang_description,
             "structuredData": structured_data,
             "transcript": transcript_html(markdown_version(theme, lang)),
-            "markdown": markdown_url(theme, lang),
         }
     return languages
 

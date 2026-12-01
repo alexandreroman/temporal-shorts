@@ -11,9 +11,10 @@ It fails, printing each problem grouped by kind with counts, on:
   - placeholders: a translation whose {name} placeholders differ from its key's;
   - characters the brand fonts lack: outside the Fontsource latin subset that src/fonts/ holds;
   - visible English text: a text with a letter shown at the same sample frame (one per subtitle, and per scene
-    without subtitle) in English and in the language, outside the subtitle and any [translate="no"] element, and not
-    a translation of the dictionary. Each one is a label to wrap in tr() or to mark translate="no" (code, product
-    names), listed with its scene and its time in the language.
+    without subtitle) in English and in the language, outside the subtitle and any [translate="no"] element, neither
+    a translation of the dictionary nor a string tr() returned (i18nReport().shown, placeholders filled), nor a key
+    reported missing. Each one is a label to wrap in tr() or to mark translate="no" (code, product names), listed
+    with its scene and its time in the language.
 
 Its limits: a label shown only between the sample frames escapes the visible text check; a label split by inner HTML
 tags is checked one text node at a time.
@@ -254,13 +255,16 @@ def with_plain_text(texts):
     return set(texts) | plain
 
 
-def english_text_problems(english, translated, dictionary, page_missing):
+def english_text_problems(english, translated, dictionary, report):
     """The texts shown at the same sample frame in English and in the language that are neither a translation of
-    the dictionary nor a key the page looked up with no translation (reported as missing), once each, at their first
-    scene and time in the language."""
+    the dictionary, nor a string tr() returned, such as a '{n} ms' label with its value filled in, nor a key the page
+    looked up with no translation (reported as missing), once each, at their first scene and time in the language."""
     english_scenes, english_samples = english
     _, samples = translated
-    accepted = with_plain_text([value for value in dictionary.values() if value]) | with_plain_text(page_missing)
+    translations = [value for value in dictionary.values() if value]
+    # A page whose i18n.js predates i18nReport().shown reports no strings: the dictionary values still apply.
+    shown = report.get("shown", [])
+    accepted = with_plain_text(translations) | with_plain_text(shown) | with_plain_text(report["missing"])
     found = {}
     for sample, frame in samples.items():
         english_texts = set(english_samples.get(sample, {"texts": []})["texts"])
@@ -345,7 +349,7 @@ def main():
     ]
     if frame_count:
         groups.append(('Visible English text, to wrap in tr() or mark translate="no"',
-                       english_text_problems(english, translated, dictionary, report["missing"])))
+                       english_text_problems(english, translated, dictionary, report)))
     sys.exit(print_report(theme, lang, groups, len(dictionary), frame_count))
 
 

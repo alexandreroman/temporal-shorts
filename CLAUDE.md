@@ -185,8 +185,10 @@ workspaces run `make setup` automatically.
     translated theme, one language button showing the current code
     (`EN`), whose menu names each language in its own language; choosing
     one reopens the same subtitle in that language with the same playback
-    state; on a `?lang=` page, the translated head, canonical link,
-    JSON-LD and transcript from the build's `#page-languages` JSON block
+    state; on a `?lang=` page, the translated head, JSON-LD and
+    transcript from the build's `#page-languages` JSON block; the
+    canonical link of the played language, English included, from its
+    static `hreflang` alternate
   - `themes/<theme>/index.html`: theme page, stage skeleton and the
     ordered `<link>` / `<script>` list: shared files as `../../<file>`,
     the theme's own scripts relative to its folder, then `boot()`; its
@@ -258,15 +260,17 @@ workspaces run `make setup` automatically.
   (`social_images.py`), HTML build and server (which also serves the
   Markdown versions, site icons, sitemap and robots); the per-theme
   scripts require `--theme` (no default) and take `--lang`; `common.py`
-  reads the dictionaries (`theme_languages()`, `read_translations()`). The
-  HTML build adds the hidden
+  reads the dictionaries (`theme_languages()`, `read_translations()`,
+  which exit on an error, and `dictionary_language()`,
+  `parse_translations()`, which raise `ValueError` for the draft HTML
+  build). The HTML build adds the hidden
   transcript (built pages only, so frames are unaffected), the
   ` | Temporal Shorts` title suffix and the site icons, and, only with
   `SITE_URL`, link preview tags, JSON-LD (personal author: no official
   Temporal site; topics in `THEME_TOPICS`), `sitemap.xml` (git lastmod)
   and `robots.txt` (README.md, Search engines); for a translated theme,
-  the `#page-languages` JSON block (head, canonical, JSON-LD with
-  `inLanguage`, transcript of each language), the Markdown alternates
+  the `#page-languages` JSON block (head, JSON-LD with `inLanguage`,
+  transcript of each language), the Markdown alternates
   with `hreflang` and, with `SITE_URL`, `hreflang` links, one sitemap
   entry per `?lang=` URL and no static canonical link (README.md,
   Languages)

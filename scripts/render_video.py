@@ -19,10 +19,11 @@ from playwright.sync_api import sync_playwright
 
 
 def render_chunk(job):
-    """Render the frames [n0, n1) into one MP4 segment; return its path and the translations the page missed."""
+    """Render the frames [n0, n1) into one MP4 segment; return its path."""
     idx, theme, lang, n0, n1, fps, crf, subtitles, seg_path = job
     with sync_playwright() as pw:
-        browser, page = open_page(pw, theme, lang)
+        # main() checked the translations of every frame before the pool: an exit here could hang pool.map().
+        browser, page = open_page(pw, theme, lang, require_translations=False)
         if not subtitles:
             # Hides the subtitle box without touching the page sources: renderAt() still drives its opacity,
             # every other pixel stays identical to the subtitled video.
@@ -47,11 +48,20 @@ def render_chunk(job):
         ff.stdin.close()
         if ff.wait() != 0:
             raise RuntimeError(f"ffmpeg failed to encode {seg_path.name}")
-        # open_page() checks the keys looked up while loading; a tr() key first looked up by a later frame shows up
-        # here only. Returned rather than raised: main() stops with the same message as open_page().
-        missing = page.evaluate("i18nReport().missing") if lang != SOURCE_LANG else []
         browser.close()
-    return seg_path, missing
+    return seg_path
+
+
+def require_frame_translations(page, theme, lang, n0, n1, fps):
+    """Render the frames [n0, n1) without capturing them, then exit as open_page() does if the page missed a
+    translation: open_page() checks the keys looked up while loading only, and a tr() key first looked up by a later
+    frame would show in English."""
+    page.evaluate("""([n0, n1, fps]) => {
+      for (let n = n0; n < n1; n++) renderAt(n / fps);
+    }""", [n0, n1, fps])
+    missing = page.evaluate("i18nReport().missing")
+    if missing:
+        sys.exit(missing_translations_error(theme, lang, missing))
 
 
 def main():
@@ -77,14 +87,17 @@ def main():
         # In a language other than English, every translation is required before any frame: the render would show
         # English text.
         browser, page = open_page(pw, a.theme, a.lang)
-        total = page.evaluate("TOTAL"); voice = voice_data(page); browser.close()
+        total = page.evaluate("TOTAL"); voice = voice_data(page)
+        end = total if a.end is None else min(a.end, total)
+        n0, n1 = round(a.start * a.fps), round(end * a.fps)
+        if a.lang != SOURCE_LANG:
+            require_frame_translations(page, a.theme, a.lang, n0, n1, a.fps)
+        browser.close()
     # Before any frame: a voiced theme without its clips has the wrong timings, and one without its music bed the
     # wrong sound: the render would be wasted.
     if voice:
         require_clips(a.theme, voice)
         require_music(a.theme, voice)
-    end = total if a.end is None else min(a.end, total)
-    n0, n1 = round(a.start * a.fps), round(end * a.fps)
     OUTPUT.mkdir(exist_ok=True)
     # One folder per run: `make -j render` runs one render per theme at the same time.
     segdir = Path(tempfile.mkdtemp(prefix=".segments-", dir=OUTPUT))
@@ -101,13 +114,7 @@ def main():
     print(f"Rendering {n1 - n0} frames ({(n1 - n0) / a.fps:.1f}s of {total:.1f}s) with {k} worker(s)…")
     t0 = time.time()
     with Pool(k) as pool:
-        chunks = pool.map(render_chunk, jobs)
-    segs = [seg for seg, _ in chunks]
-    # Each key once, in first-seen order across the chunks
-    missing = list(dict.fromkeys(key for _, chunk_missing in chunks for key in chunk_missing))
-    if missing:
-        shutil.rmtree(segdir)
-        sys.exit(missing_translations_error(a.theme, a.lang, missing))
+        segs = pool.map(render_chunk, jobs)
     lst = segdir / "list.txt"
     lst.write_text("".join(f"file '{s.name}'\n" for s in segs))
     # faststart moves the index (moov atom) to the front, so playback starts before the download ends.

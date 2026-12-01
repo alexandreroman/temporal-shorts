@@ -31,10 +31,8 @@ THEMES := $(THEME)
 endif
 
 # The languages of a theme: English, then one per dictionary src/themes/<theme>/i18n/<lang>.js. Sorted, as GNU Make
-# 3.81 (macOS) leaves the results of $(wildcard) unsorted. A file whose name holds another dot, such as a backup
-# fr.bak.js, names no language: its stem, fr.bak, is dropped.
-dictionary_stems = $(basename $(notdir $(wildcard src/themes/$(1)/i18n/*.js)))
-theme_langs = en $(sort $(foreach stem,$(call dictionary_stems,$(1)),$(if $(findstring .,$(stem)),,$(stem))))
+# 3.81 (macOS) leaves the results of $(wildcard) unsorted.
+theme_langs = en $(sort $(basename $(notdir $(wildcard src/themes/$(1)/i18n/*.js))))
 
 # The targets above also cover every language of each selected theme; LANGS="<code> ..." restricts them to those
 # languages, e.g. LANGS=fr or LANGS="en fr". Not LANG, the locale of the shell. preview takes at most one.

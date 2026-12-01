@@ -271,15 +271,18 @@ To opt in, call `voiceOver()` in the theme's `shared.js`:
 
 ```js
 voiceOver({
-  voiceId: 'Xy5q4w05TJGcKXPWeWoz',       // ElevenLabs voice (required)
+  voiceId: '...',                         // ElevenLabs voice (required)
   modelId: 'eleven_v4',                   // ElevenLabs model (required)
-  language: 'fr',                         // ISO 639-1, optional
+  language: 'en',                         // ISO 639-1, optional
   settings: { stability: 0.5, similarity_boost: 0.75 },  // optional
   seed: 1,                                // default 1
   outputFormat: 'mp3_44100_128',          // default; mp3_* or wav_*
   tempo: 1.08,                            // default 1, 0.5 to 2
   trim: true,                             // default true
-  lexicon: { LLM: 'elle elle aime', KMS: 'K M S' },  // optional
+  lexicon: { KMS: 'K M S', SQL: 'sequel' },  // optional
+  languages: {                            // optional, other languages
+    fr: { voiceId: 'Xy5q4w05TJGcKXPWeWoz', lexicon: { LLM: 'elle elle aime' } },
+  },
 });
 ```
 
@@ -292,6 +295,8 @@ voiceOver({
   the stitching context for `eleven_v3`, which has none.
 - `settings` goes to the API as `voice_settings`, with the API's own key
   names. `eleven_v4` ignores its `speed`: use `tempo` instead.
+- The top level is the English voice; `languages` gives the voice of each
+  other language (see Languages, Voice-over in other languages).
 - `tempo` speeds up (above 1) or slows down every clip, pitch preserved
   (ffmpeg `atempo`), and `trim` cuts the silence the API leaves at both
   ends of a clip, down to a few hundredths of a second, so that the
@@ -488,6 +493,9 @@ translations('fr', {
   files. The theme page lists each dictionary with
   `<script src="i18n/<lang>.js"></script>`, right after
   `<script src="../../i18n.js"></script>`.
+- A file in `i18n/` named after no two-letter code, such as a backup
+  `fr.bak.js`, stops the scripts with an error naming it; `make serve`
+  leaves it out with a warning, as a draft.
 
 **What the engine translates.** With no scene edit, the engine
 (`translateScenes()` in `src/engine.js`) translates, before it computes
@@ -567,8 +575,9 @@ the language, to compare their text. It fails on:
 - characters the brand fonts lack (below)
 - visible English text: a text shown at the same sample frame in both
   languages, outside the subtitle and any `translate="no"` element, and
-  not a translation of the dictionary; each one is listed with its scene and
-  its time in the language
+  neither a translation of the dictionary nor a string `tr()` returned
+  (a `'{n} ms'` label with its value filled in); each one is listed with
+  its scene and its time in the language
 
 A label shown only between two sample frames escapes the visible text
 check.
@@ -581,14 +590,15 @@ time of that language: `/themes/<theme>/?lang=fr#t=70`. A frozen frame
 takes both parameters: `index.html?t=12&lang=fr`.
 
 A theme with two languages or more shows one language button in the
-player's control bar, with the code of the language playing, `EN`. It
-opens a menu of the theme's languages, each named in its own language:
-English, Français. Choosing one reopens the page in that language on the
-same subtitle (at its start, or at the start of the scene between two
-subtitles), with the same playback state: playing or paused, speed,
-presenter mode and a held stop. Each language keeps its own position for
-reloads. The player's own controls stay in English. The home page lists
-no languages: a viewer picks one in the player.
+player's control bar, with the code of the language playing, `EN`; its
+accessible name includes the current language. It opens a menu of the
+theme's languages, each named in its own language: English, Français.
+Choosing one reopens the page in that language on the same subtitle (at
+its start, or at the start of the scene between two subtitles), with the
+same playback state: playing or paused, speed, presenter mode, a held
+stop, the subtitle toggle and the loop. Each language keeps its own
+position for reloads. The player's own controls stay in English. The home
+page lists no languages: a viewer picks one in the player.
 
 **Outputs.** Every target covers each language of each theme; the
 English outputs keep their names, and those of another language add its
@@ -616,15 +626,15 @@ outputs of that language alone. Without make, each script takes
 over the English config, but for the `lexicon`: a language never inherits
 the English one, as its fixes spell English sounds, and sets its own. The
 `music` settings are inherited, while each language gets its own music
-track, in its folder:
+track, in its folder. An entry's `language` defaults to its key, `fr`
+below:
 
 ```js
 voiceOver({
   voiceId: '...',             // the English voice
   modelId: 'eleven_v4',
   languages: {
-    fr: { voiceId: 'Xy5q4w05TJGcKXPWeWoz', language: 'fr',
-          lexicon: { LLM: 'elle elle aime' } },
+    fr: { voiceId: 'Xy5q4w05TJGcKXPWeWoz', lexicon: { LLM: 'elle elle aime' } },
   },
 });
 ```
@@ -657,19 +667,21 @@ of each language, with its `hreflang`. With `SITE_URL`, the build adds:
 
 The build embeds the head of each other language in a JSON block,
 `<script type="application/json" id="page-languages">`: on a `?lang=`
-page, the player sets `<html lang>`, the title, description, structured
-data (with its `inLanguage`) and transcript of that language.
+page, the player sets the title, description, structured data (with its
+`inLanguage`) and transcript of that language. `boot()` sets
+`<html lang>` of a language other than English, in frozen frames too.
 
 **Languages in progress.** The build publishes a language once it is
-complete: the page lists its dictionary, every entry is translated, the
-head keys included, and `src/themes/<theme>.<lang>.md` exists. `make html`
-and CI stop on an incomplete language, naming it and the reason.
-`make serve` builds in draft mode, `HTML_DRAFTS=1`, to show a language in
-progress: it leaves the language out of the built page (no `hreflang`,
-sitemap entry, Markdown link or JSON entry) with one warning line, and
-`?lang=<lang>` plays what is translated so far, under the English head,
-once the page lists the dictionary. A draft build leaves
-`output/index.html` up to date: run `make -B html` to check a strict one.
+complete: its dictionary parses, the page lists it, every entry is
+translated, the head keys included, and `src/themes/<theme>.<lang>.md`
+exists. `make html` and CI stop on an incomplete language, naming it and
+the reason. `make serve` builds in draft mode, `HTML_DRAFTS=1`, to show a
+language in progress, a dictionary that does not parse included: it
+leaves the language out of the built page (no `hreflang`, sitemap entry,
+Markdown link or JSON entry) with one warning line, and `?lang=<lang>`
+plays what is translated so far, under the English head, once the page
+lists the dictionary. A draft build leaves `output/index.html` up to
+date: run `make -B html` to check a strict one.
 
 **Known limits.**
 
