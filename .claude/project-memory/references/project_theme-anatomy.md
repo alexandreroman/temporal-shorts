@@ -660,6 +660,9 @@ below and the card order in [Home page design](feedback_home-page.md).
 
 ### agents-in-production
 
+Labels quoted in French below are the `fr.js` translations of the
+English texts the scenes write.
+
 - A video of 60 s at most for the Tech.Rocks conference in Paris, played
   on a big screen in the room: the benefits of Temporal for AI agents in
   production, for developers, architects and CTOs, light on technique,
@@ -667,36 +670,38 @@ below and the card order in [Home page design](feedback_home-page.md).
   60 s: time left under 60 s goes to slowing the key beats so they read
   on a big screen, and a beat that does not fit is trimmed rather than
   stretching the video past 60 s.
-- The video text is French (subtitles, chapter titles, labels, title and
-  end cards), the one exception to the English rule; code, comments,
-  docs and commits stay English. Temporal, Workflow, Event History and
-  Worker stay English as proper names, and so does the chrome of the
-  Temporal Web UI window, as in the real product. French typography:
-  U+00A0 before ":", U+202F before "?", "!" and ";", written as `\u00A0`
-  / `\u202F` escapes in the JS source; straight quotes and apostrophes.
-  The page is `lang="fr"` and the JSON-LD `inLanguage` follows the page's
-  lang. The latin font subsets lack U+202F: Chromium draws it as a narrow
-  3 px space from a fallback font.
-- The video has a French voice-over and a music bed (see [Voiced videos
-  for conference playback](project_conference-voice-over.md)) and
-  burned-in subtitles; every subtitle is a short, complete spoken
-  sentence.
-- Home card hidden (unlisted, reachable by URL), titled "Agents IA en
-  production". Shared code takes this theme's needs through opt-in
+- The video is written in English, the source language, and translated
+  into French (`i18n/fr.js`, `?lang=fr`), the language it plays in at the
+  event: the first translated theme. Temporal, Workflow, Event History,
+  Signal and Worker stay English as proper names in French, and so do the
+  chrome and JSON of the Temporal Web UI window (`translate="no"`), but
+  for the customer's message. French typography in the dictionary:
+  U+00A0 before ":", U+202F before "?", "!" and ";"; straight quotes and
+  apostrophes. The latin font subsets lack U+202F: Chromium draws it as a
+  narrow 3 px space from a fallback font.
+- The theme on main has no voice-over in any language: its subtitles take
+  their `autoDur()` time, and the beats keyed to a moment of a subtitle
+  land at a fixed fraction of its time on screen (`beatAt()`, theme
+  `shared.js`), so they keep their place in both languages. The French
+  voice-over for the conference stays out of main (see [Voiced videos for
+  conference playback](project_conference-voice-over.md)). Burned-in
+  subtitles; every subtitle is a short, complete spoken sentence.
+- Home card hidden (unlisted, reachable by URL), titled "AI Agents in
+  Production". Shared code takes this theme's needs through opt-in
   options whose defaults keep the other themes pixel-identical:
   `makeTitleBlock` `kicker: null`, `makeEndCard` `link`, the engine's
   scene option `segsOut`.
 - No event name and no kicker on screen: the title card holds the logo,
-  the title "Votre agent IA / est-il prêt pour la prod ?" at `titleFont:
-  100` and the tagline "L'EXÉCUTION DURABLE AVEC TEMPORAL", with the agent
-  on the right as a living orb whose four tools orbit it on a thread of
-  light. The end card reads "Des agents IA résilients", tagline "GRÂCE À
-  L'EXÉCUTION DURABLE", then the link "temporal.io" in place of the
-  logo, under the Temporal symbol that the outro's thread forms above
-  the title.
+  the title "Is your AI agent / ready for prod?" ("Votre agent IA / est-il
+  prêt pour la prod ?") at `titleFont: 100` and the tagline "DURABLE
+  EXECUTION WITH TEMPORAL", with the agent on the right as a living orb
+  whose four tools orbit it on a thread of light. The end card reads
+  "Resilient AI agents", tagline "THANKS TO DURABLE EXECUTION", then the
+  link "temporal.io" in place of the logo, under the Temporal symbol that
+  the outro's thread forms above the title.
 - Running example: a support agent handles ticket #4821, a 89 € refund;
-  steps Ticket, Commande, Remboursement, Réponse (`TICKET_STEPS`), an
-  LLM call then a tool call each. No person is named or shown, on screen
+  steps Read the ticket, Check the order, Refund, Reply (`TICKET_STEPS`),
+  an LLM call then a tool call each. No person is named or shown, on screen
   or in subtitles: the audience has no time to learn who someone is.
 - Visual language "le fil de l'exécution" (user's choice: creative, no
   square boxes, no grid layouts): the agent's run is a glowing thread

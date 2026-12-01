@@ -47,17 +47,17 @@ video is a theme:
   each: sandboxed tools, keys kept with their team, behind Nexus, human
   approvals in code the model cannot bypass, the Event History as a
   searchable audit trail
-- `agents-in-production`: Agents IA en production, a video in French for
-  the Tech.Rocks event in Paris, unlisted (hidden home card): for
-  developers, architects and CTOs, how Temporal records each step of an
-  AI agent as an event, so that after a crash another instance replays
-  the events to catch up and carries on, with nothing redone and no token
-  wasted, then the Event History as the agent's audit trail in the
-  Temporal UI (input, result, time of each decision), then a human
-  validation (human in the loop: the agent waits as long as needed
-  without staying active, a durable timer keeps counting, a restart keeps
-  its context, and the approval's Signal resumes it); its thread runs on
-  into the end card
+- `agents-in-production`: AI Agents in Production, a video in English with
+  a French translation (`?lang=fr`) for the Tech.Rocks event in Paris,
+  unlisted (hidden home card): for developers, architects and CTOs, how
+  Temporal records each step of an AI agent as an event, so that after a
+  crash another instance replays the events to catch up and carries on,
+  with nothing redone and no token wasted, then the Event History as the
+  agent's audit trail in the Temporal UI (input, result, time of each
+  decision), then a human approval (human in the loop: the agent waits
+  as long as needed without staying active, a durable timer keeps
+  counting, a restart keeps its context, and the approval's Signal
+  resumes it); its thread runs on into the end card
 
 No theme is the default: make targets cover every theme, in each of its
 languages, unless `THEME=<theme>` or `LANGS="<codes>"` narrows them, and the

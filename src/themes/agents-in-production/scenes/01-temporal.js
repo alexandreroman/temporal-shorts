@@ -1,16 +1,16 @@
-// ===================== 1. L'EXÉCUTION DURABLE AVEC TEMPORAL
-// The agent's execution as a thread of light (the theme's shared.js, "le fil de l'exécution"), told in three beats over
-// four subtitles, keyed to the words of the voice (spokenAt()). Every step is an event: instance A's light runs the
-// thread node to node, and at each step the LLM call, then the tool call drop a bead (an event) each onto the Event
-// History necklace, outside the app, where it freezes, saved; each LLM call drops a coin into the bill, and the payment
-// lights the refund, 89 €. Then the crash, as step 4's LLM call runs: the thread snaps before its node in shards, with
-// a red flash; the light dies, the context it carried scatters and the lit thread goes dark, but the beads stay, and
-// CONTEXTE CONSERVÉ lights over them while a light runs along the necklace from its clasp and lights it, bead by bead:
-// the context lives in the events, and the necklace stays lit under the dead thread until instance B is born. Last,
-// instance B's light is born at the thread's start and races along it while a light runs along the saved beads,
-// catching up event by event to the break (the replay: nothing redone, no coin falls): AUCUN TOKEN GASPILLÉ, UNE SEULE
-// FOIS. The thread mends at the break, B runs the last step to the thread's end, and TICKET RÉSOLU slams in under
-// the last node.
+// ===================== 1. DURABLE EXECUTION WITH TEMPORAL
+// The agent's execution as a thread of light (the theme's shared.js, the thread of execution), told in three beats
+// over four subtitles, each beat at a fixed point of its subtitle (beatAt()). Every step is an event: instance A's
+// light runs the thread node to node, and at each step the LLM call, then the tool call drop a bead (an event) each
+// onto the Event History necklace, outside the app, where it freezes, saved; each LLM call drops a coin into the bill,
+// and the payment lights the refund, €89. Then the crash, as step 4's LLM call runs: the thread snaps before its node
+// in shards, with a red flash; the light dies, the context it carried scatters and the lit thread goes dark, but the
+// beads stay, and CONTEXT PRESERVED lights over them while a light runs along the necklace from its clasp and lights
+// it, bead by bead: the context lives in the events, and the necklace stays lit under the dead thread until instance B
+// is born. Last, instance B's light is born at the thread's start and races along it while a light runs along the
+// saved beads, catching up event by event to the break (the replay: nothing redone, no coin falls): NO TOKEN WASTED,
+// ONLY ONCE. The thread mends at the break, B runs the last step to the thread's end, and TICKET RESOLVED slams in
+// under the last node.
 // Camera (one direction): it opens a little close on the thread's start and drifts along the thread to the wide
 // framing while the first run unfolds; the crash punches it toward the break for a moment and shakes the app side
 // (the thread, its nodes, the light) while the necklace, outside the app, stays still. The scene ends on the wide
@@ -19,7 +19,7 @@
 {
   // ---------- camera: [x, y, scale] as for shot(); the opening framing holds the thread's start and its first nodes,
   // and drifts from DRIFT.at to the wide one, which it reaches DRIFT.before seconds before the crash, so the punch
-  // starts from the wide framing whatever the voice's timings. The crash's punch: the camera kicks PUNCH.k closer
+  // starts from the wide framing whatever the subtitles' timings. The crash's punch: the camera kicks PUNCH.k closer
   // round the break, which stays in place, within PUNCH.rise seconds, then settles back over PUNCH.settle seconds.
   // The opening framing centers the composition's height (y 220-836, the necklace's note at the bottom) on the
   // frame's middle, y 185-844 on screen.
@@ -39,30 +39,28 @@
   // bead of the LLM call drops RUN.llm seconds after it arrives, then the bead of the tool call RUN.tool seconds after
   const LIGHT_AT = 0.4;
   const RUN = { leave: 0.35, travel: 0.4, stay: 0.8, llm: 0.15, tool: 0.6 };
-  // The crash as the voice says "tombe" (CRASH.word, spokenAt() in shared.js: seconds into the clip of c[1], and the
-  // clip's duration then), while step 4's LLM call runs: the thread snaps CRASH.gap px along it before the node, a
-  // gap CRASH.width px wide, far enough for the motes round B's head, which waits there, to keep clear of the node
-  const CRASH = { word: { at: 0.6, dur: 3.744 }, gap: 140, width: 44 };
-  // CONTEXTE CONSERVÉ, KEPT.w px wide, slams in as the voice says "contexte" (KEPT.word, as CRASH.word), centered
+  // The crash, at CRASH.beat of the second subtitle's time on screen (beatAt() in shared.js), as it says the agent
+  // crashes, while step 4's LLM call runs: the thread snaps CRASH.gap px along it before the node, a gap CRASH.width
+  // px wide, far enough for the motes round B's head, which waits there, to keep clear of the node
+  const CRASH = { beat: 0.12, gap: 140, width: 44 };
+  // CONTEXT PRESERVED, KEPT.w px wide, slams in at KEPT.beat of the same subtitle, as it names the context, centered
   // over the six saved beads (on the axis of the second node) at y KEPT.y, halfway between the trough nodes' labels
   // (bottom y 486) and the rings of the beads under it (top y 584), and fades out as instance B is born
-  const KEPT = { word: { at: 2.16, dur: 3.744 }, y: 535, w: 320 };
-  // The necklace lit as CONTEXTE CONSERVÉ slams in: a light runs along its string from the clasp to its free end in
+  const KEPT = { beat: 0.58, y: 535, w: 320 };
+  // The necklace lit as CONTEXT PRESERVED slams in: a light runs along its string from the clasp to its free end in
   // LIT.sweep seconds, lighting the string and each saved bead as it passes (a flare that settles to LIT.hold), and
   // the necklace stays lit until instance B is born
   const LIT = { sweep: 1.0, hold: 0.55 };
   // The replay: instance B's light is born REPLAY.born seconds after c[2]; REPLAY.after seconds later its head races
-  // to the break in REPLAY.race seconds, as the voice says "rejoue", and waits there; AUCUN TOKEN GASPILLÉ slams in
-  // as the next subtitle says "aucun token" (REPLAY.word, as CRASH.word), UNE SEULE FOIS REPLAY.once seconds later,
-  // then the thread mends REPLAY.mend seconds after that and the head runs on into the last node, where it stays
-  // REPLAY.lastStay seconds
-  const REPLAY = {
-    born: 0.1, after: 0.4, race: 3.2, word: { at: 1.8, dur: 3.551 }, once: 0.4, mend: 0.25, lastStay: 0.7,
-  };
+  // to the break, which it reaches at REPLAY.raceEnd of the third subtitle's time on screen, so that the race fills
+  // the subtitle in every language, and waits there; NO TOKEN WASTED slams in at REPLAY.beat of the next subtitle's
+  // time on screen, as it says no token is wasted, ONLY ONCE REPLAY.once seconds later, then the thread mends
+  // REPLAY.mend seconds after that and the head runs on into the last node, where it stays REPLAY.lastStay seconds
+  const REPLAY = { born: 0.1, after: 0.4, raceEnd: 0.8, beat: 0.4, once: 0.4, mend: 0.25, lastStay: 0.7 };
   // How long a mote of context takes to fly back from its bead to the head on the replay
   const MOTE_RETURN = 0.4;
   // The status of an app light while its instance runs the agent
-  const RUNNING_STATUS = "EXÉCUTE L'AGENT";
+  const RUNNING_STATUS = 'RUNNING THE AGENT';
 
   // ---------- effects
   // How far along the thread the head is at t: from `start` px, it eases to each stop [at, len, d, f = ease] in turn
@@ -93,19 +91,28 @@
   };
   // the angle of mote i of n round the head at ambient time g, as in moteOrbit()
   const moteAngle = (i, n, g) => g * 1.5 + i * 2 * Math.PI / n;
-  // Right-aligns a light counter's label, value and note in its box: the refund mirrors the bill. Each sits `ink` px
-  // past the box's right edge, so that its last letter's ink, not its trailing letter spacing and side bearing, ends
-  // on the edge (measured on REMBOURSEMENT, "€" and UNE SEULE FOIS)
+  // How far past the refund box's right edge its label, value and note sit, in px, so that the ink of their last
+  // letter, not its trailing letter spacing and side bearing, ends on the edge. Measured in the frames of each
+  // language: the label (REFUND, REMBOURSEMENT) and the note (ONLY ONCE, UNE SEULE FOIS) end on letters with the same
+  // ink in the mono font, but the value ends on a digit in English ("€89") and on the euro sign in French ("89 €").
+  // A language with no entry of its own takes the English offsets.
+  const RIGHT_INK = {
+    en: { label: 4, value: 4, note: 5 },
+    fr: { label: 4, value: 3, note: 5 },
+  };
+  // Right-aligns a light counter's label, value and note in its box (RIGHT_INK): the refund mirrors the bill
   const alignRight = counter => {
-    [[counter.firstElementChild, 4], [counter.value, 3], [counter.note, 5]].forEach(([e, ink]) => {
+    const ink = RIGHT_INK[playedLanguage()] ?? RIGHT_INK.en;
+    const parts = [[counter.firstElementChild, ink.label], [counter.value, ink.value], [counter.note, ink.note]];
+    parts.forEach(([e, px]) => {
       e.style.left = 'auto';
-      e.style.right = -ink + 'px';
+      e.style.right = -px + 'px';
       e.style.textAlign = 'right';
       e.style.transformOrigin = '100% 50%';
     });
   };
 
-  // The context kept in the events: from keptAt, as CONTEXTE CONSERVÉ slams in, the clasp flares and a light runs
+  // The context kept in the events: from keptAt, as CONTEXT PRESERVED slams in, the clasp flares and a light runs
   // along the necklace's string, which lights up behind it; each of the six saved beads flares violet as the light
   // passes it, the EVENT HISTORY label brightens as it reaches the middle, and the necklace stays lit, while the dead
   // thread above stays dark, until it fades back as instance B is born (bornAt). Everything at rest outside that
@@ -145,35 +152,20 @@
   };
 
   scene({
-    chapter: 1, title: "L'exécution durable avec Temporal",
+    chapter: 1, title: 'Durable execution with Temporal',
     // chapter 2 opens on this scene's last frame: no fade-out
     fadeOut: 0,
     subs: [
       // the first run: each step strings its two events onto the necklace; step 4 starts running in the `after`
       // hold, and runs as the crash cuts it off
-      {
-        text: "Temporal enregistre chaque étape de l'agent comme un <b>événement</b> dans l'<b>Event History</b>.",
-        say: "[confident] Temporal enregistre chaque étape de l'agent comme un événement dans l'Event History.",
-        after: 0.1,
-      },
+      { text: 'Temporal records each step of the agent as an <b>event</b> in the <b>Event History</b>.', after: 0.1 },
       // the crash, then the context kept in the events, lit, which holds in the `after` hold
-      {
-        text: "Si l'agent tombe en pleine exécution, son contexte reste dans ces événements.",
-        say: "[serious] Si l'agent tombe en pleine exécution, son contexte reste dans ces événements.",
-        after: 0.2,
-      },
+      { text: 'If the agent goes down mid-run, its context stays in these events.', after: 0.2 },
       // instance B's replay: its head races to the break and waits there
-      {
-        text: "Une autre instance les rejoue pour se remettre à niveau, puis poursuit le traitement.",
-        say: "[confident] Une autre instance les rejoue pour se remettre à niveau, puis poursuit le traitement.",
-      },
-      // AUCUN TOKEN GASPILLÉ on "aucun token", UNE SEULE FOIS, the mend and the last step; TICKET RÉSOLU slams in
-      // as the voice ends, and the final composition holds before chapter 2 cuts in
-      {
-        text: "Le contexte étant sauvegardé, aucun <b>token</b> n'est gaspillé à la reprise.",
-        say: "[confident] Le contexte étant sauvegardé, aucun token n'est gaspillé à la reprise.",
-        after: 0.9,
-      },
+      { text: 'Another instance replays them to catch up, then carries on with the work.' },
+      // NO TOKEN WASTED, ONLY ONCE, the mend and the last step; TICKET RESOLVED slams in near the subtitle's end, and
+      // the final composition holds before chapter 2 cuts in
+      { text: 'With the context saved, no <b>token</b> is wasted on resume.', after: 0.9 },
     ],
     build(stage, s) {
       const root = s.cam = makeCamera(stage);
@@ -194,7 +186,7 @@
       s.nodeLen = FIL.nodes.map(([x]) => s.thread.lengthAtX(x));
       s.breakLen = s.nodeLen[3] - CRASH.gap;
       s.light = makeAppLight(s.app);
-      s.nodes = TICKET_STEPS.map(step => makeNode(s.app, step.icon, step.action));
+      s.nodes = TICKET_STEPS.map(step => makeNode(s.app, step.icon, tr(step.action)));
       const rgbs = Array.from({ length: TICKET_EVENTS }, (_, i) => isLLMRow(i) ? RGB.uv : RGB.neon);
       s.motes = makeMotes(s.app, rgbs);
       // the beads, above the thread and its labels as they drop
@@ -205,14 +197,14 @@
       s.embers = [makeSpark(root, 10, RGB.red), makeSpark(root, 10, RGB.red)];
       // the counters under the necklace's ends: the LLM calls billed at the lower left, the customer's refund
       // mirroring it at the lower right
-      s.bill = makeLightCounter(root, 'APPELS LLM FACTURÉS', { coins: 4 });
-      s.refund = makeLightCounter(root, 'REMBOURSEMENT');
+      s.bill = makeLightCounter(root, tr('LLM CALLS BILLED'), { coins: 4 });
+      s.refund = makeLightCounter(root, tr('REFUND'));
       alignRight(s.refund);
-      s.kept = E(root, 'CONTEXTE CONSERVÉ', 'mono', {
+      s.kept = E(root, tr('CONTEXT PRESERVED'), 'mono', {
         width: KEPT.w + 'px', height: '26px', lineHeight: '26px', textAlign: 'center', fontSize: '22px',
         letterSpacing: '.12em', textIndent: '.12em', color: C.neon, whiteSpace: 'nowrap',
       });
-      s.done = E(root, `${ICON('check', 24, C.neon, 2.6)}<span>TICKET RÉSOLU</span>`, 'mono', {
+      s.done = E(root, `${ICON('check', 24, C.neon, 2.6)}<span>${tr('TICKET RESOLVED')}</span>`, 'mono', {
         width: '262px', height: '46px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
         // the left padding balances the trailing letter spacing, so the check and the words center in the frame
         paddingLeft: '2px', fontSize: '20px', letterSpacing: '.12em', color: C.neon, background: C.bg,
@@ -234,17 +226,18 @@
       // (raceEnd), passing node k at passB[k]; the notes slam in, the thread mends at mendAt, and the head reaches the
       // last node at lastAt, then the thread's end at endAt
       const crashSub = this.subs[1];
-      const crashAt = c[1] + spokenAt(crashSub, CRASH.word.at, CRASH.word.dur);
-      const keptAt = c[1] + spokenAt(crashSub, KEPT.word.at, KEPT.word.dur);
+      const crashAt = c[1] + beatAt(crashSub, CRASH.beat);
+      const keptAt = c[1] + beatAt(crashSub, KEPT.beat);
       const bornAt = c[2] + REPLAY.born;
-      const raceAt = bornAt + REPLAY.after, raceEnd = raceAt + REPLAY.race;
-      const passB = nodeLen.slice(0, 3).map(len => raceAt + len / breakLen * REPLAY.race);
+      const raceAt = bornAt + REPLAY.after, raceEnd = c[2] + beatAt(this.subs[2], REPLAY.raceEnd);
+      const race = raceEnd - raceAt;
+      const passB = nodeLen.slice(0, 3).map(len => raceAt + len / breakLen * race);
       // the light on the necklace reaches bead 2k with the head on node k, bead 2k + 1 halfway to the next node
       const replayAt = [0, 1, 2, 3, 4, 5].map(i => {
         const k = Math.floor(i / 2);
         return i % 2 ? (passB[k] + (passB[k + 1] ?? raceEnd)) / 2 : passB[k];
       });
-      const notBilledAt = Math.max(raceEnd + 0.15, c[3] + spokenAt(this.subs[3], REPLAY.word.at, REPLAY.word.dur));
+      const notBilledAt = Math.max(raceEnd + 0.15, c[3] + beatAt(this.subs[3], REPLAY.beat));
       const onceAt = notBilledAt + REPLAY.once;
       const mendAt = onceAt + REPLAY.mend, lastAt = mendAt + 0.3;
       const lastDone = lastAt + REPLAY.lastStay;
@@ -273,7 +266,7 @@
       // run through the last node to the thread's end
       const headLen = !reborn
         ? along(t, 0, arrive.map((at, k) => [at - RUN.travel, nodeLen[k], RUN.travel]))
-        : along(t, 0, [[raceAt, breakLen, REPLAY.race, linear], [mendAt, nodeLen[3], lastAt - mendAt],
+        : along(t, 0, [[raceAt, breakLen, race, linear], [mendAt, nodeLen[3], lastAt - mendAt],
           [lastDone, thread.L, RUN.travel]]);
       const [hx, hy] = thread.at(headLen);
       const gap = CRASH.width * P(t, crashAt, 0.12) * (1 - P(t, mendAt, 0.3));
@@ -283,20 +276,20 @@
       });
 
       // the app light: A is born at the start, runs, flares red and dies at the crash; B is born at the start
-      const statusB = t < raceAt ? 'NOUVELLE INSTANCE' : t < mendAt ? 'REJOUE…' : RUNNING_STATUS;
+      const statusB = tr(t < raceAt ? 'NEW INSTANCE' : t < mendAt ? 'REPLAYING…' : RUNNING_STATUS);
       if (!reborn) {
         const born = backPop(t, LIGHT_AT, 0.5);
         const dying = P(t, crashAt, 1.0);
         placeAppLight(s.light, hx + glitch.dx, hy, {
           s: born.s * lerp(1, 1.5, dying), o: born.o * (1 - dying), rgb: glitch.red || dead ? RGB.red : RGB.violet,
-          name: 'INSTANCE A', status: dead ? 'CRASH' : RUNNING_STATUS,
+          name: tr('INSTANCE A'), status: tr(dead ? 'CRASH' : RUNNING_STATUS),
           statusColor: glitch.red || dead ? C.red : C.slate,
           labelO: P(t, LIGHT_AT + 0.1, 0.3) * (1 - P(t, crashAt + 1.3, 0.4)),
         });
       } else {
         const born = backPop(t, bornAt, 0.5);
         placeAppLight(s.light, hx, hy, {
-          s: born.s, o: born.o, name: 'INSTANCE B', status: statusB, statusColor: t < mendAt ? C.violet : C.slate,
+          s: born.s, o: born.o, name: tr('INSTANCE B'), status: statusB, statusColor: t < mendAt ? C.violet : C.slate,
           labelO: P(t, bornAt + 0.1, 0.3) * (1 - P(t, doneAt + 0.3, 0.4)),
         });
       }
@@ -374,30 +367,30 @@
       });
       placeNecklaceRunner(s.runner, s.neck, t, replayAt);
       placeContextKept(s, t, keptAt, bornAt);
-      // CONTEXTE CONSERVÉ over the six saved beads, from the crash's aftermath to instance B's birth
+      // CONTEXT PRESERVED over the six saved beads, from the crash's aftermath to instance B's birth
       const kept = slam(t, keptAt, 1.4);
       const keptX = (s.neck.slots[0][0] + s.neck.slots[5][0]) / 2;
       place(s.kept, keptX, KEPT.y, kept.s, kept.o * (1 - P(t, bornAt - 0.1, 0.4)));
       s.kept.style.textShadow = glowShadow(RGB.neon, kept.glow, { blur: 18, alpha: 0.9 });
 
-      // the bill: a coin of light per LLM call billed; none falls on the replay, and AUCUN TOKEN GASPILLÉ slams in
+      // the bill: a coin of light per LLM call billed; none falls on the replay, and NO TOKEN WASTED slams in
       const coinAt = [0, 2, 4, 6].map(i => dropAt[i] + 0.1);
       placeCoins(s.bill, t, coinAt);
       setCounterValue(s.bill, String(coinAt.filter(at => t >= at).length));
-      if (t >= notBilledAt) slamNote(s.bill, t, 'AUCUN TOKEN GASPILLÉ', notBilledAt);
+      if (t >= notBilledAt) slamNote(s.bill, t, tr('NO TOKEN WASTED'), notBilledAt);
       else s.bill.note.style.opacity = 0;
       placeLightCounter(s.bill, FIL.bill.left, FIL.bill.top, P(t, 0.8, 0.4));
-      // the refund: 89 € lights up once the payment is saved, and UNE SEULE FOIS slams in after the replay
+      // the refund: €89 lights up once the payment is saved, and ONLY ONCE slams in after the replay
       const refunded = t >= refundAt;
-      setCounterValue(s.refund, `${refunded ? REFUND : 0}\u00a0€`, {
+      setCounterValue(s.refund, tr('€{amount}', { amount: refunded ? REFUND : 0 }), {
         color: refunded ? C.ink : C.slate, glow: refunded ? 1 - 0.6 * P(t, refundAt, 0.8) : 0,
       });
       s.refund.value.style.transform = `scale(${(swell(t, refundAt, 0.12) * swell(t, onceAt, 0.1)).toFixed(3)})`;
-      if (t >= onceAt) slamNote(s.refund, t, 'UNE SEULE FOIS', onceAt);
+      if (t >= onceAt) slamNote(s.refund, t, tr('ONLY ONCE'), onceAt);
       else s.refund.note.style.opacity = 0;
       placeLightCounter(s.refund, FIL.refund.right - COUNTER.w, FIL.refund.top, P(t, 0.9, 0.4));
 
-      // TICKET RÉSOLU slams in under the last node, neon rings bursting from it
+      // TICKET RESOLVED slams in under the last node, neon rings bursting from it
       const done = slam(t, doneAt, 2.2);
       place(s.done, FIL.done.x, FIL.done.y, done.s, done.o);
       s.done.style.boxShadow = glowShadow(RGB.neon, done.glow, { blur: 30, alpha: 0.7 });

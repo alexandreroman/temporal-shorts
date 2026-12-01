@@ -1,21 +1,21 @@
 // ===================== INTRO
 // Title on the left; on the right, the agent as a living orb (the LLM orb) with its four tools (the ticket, the
 // order, the payment, the e-mail of the running example) orbiting it as small node orbs on a faint thread of light,
-// in the visual language of the theme ("le fil de l'exécution", shared.js). The title slams in with a jolt of the
+// in the visual language of the theme (the thread of execution, shared.js). The title slams in with a jolt of the
 // camera and a violet glow; the orb pops in, the orbit draws round it and the tools pop onto it. As the subtitle
 // says the agent works in a demo, a comet of light runs round the orbit, each tool flaring as it passes, the orb
-// thinking and following it with its eyes. As "Mais en production ?" is said, the orbit breaks: it glitches red,
-// then snaps in four places in shards, the tools are knocked out of their orbit and stall, red, the orb turns red
-// and puzzled ("?"), "prod ?" red in the title, with a red flash and a camera jolt. It then reboots: the breaks
-// close, the orbit flares violet, the tools glide back into orbit and the comet sets off again from the top; the
+// thinking and following it with its eyes. On the subtitle's question ("But in production?"), the orbit breaks: it
+// glitches red, then snaps in four places in shards, the tools are knocked out of their orbit and stall, red, the orb
+// turns red and puzzled ("?"), "prod?" red in the title, with a red flash and a camera jolt. It then reboots: the
+// breaks close, the orbit flares violet, the tools glide back into orbit and the comet sets off again from the top; the
 // calm title card, as the subtitle ends, is the theme's social.png. The scene zooms through into chapter 1
 // (setCamera), which answers the question.
 // The block keeps every name declared in this file local to this scene.
 {
   // the title block: titleFont 100 (as human-in-the-loop and ai-agent-security), lowered from the default 116 px at
-  // which its second line would run into the orbit; its fixed even box round its natural 995.7 x 377 px rests on
-  // whole pixels at x 120-1116, y 330-708, 4 px under the middle of the frame so that its ink (the logo's top to the
-  // tagline's baseline, y 331-699) centers on y 515, as the orbit does
+  // which its second line would run into the orbit; its fixed even box round its widest natural size, 995.7 x 377 px
+  // in French, rests on whole pixels at x 120-1116, y 330-708, 4 px under the middle of the frame so that its ink (the
+  // logo's top to the tagline's baseline, y 331-699) centers on y 515, as the orbit does
   const TITLE = { x: 618, y: 519, font: 100, box: [996, 378] };
   // the title's slam: it falls from SLAM.scale times its size onto the stage from SLAM.at, landing SLAM.d seconds
   // later with a jolt of the camera (SLAM.jolt px) and a violet glow round its letters
@@ -39,11 +39,11 @@
     after: 0.1, speed: Math.PI, reach: 0.35,
     tail: [[1.1, 0.16], [0.6, 0.4], [0.24, 1]],
   };
-  // the break, in seconds: the orbit glitches over the 0.35 s of crashGlitch() in the voice's pause before "Mais"
-  // and snaps as "Mais" is said (breakAt), with GAP px gaps between the tools; the tools are knocked KICK px out and
-  // stall; the orbit reboots REBOOT seconds after the snap, the tools gliding back into orbit over REBOOT_D seconds,
-  // the comet setting off again from the top COMET_RESTART seconds after the reboot; all calm as the subtitle ends
-  // (the theme's social.png) and during its `after` hold
+  // the break, in seconds: the orbit glitches over the 0.35 s of crashGlitch() and snaps at BREAK_AT of the subtitle's
+  // time on screen (breakAt, beatAt() in shared.js), as the viewer reaches its question, with GAP px gaps between the
+  // tools; the tools are knocked KICK px out and stall; the orbit reboots REBOOT seconds after the snap, the tools
+  // gliding back into orbit over REBOOT_D seconds, the comet setting off again from the top COMET_RESTART seconds
+  // after the reboot; all calm as the subtitle ends (the theme's social.png) and during its `after` hold
   const GLITCH_D = 0.35;
   const GAP = 44;
   const KICK = 36;
@@ -53,9 +53,7 @@
   // where the orb looks once rebooted: at the title, the question it is asked
   const REST_LOOK = -0.6;
 
-  const SUBTITLE = 'Votre agent IA marche en démo. Mais en production\u202f?';
-  // when the voice says "Mais": seconds into its clip, and the clip's duration then (spokenAt(), shared.js)
-  const BREAK_WORD = { at: 2.14, dur: 2.839 };
+  const BREAK_AT = 0.6;
 
   // the orbit's SVG path: a full circle round the orb, clockwise from its top, so that s px along it is at the angle
   // -90 degrees + s / r (screen angles, clockwise from 3 o'clock)
@@ -107,7 +105,7 @@
     // the title card holds on its own before the subtitle
     pre: 0.8,
     // the rebooted orbit holds, calm, before the zoom-through into chapter 1
-    subs: [{ text: SUBTITLE, say: `[serious] ${SUBTITLE}`, after: 0.1 }],
+    subs: [{ text: 'Your AI agent works in a demo. But in production?', after: 0.1 }],
     build(stage, s) {
       const root = s.cam = makeCamera(stage);
       // the orbit: its faint track, the violet flare of the reboot, then the comet's glow and tail
@@ -132,12 +130,12 @@
         `radial-gradient(circle, rgba(${RGB.red},.4) 0%, rgba(${RGB.red},.12) 40%, rgba(${RGB.red},0) 68%)`);
       s.redBody = addRedLayer(s.llm.root.querySelector('.llm-body'), '0',
         'radial-gradient(circle at 32% 28%, #FFB3B5 0%, #FF5A5F 45%, #C9303A 100%)');
-      // no kicker: the logo, the title and the tagline; "prod ?" in a span of its own, which flickers red as the orbit
+      // no kicker: the logo, the title and the tagline; "prod?" in a span of its own, which flickers red as the orbit
       // breaks (relative, so its jitter leaves the layout alone)
-      s.t = makeTitleBlock(root, null,
-        'Votre agent IA<br>est-il prêt pour la <span style="position:relative">prod\u202f?</span>',
-        "L'EXÉCUTION DURABLE AVEC TEMPORAL", { titleFont: TITLE.font, titleLineHeight: 1.04, box: TITLE.box });
+      s.t = makeTitleBlock(root, null, tr('Is your AI agent<br>ready for <span>prod?</span>'),
+        tr('DURABLE EXECUTION WITH TEMPORAL'), { titleFont: TITLE.font, titleLineHeight: 1.04, box: TITLE.box });
       s.prod = s.t.querySelector('span');
+      s.prod.style.position = 'relative';
       // the snap's shards, five per break (three violet, two red), and the reboot's ripples from the orb
       s.shards = [0, 1, 2, 3].map(() => [...makeShards(root, 3, RGB.violet), ...makeShards(root, 2, RGB.red)]);
       s.rings = makeRipples(root, 2, RGB.violet);
@@ -147,7 +145,7 @@
     update(t, c, s) {
       const { L } = s;
       const landAt = SLAM.at + SLAM.d;
-      const breakAt = c[0] + spokenAt(this.subs[0], BREAK_WORD.at, BREAK_WORD.dur);
+      const breakAt = c[0] + beatAt(this.subs[0], BREAK_AT);
       const glitchAt = breakAt - GLITCH_D;
       const rebootAt = breakAt + REBOOT;
       const cometAt = c[0] + COMET.after;
@@ -270,7 +268,7 @@
       s.llm.q.style.color = C.red;
       placeRipples(s.rings, t, rebootAt, ORB.x, ORB.y, ORB.size, ORBIT.r * 2 + 40, { d: 0.6, step: 0.12 });
 
-      // "prod ?" in the title flickers and jitters with the orbit, then stays red until the reboot
+      // "prod?" in the title flickers and jitters with the orbit, then stays red until the reboot
       s.prod.style.color = red ? C.red : '';
       s.prod.style.left = glitch.dx ? glitch.dx + 'px' : '';
     }

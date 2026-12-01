@@ -7,8 +7,11 @@ type: project
 # Voiced videos for conference playback
 
 Voiced themes are made for playback in a conference room, through the
-venue's sound system: the first one is a 1-minute French video on Temporal
-for AI agents in production, for the Tech.Rocks event in Paris.
+venue's sound system: the first one is the French version of
+`agents-in-production`, for the Tech.Rocks event in Paris. Its voice-over
+is produced outside main: on main, the theme is silent in every
+language; the music bed's `ending` and `plan` options stay in the
+scripts for a voiced theme.
 
 - Voice: ElevenLabs voice `Xy5q4w05TJGcKXPWeWoz`, model `eleven_v4`, a
   serious delivery from audio tags in `say` (`[serious]`, `[confident]`),
@@ -27,9 +30,8 @@ for AI agents in production, for the Tech.Rocks event in Paris.
   in `voiceOver()` to save a run; a recomposed track is a different
   piece and costs music credits again. Commit `voice/` right after a
   run.
-- `agents-in-production` keys its beats to spoken words through
-  `spokenAt()` (theme `shared.js`), from word times measured on each
-  clip: a changed spoken text needs its word times measured again.
+- A voiced theme can key a beat to a spoken word from word times
+  measured on its clip; a changed spoken text needs them measured again.
 
 **Why:** the user produces these videos for live playback at conferences,
 not for headphones or the web first.

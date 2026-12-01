@@ -1,44 +1,41 @@
-# Agents IA en production avec Temporal
+# AI Agents in Production with Temporal
 
-Comment Temporal enregistre chaque étape d'un agent IA comme un événement pour
-qu'il reprenne après un crash sans rien refaire ni gaspiller de token, fait de
-l'Event History sa piste d'audit dans l'interface de Temporal, et le laisse
-attendre une validation humaine aussi longtemps qu'il faut, sans perdre son
-contexte.
+How Temporal records each step of an AI agent as an event so that it resumes
+after a crash with nothing redone and no token wasted, makes the Event History
+its audit trail in the Temporal UI, and lets it wait for a human approval as
+long as it takes without losing its context.
 
 [Watch the video](/themes/agents-in-production/)
 
-Votre agent IA marche en démo. Mais en production ?
+Your AI agent works in a demo. But in production?
 
-## Chapter 1: L'exécution durable avec Temporal
+## Chapter 1: Durable execution with Temporal
 
-[Watch from 0:05](/themes/agents-in-production/#t=5)
+[Watch from 0:06](/themes/agents-in-production/#t=6)
 
-Temporal enregistre chaque étape de l'agent comme un événement dans l'Event
-History. Si l'agent tombe en pleine exécution, son contexte reste dans ces
-événements. Une autre instance les rejoue pour se remettre à niveau, puis
-poursuit le traitement. Le contexte étant sauvegardé, aucun token n'est gaspillé
-à la reprise.
+Temporal records each step of the agent as an event in the Event History. If the
+agent goes down mid-run, its context stays in these events. Another instance
+replays them to catch up, then carries on with the work. With the context saved,
+no token is wasted on resume.
 
-## Chapter 2: Un agent auditable
+## Chapter 2: An auditable agent
 
-[Watch from 0:23](/themes/agents-in-production/#t=23)
+[Watch from 0:28](/themes/agents-in-production/#t=28)
 
-Dans l'interface de Temporal, on retrace chaque décision de l'agent, étape par
-étape. Chaque appel au LLM y est enregistré : on comprend pourquoi l'agent a
-pris sa décision.
+In the Temporal UI, you can trace each of the agent's decisions, step by step.
+Every LLM call is recorded there: you can see why the agent made its decision.
 
-## Chapter 3: Une validation humaine
+## Chapter 3: Human approval
 
-[Watch from 0:36](/themes/agents-in-production/#t=36)
+[Watch from 0:42](/themes/agents-in-production/#t=42)
 
-Une validation humaine peut prendre des jours : avec Temporal, l'agent l'attend
-sans rien bloquer. Grâce à un timer durable, même redémarré des jours plus tard,
-l'agent garde son contexte.
+A human approval can take days: with Temporal, the agent waits for it without
+blocking anything. Thanks to a durable timer, even restarted days later, the
+agent keeps its context.
 
 ## Outro
 
-[Watch from 0:51](/themes/agents-in-production/#t=51)
+[Watch from 0:59](/themes/agents-in-production/#t=59)
 
-En production, les agents IA ont besoin d'exécution durable. Utilisez Temporal
-pour rendre vos agents IA résilients.
+In production, AI agents need durable execution. Use Temporal to make your AI
+agents resilient.

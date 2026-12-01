@@ -1,4 +1,4 @@
-// ===================== 2. UN AGENT AUDITABLE
+// ===================== 2. AN AUDITABLE AGENT
 // Chapter 1's Event History, read as an audit trail in the Temporal Web UI, in the thread language of the theme's
 // shared.js. The scene opens on chapter 1's last frame (a hard cut, see TEMPORAL_SCENE). The app side recedes: the
 // thread and its nodes drift up, shrink, blur and dim, the counters slide out to the left; the Event History
@@ -12,27 +12,26 @@
 // call), beside event 31 with its Result (the refund_payment tool call the LLM decided).
 // Camera (one direction, always closer): a slow creep toward the lens while it glides, then a push-in onto the
 // window, which fills the content frame so the JSON reads large; the lens and the link, out of shot, dim. As the
-// second subtitle names the LLM calls, the Input lights up, then the Result with the event's times as it says
-// "pourquoi" (a scan sweeps each payload), each held to read, then AUDITABLE slams onto the event like a stamp, with
+// second subtitle names the LLM calls, the Input lights up, then the Result with the event's times as it says why
+// (a scan sweeps each payload), each held to read, then AUDITABLE slams onto the event like a stamp, with
 // a neon flash and rings. The default fade-out plays the camera zoom-through (setCamera) into chapter 3.
 // Structure, wording and colors of the window follow the real Web UI (2.54.1), with fewer fields, so the text stays
 // readable on video; the UI text and the JSON stay in English, as in the product, but for the customer's own message.
 // The block keeps every name declared in this file local to this scene.
 {
-  const SUBTITLE = "Dans l'<b>interface</b> de Temporal, on retrace chaque décision de l'agent, étape par étape.";
-  const SPOKEN = SUBTITLE.replace(/<[^>]+>/g, '');
-  // the second subtitle, over the lit Input and Result: why the trail matters for an agent
-  const WHY = "Chaque appel au <b>LLM</b> y est enregistré\u00a0: on comprend pourquoi l'agent a pris sa décision.";
-  // When the voice says the words the beats are keyed to: seconds into the clip, and the clip's duration then
-  // (spokenAt(), shared.js): "décision" in the first subtitle, "pourquoi" in the second
-  const DECISION_WORD = { at: 2.32, dur: 4.364 };
-  const WHY_WORD = { at: 3.08, dur: 4.635 };
+  // The beats keyed to the subtitles, as fractions of their time on screen (beatAt(), shared.js): the lens finds the
+  // audited bead a little before DECISION_AT of the first subtitle, as it names the agent's decisions; the Result
+  // lights up at WHY_AT of the second, as it says why the agent decided
+  const DECISION_AT = 0.53;
+  const WHY_AT = 0.66;
+  // The customer's own message, in the call's Input: the only text of the Web UI window in the video's language
+  const CUSTOMER_MESSAGE = "Hi, I'd like a refund for order A-1042.";
 
   // Chapter 1, already defined (its script comes first): this scene builds its composition and draws it as it ends,
   // with chapter 1's own build() and update(), so the first frame matches chapter 1's last one exactly; chapter 1
   // has no fade-out and this scene no fade-in
   const TEMPORAL_SCENE = scenes.find(sc => sc.chapter === 1);
-  // The bead under audit: the LLM call of the step "Rembourser" (TICKET_STEPS), the agent's decision to refund
+  // The bead under audit: the LLM call of the step Refund (TICKET_STEPS), the agent's decision to refund
   const AUDITED = 4;
 
   // ---------- chapter 1's composition, split in three groups that move apart
@@ -51,7 +50,7 @@
   // ---------- the magnifier lens: its glass `d` px wide in a ring of light `ring` px thick, its handle `handle` px,
   // down and to the right; through it the beads read `zoom` times larger, and the audited bead, once the lens lifts
   // off, `big` times its size. It pops in on bead 0 at LENS_IN, glides from GLIDE_AT along the necklace and comes to
-  // rest on the audited bead a little before the voice says "décision", where it holds LENS_HOLD seconds (see
+  // rest on the audited bead a little before DECISION_AT of the first subtitle, where it holds LENS_HOLD seconds (see
   // update).
   const LENS = { d: 200, ring: 4, handle: { w: 18, h: 96 }, zoom: 1.8, big: 2.9 };
   const LENS_IN = 1.2;
@@ -86,7 +85,7 @@
   const PUSH_SHOT = [WIN.left + WIN.w / 2, WIN.top + WIN.h / 2, 1.32];
   const PUSH = { at: 0.3, d: 1.2 };
   // how long the Result stays lit before the stamp starts, at least, so that the key line of its JSON reads on a big
-  // screen; the Input lights up INPUT_AFTER seconds after the second subtitle starts, as it says "Chaque appel au LLM"
+  // screen; the Input lights up INPUT_AFTER seconds after the second subtitle starts, as it names the LLM calls
   const RESULT_HOLD = 1.5;
   const INPUT_AFTER = 0.05;
 
@@ -175,7 +174,7 @@
         ['{', 0],
         ['"messages": [', 1],
         ['{', 2],
-        ['"content": "Bonjour, je veux être remboursé de la commande A-1042.",', 3],
+        ['"content": "{message}",', 3],
         ['"role": "user"', 3],
         ['}', 2],
         ['],', 1],
@@ -226,10 +225,11 @@
   // tilted `tilt` degrees. Its slam, from the stamp's start: it shows `from` times its size, tilted `fromTilt`
   // degrees, and rears back to `rear` times its size over `anticipate` seconds, then falls onto the box over `fall`
   // seconds, landing a touch past its tilt, which settles over `settle` seconds as it squashes; the neon flash, the
-  // rings and the camera's jolt burst as it lands. It then holds `hold` seconds before the zoom-through out.
+  // rings and the camera's jolt burst as it lands. It then holds `hold` seconds before the zoom-through out. Its slam
+  // starts no earlier than `beforeEnd` seconds before the second subtitle ends.
   const STAMP = {
     fromLine: 5, tilt: -6, from: 2.2, rear: 2.35, fromTilt: -16, anticipate: 0.2, fall: 0.5, overshoot: 3,
-    settle: 0.3, hold: 1.6,
+    settle: 0.3, hold: 1.6, beforeEnd: 0.2,
   };
   // the width of a character of the JSON's monospaced font
   const MONO_CH = 0.6 * BLOCK.font;
@@ -285,6 +285,8 @@
     const win = E(root, sidebar + page, '', {
       width: w + 'px', height: h + 'px', background: UI.page, borderRadius: 'var(--r)', overflow: 'hidden',
     });
+    // the product's UI stays in English in every language (the customer's message aside, see jsonLine)
+    win.setAttribute('translate', 'no');
     // the table ends with the open event's expansion: the events it pushes down leave through its bottom edge
     win.table = E(win,
       `<div style="${at(0, 0)}width:${CONTENT_W}px;height:${PAGE.headH}px;background:${UI.head};`
@@ -328,9 +330,11 @@
       });
   };
 
-  // One line of a JSON box, in the UI's colors: keys in its link blue, the rest in white
+  // One line of a JSON box, in the UI's colors: keys in its link blue, the rest in white; {message} stands for the
+  // customer's message, translated
   const jsonLine = ([text, depth]) => `<div style="height:${BLOCK.lineH}px;padding-left:${depth * 2}ch;`
-    + 'white-space:pre">' + text.replace(/^("[^"]+")(:)/, `<span style="color:${UI.link}">$1</span>$2`) + '</div>';
+    + 'white-space:pre">' + text.replace(/^("[^"]+")(:)/, `<span style="color:${UI.link}">$1</span>$2`)
+      .replace('{message}', tr(CUSTOMER_MESSAGE)) + '</div>';
 
   // One block of the expanded event, in its column: title, time and field, then the payload's label and its JSON
   // box, which holds a scan band (box.sweep) that sweeps it as it lights up. Returns the box.
@@ -366,7 +370,7 @@
 
   // AUDITABLE, a neon stamp: a check and the word, framed, on the dark of the UI so the JSON under it never shows; on
   // the camera layer, so nothing clips it as it slams in
-  const makeStamp = root => E(root, `${ICON('check', 26, C.neon, 2.8)}<span>AUDITABLE</span>`, 'mono', {
+  const makeStamp = root => E(root, `${ICON('check', 26, C.neon, 2.8)}<span>${tr('AUDITABLE')}</span>`, 'mono', {
     display: 'flex', alignItems: 'center', gap: '10px', whiteSpace: 'nowrap',
     padding: '8px 16px 8px 12px', fontSize: '24px', fontWeight: 700, letterSpacing: '.14em', color: C.neon,
     background: UI.json, border: `3px solid ${C.neon}`, borderRadius: '6px',
@@ -505,16 +509,17 @@
   };
 
   scene({
-    chapter: 2, title: 'Un agent auditable',
+    chapter: 2, title: 'An auditable agent',
     fadeIn: 0,
-    // the voice starts as chapter 1's composition moves apart, so the lens has time to glide to the audited bead
+    // the subtitle starts as chapter 1's composition moves apart, so the lens has time to glide to the audited bead
     pre: 0.6,
     // the first subtitle holds while the window opens and the camera pushes in; over the second the Input, then the
     // Result light up; AUDITABLE then lands, and the stamped event holds STAMP.hold seconds before the zoom-through
     // into chapter 3
     subs: [
-      { text: SUBTITLE, say: `[confident] ${SPOKEN}` },
-      { text: WHY, say: `[serious] ${WHY.replace(/<[^>]+>/g, '')}`, after: 2.0 },
+      { text: "In the Temporal <b>UI</b>, you can trace each of the agent's decisions, step by step." },
+      // over the lit Input and Result: why the trail matters for an agent
+      { text: 'Every <b>LLM</b> call is recorded there: you can see why the agent made its decision.', after: 2.0 },
     ],
     build(stage, s) {
       const root = s.cam = makeCamera(stage);
@@ -589,21 +594,21 @@
       // chapter 1 as it ends: every element at its final state, then this scene moves them
       TEMPORAL_SCENE.update(TEMPORAL_SCENE.dur, TEMPORAL_SCENE.cues, ch1);
 
-      // the lens glides along the beads as the voice retraces the decisions and comes to rest on the audited bead
-      // just before it says "décision"; it lifts off, the window flies out of it as the voice says "étape par
-      // étape", then event 31 opens and the camera pushes in; the second subtitle lights the Input as it names the
-      // LLM calls, then the Result and the times on "pourquoi"; AUDITABLE starts its slam once the Result has held
-      // RESULT_HOLD seconds and the voice has ended, landing at landAt
+      // the lens glides along the beads as the subtitle retraces the decisions and comes to rest on the audited bead
+      // just before DECISION_AT; it lifts off, the window flies out of it, then event 31 opens and the camera pushes
+      // in; the second subtitle lights the Input as it names the LLM calls, then the Result and the times at WHY_AT;
+      // AUDITABLE starts its slam once the Result has held RESULT_HOLD seconds and the subtitle nears its end, landing
+      // at landAt
       const [traceSub, whySub] = this.subs;
-      const arriveAt = c[0] + spokenAt(traceSub, DECISION_WORD.at, DECISION_WORD.dur) - 0.3;
+      const arriveAt = c[0] + beatAt(traceSub, DECISION_AT) - 0.3;
       const liftAt = arriveAt + LENS_HOLD;
       const openWinAt = liftAt + 0.45;
       const openAt = openWinAt + 0.8;
       const pushAt = openAt + PUSH.at;
       const inputAt = Math.max(pushAt + PUSH.d, c[1] + INPUT_AFTER);
-      const resultAt = c[1] + spokenAt(whySub, WHY_WORD.at, WHY_WORD.dur);
+      const resultAt = c[1] + beatAt(whySub, WHY_AT);
       const litAt = [inputAt, resultAt, resultAt];
-      const stampAt = Math.max(resultAt + RESULT_HOLD, whySub.end - this.start - VOICE_PAD);
+      const stampAt = Math.max(resultAt + RESULT_HOLD, whySub.end - this.start - STAMP.beforeEnd);
       const landAt = stampAt + STAMP.anticipate + STAMP.fall;
 
       // the camera: wide as chapter 1 ends, a slow creep toward the lens, then the push-in onto the window as the

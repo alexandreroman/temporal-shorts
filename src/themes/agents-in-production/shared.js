@@ -1,59 +1,20 @@
-// ===================== Agents IA en production helpers (shared by the scenes of this theme)
-// The video text is French (Tech.Rocks Paris): labels below are French, with a no-break space (\u00a0) before ":"
-// and a narrow no-break space (\u202f) before "?", "!" and ";".
+// ===================== AI Agents in Production helpers (shared by the scenes of this theme)
+// The scenes wrap every label they draw in tr() (src/i18n.js): the French translation, i18n/fr.js, keeps the French
+// typography, with a no-break space (\u00a0) before ":" and a narrow no-break space (\u202f) before "?", "!" and ";".
 
-// ---------- the voice-over, for playback on a conference room's sound system (README.md, "Voice-over"): a serious
-// French voice, set by the audio tag at the start of each subtitle's `say`; eleven_v4 ignores the API's speed, so
-// `tempo` sets the pace. The lexicon respells, whole words, the English terms a French voice reads the French way
-// ("Event" as the French "évent", "timer" as the verb "timer"), the way a French developer says them. The music
-// bed stays audible in a hall: the default level and duck, which the quieter headphone levels would lose.
-voiceOver({
-  voiceId: 'Xy5q4w05TJGcKXPWeWoz',
-  modelId: 'eleven_v4',
-  language: 'fr',
-  tempo: 1.08,
-  trim: true,
-  lexicon: {
-    LLM: 'elle elle aime',
-    'Event History': 'Ivènnte Histori',
-    timer: 'taïmeur',
-    token: 'tokène',
-  },
-  music: {
-    // A composition plan, so that the ending is a section of its own, in the last three seconds of the video
-    plan: {
-      styles: [
-        'modern, confident, cinematic electronic underscore for a tech conference keynote video',
-        'warm pulsing synths', 'a subtle build', 'light and restrained percussion', 'instrumental', 'mono-safe mix',
-      ],
-      negativeStyles: ['vocals', 'singing', 'lead melody competing with speech', 'fade-out', 'early ending'],
-      endingStyles: [
-        'clear, conclusive ending', 'a resolved final chord struck at the start of the section', 'the chord rings out',
-        'instrumental',
-      ],
-      endingNegativeStyles: ['vocals', 'fade-out', 'continuing groove', 'new melody'],
-      endingDuration: 3,
-    },
-    level: -8,
-    duck: 6,
-    ending: true,
-  },
-});
-// Seconds after the start of subtitle `sub` when its voice speaks a word, for the beats keyed to that word: `at`
-// seconds into its clip as timed (word timestamps of the clip, trimmed and at the tempo above), when the clip lasted
-// `dur` seconds; scaled to the clip's duration, so that a new tempo keeps each beat on its word, and `at` as is while
-// the clip is missing. Re-time `at` when the spoken text changes.
-function spokenAt(sub, at, dur) {
-  return sub.voice ? at * sub.voice.dur / dur : at;
+// Seconds after the start of subtitle `sub` when a beat keyed to it lands: `fraction` of the time the subtitle stays on
+// screen, so that the beat keeps its place in the subtitle in every language, whose text sets its duration (autoDur())
+function beatAt(sub, fraction) {
+  return fraction * (sub.end - sub.start);
 }
 
-// ---------- the running example: a customer support agent handles ticket #4821, a refund request of 89 €
-// Each step: its icon and its action, the label of its node
+// ---------- the running example: a customer support agent handles ticket #4821, a refund request of €89
+// Each step: its icon and its action, the label of its node (a tr() key)
 const TICKET_STEPS = [
-  { icon: 'ticket', action: 'Lire le ticket' },
-  { icon: 'box', action: 'Vérifier la commande' },
-  { icon: 'coin', action: 'Rembourser' },
-  { icon: 'mail', action: 'Répondre' },
+  { icon: 'ticket', action: 'Read the ticket' },
+  { icon: 'box', action: 'Check the order' },
+  { icon: 'coin', action: 'Refund' },
+  { icon: 'mail', action: 'Reply' },
 ];
 // The number of events in the agent's Event History: the LLM call of each step, then its tool call. Events alternate
 // as the rows of LUNCH_HISTORY, so isLLMRow() (src/shared.js) tells the LLM calls
@@ -61,13 +22,13 @@ const TICKET_EVENTS = 2 * TICKET_STEPS.length;
 // The refund the customer asks for, in euros
 const REFUND = 89;
 
-// ===================== "le fil de l'exécution": the visual language of the video
+// ===================== the thread of execution: the visual language of the video
 // One language for every scene, drawn on the starry sky with no grid, boxes kept for the product's own screens:
 // - the thread (makeThread, setThread): the agent's execution, a curve whose lit part, a violet to UV gradient with a
 //   glow, runs from its start to its head over a dim track (the route ahead); the lit part can go dark, turn red, and
 //   the thread can snap, a gap opening at a point (makeShards: the slivers of light it bursts into)
-// - the step nodes (makeNode, setNodeState): orbs on the thread, each with its step icon, and its French label under
-//   it; idle, running, paused, done or crashed
+// - the step nodes (makeNode, setNodeState): orbs on the thread, each with its step icon, and its label under it;
+//   idle, running, paused, done or crashed
 // - the Event History necklace (makeNecklace): a string hanging under the thread, outside the app, whose clasp is the
 //   Temporal symbol, with EVENT HISTORY written along it; its beads (makeBead, placeBead) drop from the nodes and
 //   string on, UV for an LLM call and neon for a tool call, each with its step icon; they freeze as they are saved
@@ -89,7 +50,7 @@ const REFUND = 89;
 // its end. Three rows spread over the content frame, 64 px apart: the thread from y 220 (its crest nodes' tops) to
 // 486 (its trough labels), the necklace from 550 (the clasp's top) to 646 (its lowest beads' rings), the counters from
 // 710 to 840. The necklace's label and note hang between the counters on their lines: EVENT HISTORY on their values'
-// middle (y 772), "Hors de l'app" on their notes' (y 826), well under the beads, so that chapter 2's magnifier lens,
+// middle (y 772), OUTSIDE THE APP on their notes' (y 826), well under the beads, so that chapter 2's magnifier lens,
 // ring and handle, glides along the beads clear above them. The composition spans y 220-840 (its middle 530 with
 // the notes, 513 before them), and y 150 at the top while the app light's label rides over a crest node.
 const FIL = {
@@ -102,13 +63,13 @@ const FIL = {
   necklace: {
     x0: 258, x1: 1662, y: 582, sag: 36, slots: [330, 510, 690, 870, 1050, 1230, 1410, 1590], labelDy: 161,
   },
-  // the necklace's note ("Hors de l'app"), centered under its label, its capitals' middle on the counters' notes'
+  // the necklace's note (OUTSIDE THE APP), centered under its label, its capitals' middle on the counters' notes'
   note: [960, 826],
   // the counters, their top: the bill by its left edge, the refund, right-aligned, by its right edge
   bill: { left: 220, top: 710 },
   refund: { right: 1700, top: 710 },
-  // TICKET RÉSOLU, on the line of the trough nodes' labels, under the last node: it mirrors "Lire le ticket" about
-  // x 960
+  // TICKET RESOLVED, on the line of the trough nodes' labels, under the last node: it mirrors the first node's label
+  // about x 960
   done: { x: 1500, y: 472 },
 };
 // the thread's points: its start, the nodes, its end
@@ -271,9 +232,10 @@ function setNodeState(node, state) {
 // A bead `size` px wide with an `icon` px step icon; the ring of a saved bead, `ring` px wide
 const BEAD = { size: 44, icon: 22, ring: 58 };
 // The necklace: the string from (x0, y) to (x1, y), its middle `sag` px lower, fading out at its free end; its clasp,
-// the official Temporal symbol, against its start; EVENT HISTORY written along it, labelDy px under it; its note,
-// HORS DE L'APP, which each scene places. slots: the beads' x. Returns the necklace with its string, text, clasp and
-// note, slots (the beads' resting centers, [x, y] in whole pixels) and atX(x) (the point of the string at x).
+// the official Temporal symbol, against its start; EVENT HISTORY written along it, labelDy px under it (the product's
+// name, the same in every language); its note, OUTSIDE THE APP, which each scene places. slots: the beads' x. Returns
+// the necklace with its string, text, clasp and note, slots (the beads' resting centers, [x, y] in whole pixels) and
+// atX(x) (the point of the string at x).
 function makeNecklace(root, svg, { x0, x1, y, sag, slots, labelDy }) {
   // the clasp's width, px
   const clasp = 64;
@@ -289,6 +251,7 @@ function makeNecklace(root, svg, { x0, x1, y, sag, slots, labelDy }) {
   const neck = { x0, x1, y, sag };
   neck.string = path(svg, curve(0), `url(#${gradientId})`, 2, false);
   neck.text = document.createElementNS(SVGNS, 'text');
+  neck.text.setAttribute('translate', 'no');
   neck.text.innerHTML = `<textPath href="#${labelPathId}" startOffset="50%" text-anchor="middle">`
     + 'EVENT HISTORY</textPath>';
   Object.entries({ 'font-family': 'Mono', 'font-size': 18, 'letter-spacing': 5.4, fill: C.slate })
@@ -305,7 +268,7 @@ function makeNecklace(root, svg, { x0, x1, y, sag, slots, labelDy }) {
     `<img src="${assetUrl('assets/temporal-symbol-light-cropped.svg')}" style="display:block;width:${clasp}px;`
     + `height:${clasp}px">`, '', { width: clasp + 'px', height: clasp + 'px' });
   neck.clasp.style.filter = `drop-shadow(0 0 14px rgba(${RGB.violet},.55))`;
-  neck.note = E(root, "Hors de l'app", 'mono', {
+  neck.note = E(root, tr('Outside the app'), 'mono', {
     width: '220px', height: '20px', lineHeight: '20px', textAlign: 'center', fontSize: '14px',
     letterSpacing: '.14em', textTransform: 'uppercase', color: C.slate, whiteSpace: 'nowrap',
   });

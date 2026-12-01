@@ -1,5 +1,5 @@
 // ===================== OUTRO
-// The thread of the agent's execution (the theme's shared.js, "le fil de l'exécution") runs on from chapter 3: the
+// The thread of the agent's execution (the theme's shared.js, the thread of execution) runs on from chapter 3: the
 // scene opens on chapter 3's last frame (no fade, no zoom-through), as the camera's pan to the right comes to rest,
 // the head running on along the thread's continuation (FINALE), its trail coming in from the left of the frame. The
 // comet travels on to the right, slows down and closes into a loop. Where it closes, its head flares, the loop
@@ -24,8 +24,9 @@
   // The end card under the symbol, the whole composition (y 283-747) centered on y 515: the same clear space, 77 px
   // from letter to letter, between the symbol and the title as between the tagline and the link, which comes
   // LINK_GAP px under the tagline's line box (makeEndCard() leaves the logo's gap). CARD: where the card is centered;
-  // TITLE_DX: the title's nudge, whose letters' ink sits 4 px right of its box's center (the D's side bearing and the
-  // tight letter spacing), so that it centers on x 960 with the symbol, the tagline and the link.
+  // TITLE_DX: the title's nudge, whose letters' ink sits 4 px right of its box's center (the side bearing of its first
+  // letter's stem, the French D or the English R, and the tight letter spacing), so that it centers on x 960 with the
+  // symbol, the tagline and the link.
   const CARD = { x: 960, y: 549 };
   const LINK_GAP = 64;
   const TITLE_DX = -4;
@@ -53,14 +54,8 @@
     // symbol and end card, centered on y 515
     shift: FINALE.shift,
     subs: [
-      {
-        text: "En production, les agents IA ont besoin d'<b>exécution durable</b>.",
-        say: "[serious] En production, les agents IA ont besoin d'exécution durable.",
-      },
-      {
-        text: 'Utilisez Temporal pour rendre vos agents IA résilients.',
-        say: '[confident] Utilisez Temporal pour rendre vos agents IA résilients.',
-      },
+      { text: 'In production, AI agents need <b>durable execution</b>.' },
+      { text: 'Use Temporal to make your AI agents resilient.' },
     ],
     build(stage, s) {
       const root = s.cam = makeCamera(stage);
@@ -72,10 +67,12 @@
         `<img src="${assetUrl('assets/temporal-symbol-light-cropped.svg')}" style="display:block;width:${SYMBOL}px;`
         + `height:${SYMBOL}px">`, '', { width: SYMBOL + 'px', height: SYMBOL + 'px' });
       s.glint = makeGlint(root, GLINT.size);
-      s.card = makeEndCard(root, 'Des agents IA résilients', "GRÂCE À L'EXÉCUTION DURABLE", {
+      s.card = makeEndCard(root, tr('Resilient AI agents'), tr('THANKS TO DURABLE EXECUTION'), {
         link: 'temporal.io',
       });
       [s.title, s.tagline, s.link] = s.card.children;
+      // a web address, the same in every language
+      s.link.setAttribute('translate', 'no');
       // riseIn() owns the parts' transforms: the title moves by its offset instead
       Object.assign(s.title.style, { position: 'relative', left: TITLE_DX + 'px' });
       s.link.style.marginTop = LINK_GAP + 'px';
