@@ -233,8 +233,6 @@ const ICONS = {
   shield: `<path d="${SHIELD_OUTLINE}"/><path d="M8.5 12l2.5 2.5 4.5-5"/>`,
   // a key: its bow and its bit
   key: '<circle cx="7.5" cy="12" r="4"/><path d="M11.5 12H21M17.5 12v3.5M20.5 12v2.5"/>',
-  // a key management service (KMS): a vault holding a key
-  kms: '<rect x="3" y="4" width="18" height="16"/><circle cx="8.5" cy="12" r="2.5"/><path d="M11 12h6.5M15.5 12v2.5"/>',
   // a globe, its equator and a meridian: a network address
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>'
     + '<path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',

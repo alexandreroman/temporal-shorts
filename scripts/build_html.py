@@ -81,7 +81,6 @@ THEME_TOPICS = {
     "agent-harness": ["AI agent", "Temporal Agent Harness"],
     "worker-tuning": ["Worker tuning", "Task Queue"],
     "security": ["Security", "Temporal Proxy", "Temporal Nexus"],
-    "temporal-proxy": ["Temporal Proxy", "Encryption", "Security"],
     "ai-agent-security": ["AI agent", "AI security", "Human-in-the-loop"],
     "agents-in-production": ["AI agent", "Durable Execution", "Production"],
 }
