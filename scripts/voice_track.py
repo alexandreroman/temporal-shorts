@@ -2,7 +2,8 @@
 
 A theme opts in by calling voiceOver({...}) in its src/themes/<theme>/shared.js (see src/engine.js); `make voice`
 (scripts/voice.py) generates its clips in src/themes/<theme>/voice/, named after clip_name(), and the manifest
-voice/clips.js, whose durations drive the subtitle timings, and its optional music bed, named after music_name().
+voice/clips.js, whose durations drive the subtitle timings, and its optional music bed, named after music_name(), or
+after ending_music_name() for a music bed with an ending (voiceOver() music `ending`).
 Another language of the theme with a voice (voiceOver() `languages`) has its own clips, manifest and music bed in
 voice/<lang>/ (voice_dir()): the page language, read by voice_data(), picks the folder, so the callers pass no
 language.
@@ -12,6 +13,7 @@ the client rebuilds none of them (see the Makefile).
 import functools
 import hashlib
 import json
+import math
 import re
 import subprocess
 import sys
@@ -43,6 +45,23 @@ TRIM_KEEP = 0.07
 MUSIC_DUCK_DOWN = 0.15
 MUSIC_DUCK_UP = 0.4
 MUSIC_SPAN_GAP = 1.2
+# A music bed with an ending is composed at the video's length, which its name records in milliseconds: it fits the
+# video while the two lengths differ by at most this many seconds.
+MUSIC_ENDING_TOLERANCE = 0.5
+# The render lands the final chord of a music bed with an ending at the start of the final section of its composition
+# plan, or MUSIC_CHORD_LEAD seconds before the end of the video without a plan, by delaying or trimming the start of
+# the music, by MUSIC_MAX_SHIFT seconds at most: a composition whose chord sits further off plays unshifted, with a
+# warning. Without a plan, a lead of 2.5 s covers a chord struck anywhere from 3.5 to 1.5 s before the end.
+MUSIC_CHORD_LEAD = 2.5
+MUSIC_MAX_SHIFT = 1.0
+# The final chord's onset: the last window of MUSIC_LEVEL_WINDOW seconds whose RMS level rises MUSIC_ONSET_RISE dB
+# above the quietest window of the MUSIC_ONSET_LOOKBACK seconds before it, while no more than MUSIC_ONSET_FLOOR dB
+# under the level of the whole track: the ring-out after the chord only decays, and its small ripples stay under the
+# floor.
+MUSIC_LEVEL_WINDOW = 0.05
+MUSIC_ONSET_LOOKBACK = 0.2
+MUSIC_ONSET_RISE = 4.0
+MUSIC_ONSET_FLOOR = 6.0
 # The ducking gain is computed once per audio frame: frames of 256 samples (5 ms) make its ramps smooth, without the
 # steps of ffmpeg's default frames of about 20 ms.
 DUCK_FRAME_SAMPLES = 256
@@ -220,44 +239,112 @@ def music_hash(config):
     """The identity of the music bed: a SHA-256 over what shapes the music, its length aside.
 
     The length is left out so that the track survives text edits: `make voice` regenerates it under the same name
-    only when the video outgrows it. level, duck and the fades apply at mix time, and are left out too.
+    only when the video outgrows it, and a music bed with an ending records its length in its name instead
+    (ending_music_name()). level, duck and the fades apply at mix time, and are left out too. A composition plan
+    (music `plan`) takes the place of the prompt.
     """
     music = config["music"]
-    fields = {
-        "prompt": music["prompt"],
-        "model_id": music["modelId"],
-        "force_instrumental": True,
-        "output_format": config["outputFormat"],
-    }
+    if music["plan"] is None:
+        fields = {
+            "prompt": music["prompt"],
+            "model_id": music["modelId"],
+            "force_instrumental": True,
+            "output_format": config["outputFormat"],
+        }
+    else:
+        fields = {
+            "composition_plan": music["plan"],
+            "model_id": music["modelId"],
+            "output_format": config["outputFormat"],
+        }
     canonical = json.dumps(fields, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def music_name(config):
-    """The file name of the music bed in the voice folder of its language, or None without music."""
+    """The file name of the music bed without an ending in the voice folder of its language, or None without
+    music."""
     if config["music"] is None:
         return None
     return f"music-{music_hash(config)[:HASH_LENGTH]}{extension(config)}"
+
+
+def ending_music_name(config, length_ms):
+    """The file name of a music bed with an ending, composed `length_ms` milliseconds long: the length it was asked
+    for, not the one the API returned, which may differ by a second, so that whether it fits the video never depends
+    on the API."""
+    return f"music-{music_hash(config)[:HASH_LENGTH]}-{length_ms}ms{extension(config)}"
+
+
+def ending_music_tracks(theme, config):
+    """The music beds with an ending of this config in the voice folder of its language, whatever their length:
+    {composed length in ms: path}."""
+    folder = config_dir(theme, config)
+    if not folder.is_dir():
+        return {}
+    pattern = re.compile(rf"music-{music_hash(config)[:HASH_LENGTH]}-([0-9]+)ms{re.escape(extension(config))}")
+    tracks = {}
+    for path in folder.iterdir():
+        match = pattern.fullmatch(path.name)
+        if match:
+            tracks[int(match.group(1))] = path
+    return tracks
+
+
+def fitting_ending_track(tracks, total):
+    """The path of the track of `tracks` (ending_music_tracks()) composed closest to the video's length `total`, in
+    seconds, if within MUSIC_ENDING_TOLERANCE of it, else None."""
+    fitting = [length_ms for length_ms in tracks if abs(length_ms / 1000 - total) <= MUSIC_ENDING_TOLERANCE]
+    if not fitting:
+        return None
+    return tracks[min(fitting, key=lambda length_ms: abs(length_ms / 1000 - total))]
+
+
+def music_path(theme, data):
+    """The path of the music bed of the config's language, which require_music() guarantees."""
+    config = data["config"]
+    if config["music"]["ending"]:
+        return fitting_ending_track(ending_music_tracks(theme, config), data["total"])
+    return config_dir(theme, config) / music_name(config)
 
 
 def require_music(theme, data):
     """Exit unless a theme with a music bed has its track, at least as long as the video, and a voice to lay it
     under. Only the render needs it: the music changes no timing, so the SRT and Markdown exports do not check it."""
     config = data["config"]
-    name = music_name(config)
-    if name is None:
+    if config["music"] is None:
         return
     label = voice_label(theme, config)
     if not spoken_subs(data):
         sys.exit(f"ERROR: {label}: a music bed plays under the voice, and no subtitle is spoken: remove the "
                  "voiceOver() music, or give a subtitle a voice")
-    path = config_dir(theme, config) / name
+    if config["music"]["ending"]:
+        require_ending_music(theme, data)
+        return
+    path = config_dir(theme, config) / music_name(config)
     if not path.is_file():
         sys.exit(f"ERROR: {label}: no music bed {path.relative_to(ROOT)}\nrun: {voice_command(theme, config)}")
     duration = probe_duration(path)
     if duration + DURATION_TOLERANCE < data["total"]:
         sys.exit(f"ERROR: {label}: the music bed {path.relative_to(ROOT)} lasts {duration:.1f}s, shorter than the "
                  f"video ({data['total']:.1f}s)\nrun: {voice_command(theme, config)}")
+
+
+def require_ending_music(theme, data):
+    """Exit unless a music bed with an ending was composed for the video's length, within MUSIC_ENDING_TOLERANCE:
+    its ending must land on the last frame."""
+    config = data["config"]
+    total = data["total"]
+    label = voice_label(theme, config)
+    tracks = ending_music_tracks(theme, config)
+    if fitting_ending_track(tracks, total) is not None:
+        return
+    folder = config_dir(theme, config).relative_to(ROOT)
+    if not tracks:
+        sys.exit(f"ERROR: {label}: no music bed with an ending in {folder}\nrun: {voice_command(theme, config)}")
+    lengths = ", ".join(f"{length_ms / 1000:.1f}s" for length_ms in sorted(tracks))
+    sys.exit(f"ERROR: {label}: the music bed with an ending in {folder} was composed for a {lengths} video, the video "
+             f"lasts {total:.1f}s\nrun: {voice_command(theme, config)}")
 
 
 def require_clips(theme, data):
@@ -349,21 +436,87 @@ def duck_filters(spans, duck):
     return filters
 
 
-def music_filtergraph(music, gain, spans, total, length):
+def music_levels(path, workdir):
+    """The RMS level of a music track over consecutive windows of MUSIC_LEVEL_WINDOW seconds: [(start, dB)], -inf
+    for a silent window."""
+    levels_file = Path(workdir) / "music-levels.txt"
+    window = round(MUSIC_LEVEL_WINDOW * SAMPLE_RATE)
+    measure = (f"aresample={SAMPLE_RATE},asetnsamples=n={window},astats=metadata=1:reset=1,"
+               f"ametadata=print:key=lavfi.astats.Overall.RMS_level:file={levels_file}")
+    run_ffmpeg(["-i", str(path), "-af", measure, "-f", "null", "-"])
+    # ametadata prints two lines per window: "frame:N pts:P pts_time:T", then "lavfi.astats.Overall.RMS_level=L"
+    levels = []
+    time = None
+    for line in levels_file.read_text(encoding="utf-8").splitlines():
+        if line.startswith("frame:"):
+            time = float(line.rsplit("pts_time:", 1)[1])
+        elif "RMS_level=" in line:
+            levels.append((time, float(line.split("=", 1)[1])))
+    return levels
+
+
+def final_chord_onset(levels):
+    """The start in seconds of the last loud onset of a music track, its final chord, from music_levels(); None if
+    the track has none."""
+    energies = [10 ** (level / 10) for _, level in levels]
+    track_level = 10 * math.log10(sum(energies) / len(energies))
+    floor = track_level - MUSIC_ONSET_FLOOR
+    lookback = round(MUSIC_ONSET_LOOKBACK / MUSIC_LEVEL_WINDOW)
+    onset = None
+    for i in range(lookback, len(levels)):
+        start, level = levels[i]
+        quietest = min(previous for _, previous in levels[i - lookback:i])
+        if level >= floor and level - quietest >= MUSIC_ONSET_RISE:
+            onset = start
+    return onset
+
+
+def ending_offset(theme, config, track, total, workdir):
+    """The seconds to delay (or, negative, to trim) the start of a music bed with an ending, so that its final chord
+    lands `lead` seconds before the end of the video: the length of the plan's final section, else MUSIC_CHORD_LEAD.
+    0, with a warning, when that takes more than MUSIC_MAX_SHIFT seconds: the track, composed at the video's length,
+    then ends with it as composed."""
+    music = config["music"]
+    label = voice_label(theme, config)
+    relative = track.relative_to(ROOT)
+    lead = music["plan"]["endingDuration"] if music["plan"] is not None else MUSIC_CHORD_LEAD
+    onset = final_chord_onset(music_levels(track, workdir))
+    if onset is None:
+        print(f"WARNING: {label}: no final chord found in {relative}: the music plays unshifted", flush=True)
+        return 0.0
+    offset = round(total - lead - onset, 3)
+    if abs(offset) > MUSIC_MAX_SHIFT:
+        print(f"WARNING: {label}: the final chord of {relative} starts at {onset:.2f}s, {offset:+.2f}s from "
+              f"{lead:g}s before the end of the video, more than the {MUSIC_MAX_SHIFT:g}s the render "
+              f"shifts the music: it plays unshifted, compose it again ({voice_command(theme, config)} "
+              "VOICE_ARGS=--force-music)", flush=True)
+        return 0.0
+    print(f"  music {relative}: {probe_duration(track):.3f}s, final chord at {onset:.2f}s, shifted {offset:+.3f}s: "
+          f"the chord lands at {onset + offset:.2f}s of the {total:.2f}s video", flush=True)
+    return offset
+
+
+def music_filtergraph(music, gain, spans, total, length, offset=0.0):
     """The filtergraph that mixes the music bed (input 1) under the voice (input 0) into one track of `length`
-    seconds: the music at `gain` dB, ducked under the voiced spans, faded in from 0, faded out to end at `total`."""
+    seconds: the music starting `offset` seconds into the video (delayed by it, or its start trimmed when negative),
+    at `gain` dB, ducked under the voiced spans, faded in from its start in the video, faded out to end at `total`."""
     chain = [
         # timestamps from the samples, so that t, the fades and the trims count from the start of the track
         f"aresample={SAMPLE_RATE}", "aformat=channel_layouts=stereo", "asetpts=N/SR/TB",
-        f"volume={gain:.2f}dB",
     ]
+    # The shifted music gets its timestamps from the samples again, so that t counts from the start of the video
+    if offset > 0:
+        chain += [f"adelay={round(offset * 1000)}:all=1", "asetpts=N/SR/TB"]
+    elif offset < 0:
+        chain += [f"atrim=start={-offset:.3f}", "asetpts=N/SR/TB"]
+    chain.append(f"volume={gain:.2f}dB")
     if music["duck"]:
         chain += [f"asetnsamples=n={DUCK_FRAME_SAMPLES}", *duck_filters(spans, music["duck"])]
     if music["fadeIn"]:
-        chain.append(f"afade=t=in:st=0:d={music['fadeIn']}")
+        chain.append(f"afade=t=in:st={max(0.0, offset):g}:d={music['fadeIn']}")
     if music["fadeOut"]:
         chain.append(f"afade=t=out:st={max(0.0, total - music['fadeOut']):.3f}:d={music['fadeOut']}")
-    # The music stops with the video, faded or not, then silence pads it to the track length
+    # The music stops with the video, faded, or ringing out with an ending; then silence pads it to the length
     chain.append(f"atrim=end={total:.3f},apad,atrim=end={length:.3f}")
     # normalize=0: the voice keeps its level; duration=first: the voice track already has the track length
     return f"[1:a]{','.join(chain)}[music];[0:a][music]amix=inputs=2:normalize=0:duration=first[mix]"
@@ -396,12 +549,15 @@ def build_audio_track(theme, data, out_path, start, end, workdir):
     run_ffmpeg([*inputs, "-filter_complex", graph, "-map", "[mix]", *wav, str(mix)])
     if config["music"] is not None:
         voice_mix = mix
-        music_path = folder / music_name(config)
+        track = music_path(theme, data)
         # The music sits `level` dB from the voice's loudness
-        gain = measure_loudness(voice_mix) + config["music"]["level"] - measure_loudness(music_path)
-        graph = music_filtergraph(config["music"], gain, voice_spans(data), total, length)
+        gain = measure_loudness(voice_mix) + config["music"]["level"] - measure_loudness(track)
+        offset = 0.0
+        if config["music"]["ending"]:
+            offset = ending_offset(theme, config, track, total, workdir)
+        graph = music_filtergraph(config["music"], gain, voice_spans(data), total, length, offset)
         mix = workdir / "music-mix.wav"
-        run_ffmpeg(["-i", str(voice_mix), "-i", str(music_path), "-filter_complex", graph, "-map", "[mix]", *wav,
+        run_ffmpeg(["-i", str(voice_mix), "-i", str(track), "-filter_complex", graph, "-map", "[mix]", *wav,
                     str(mix)])
     # One linear gain to the target loudness, then a limiter for the peaks it pushes over the ceiling. A second
     # loudnorm pass would do the same in linear mode, but it falls back to its dynamic mode as soon as the gain

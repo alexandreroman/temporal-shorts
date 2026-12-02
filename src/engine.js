@@ -348,7 +348,10 @@ const VOICE_PAD = 0.2;
 const VOICE_OPTIONS = [
   'voiceId', 'modelId', 'language', 'settings', 'seed', 'outputFormat', 'lexicon', 'tempo', 'trim', 'music',
 ];
-const MUSIC_OPTIONS = ['prompt', 'modelId', 'level', 'duck', 'fadeIn', 'fadeOut'];
+const MUSIC_OPTIONS = ['prompt', 'plan', 'modelId', 'level', 'duck', 'fadeIn', 'fadeOut', 'ending'];
+const MUSIC_PLAN_OPTIONS = ['styles', 'negativeStyles', 'endingStyles', 'endingNegativeStyles', 'endingDuration'];
+// The ElevenLabs models that take a composition plan of chunks, the shape scripts/voice.py sends
+const MUSIC_PLAN_MODELS = ['music_v2', 'music_v2_5'];
 
 // The voiceOver() config of the page language: the English config itself, or its `languages` entry merged over it,
 // with the entry's own language (default: its key) and lexicon only; null for a language without one, which is silent.
@@ -416,27 +419,37 @@ function voiceOver(config) {
   voiceLexicon = lexiconRegex(Object.keys(VOICE.lexicon));
 }
 
-// The music bed of voiceOver(), with its defaults, or null. config: prompt (required, what ElevenLabs composes),
-// modelId (default 'music_v2_5'), level (dB, default -8: the music's loudness relative to the voice, where no one
-// speaks), duck (dB, default 6: how much lower the music plays under the voice), fadeIn and fadeOut (seconds,
-// default 1 and 3, at the start and at the end of the video). `make voice` generates the track once, a little longer
-// than the video; the render fades it out at the end. It changes no timing: the engine only passes it on.
+// The music bed of voiceOver(), with its defaults, or null. config: prompt (what ElevenLabs composes) or, with ending:
+// true, plan (a composition plan, see musicPlan()), one of the two; modelId (default 'music_v2_5'), level (dB,
+// default -8: the music's loudness relative to the voice, where no one speaks), duck (dB, default 6: how much lower
+// the music plays under the voice), fadeIn and fadeOut (seconds, default 1 and 3, at the start and at the end of the
+// video) and ending (default false). `make voice` generates the track once, a little longer than the video; the
+// render fades it out at the end. With ending: true, the track is composed at the video's length and plays its own
+// ending at the end of the video, with no fade-out (fadeOut then defaults to 0, and any other value is an error). It
+// changes no timing: the engine only passes it on.
 function voiceMusic(config) {
   if (config === null) return null;
   const unknown = Object.keys(config).filter(key => !MUSIC_OPTIONS.includes(key));
   if (unknown.length) {
     throw new Error(`voiceOver() music: unknown option ${unknown.join(', ')}; valid: ${MUSIC_OPTIONS}`);
   }
-  if (typeof config.prompt !== 'string' || !config.prompt.trim()) {
-    throw new Error('voiceOver() music needs a `prompt`, the description of the music to compose');
+  const plan = musicPlan(config.plan ?? null);
+  // As in the API: a composition plan replaces the prompt
+  if (plan !== null && config.prompt !== undefined) {
+    throw new Error('voiceOver() music takes a `prompt` or a `plan`, not both');
+  }
+  if (plan === null && (typeof config.prompt !== 'string' || !config.prompt.trim())) {
+    throw new Error('voiceOver() music needs a `prompt`, the description of the music to compose, or a `plan`');
   }
   const music = {
-    prompt: config.prompt,
+    prompt: config.prompt ?? null,
+    plan,
     modelId: config.modelId ?? 'music_v2_5',
     level: config.level ?? -8,
     duck: config.duck ?? 6,
     fadeIn: config.fadeIn ?? 1,
-    fadeOut: config.fadeOut ?? 3,
+    fadeOut: config.fadeOut ?? (config.ending ? 0 : 3),
+    ending: config.ending ?? false,
   };
   if (typeof music.modelId !== 'string') throw new Error(`voiceOver() music: modelId ${music.modelId} is not a string`);
   if (!Number.isFinite(music.level)) throw new Error(`voiceOver() music: level ${music.level} is not a number of dB`);
@@ -445,7 +458,52 @@ function voiceMusic(config) {
       throw new Error(`voiceOver() music: ${name} ${music[name]} is not a number from 0 up`);
     }
   }
+  if (typeof music.ending !== 'boolean') {
+    throw new Error(`voiceOver() music: ending ${music.ending} is not true or false`);
+  }
+  // The music's own ending plays to the last frame: a fade-out would hide it
+  if (music.ending && music.fadeOut) {
+    throw new Error('voiceOver() music: fadeOut does not apply with ending: true, which plays the music to its end');
+  }
+  if (plan !== null && !music.ending) throw new Error('voiceOver() music: a `plan` needs ending: true');
+  if (plan !== null && !MUSIC_PLAN_MODELS.includes(music.modelId)) {
+    throw new Error(`voiceOver() music: a \`plan\` needs one of the models ${MUSIC_PLAN_MODELS}, not ${music.modelId}`);
+  }
   return music;
+}
+
+// The composition plan of a music bed with an ending, with its defaults, or null: `make voice` composes the piece as
+// a main part, then a final section of endingDuration seconds (default 3, 3 to 120), so that the ending lands at
+// the end of the video. config: styles and endingStyles (required: the styles and musical directions of each part,
+// e.g. 'warm pulsing synths', 'resolved final chord'), negativeStyles and endingNegativeStyles (default []: those
+// to keep out, e.g. 'vocals', 'fade-out'). A plan has no force_instrumental: keep the vocals out in the styles.
+function musicPlan(config) {
+  if (config === null) return null;
+  const unknown = Object.keys(config).filter(key => !MUSIC_PLAN_OPTIONS.includes(key));
+  if (unknown.length) {
+    throw new Error(`voiceOver() music plan: unknown option ${unknown.join(', ')}; valid: ${MUSIC_PLAN_OPTIONS}`);
+  }
+  const plan = {
+    styles: config.styles,
+    negativeStyles: config.negativeStyles ?? [],
+    endingStyles: config.endingStyles,
+    endingNegativeStyles: config.endingNegativeStyles ?? [],
+    endingDuration: config.endingDuration ?? 3,
+  };
+  for (const name of ['styles', 'negativeStyles', 'endingStyles', 'endingNegativeStyles']) {
+    const styles = plan[name];
+    if (!Array.isArray(styles) || styles.some(style => typeof style !== 'string' || !style.trim())) {
+      throw new Error(`voiceOver() music plan: ${name} is not a list of styles, such as ['warm pulsing synths']`);
+    }
+  }
+  if (!plan.styles.length || !plan.endingStyles.length) {
+    throw new Error('voiceOver() music plan needs `styles` and `endingStyles`, each with one style at least');
+  }
+  // The API's bounds of a section
+  if (!(Number.isFinite(plan.endingDuration) && plan.endingDuration >= 3 && plan.endingDuration <= 120)) {
+    throw new Error(`voiceOver() music plan: endingDuration ${plan.endingDuration} is not a number from 3 to 120`);
+  }
+  return plan;
 }
 
 // One regex matching any of the keys as a whole word: neither preceded nor followed by a letter or a digit, in any
@@ -630,7 +688,10 @@ function renderAt(t, g = t) {
     // whole pixels of the 56 px segment (#segs i in styles.css): a fractional edge varies from run to run
     b.style.width = Math.round(f * 56) + 'px';
   });
-  document.getElementById('segs').style.opacity = chap ? 1 : 0;
+  // optional `segsOut`: the progress segments fade out with the header at the scene's end (the last chapter's cut
+  // into an outro that opens on its last frame, which shows no segments)
+  const segsOut = chap && cur.segsOut ? 1 - P(t - cur.start, cur.dur - 0.5, 0.4) : 1;
+  document.getElementById('segs').style.opacity = chap ? segsOut : 0;
 }
 
 // Start a theme page, called by its last script: build every scene, then freeze on ?t=<seconds> (frame capture)

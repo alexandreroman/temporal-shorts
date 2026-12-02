@@ -52,6 +52,15 @@ Each video is a theme:
   sandboxed tools, keys kept with their team, behind Nexus, human
   approvals in code the model cannot bypass, the Event History as a
   searchable audit trail.
+- **AI Agents in Production** (`agents-in-production`): in English and French
+  (`?lang=fr`), for the Tech.Rocks event in Paris; for developers, architects
+  and CTOs, how Temporal records each step of an AI agent as an event, so that
+  after a crash another instance replays the events to catch up and carries on,
+  with nothing redone and no token wasted, then the Event History as the agent's
+  audit trail in the Temporal UI (input, result, time of each decision), then a
+  human approval (human in the loop: the agent waits as long as needed without
+  staying active, a durable timer keeps counting, a restart keeps its context,
+  and the approval's Signal resumes it).
 
 ![Durable AI Agents at 2:40: after a crash, the agent resumes on another
 app instance and Temporal returns the saved results from the Event
@@ -333,8 +342,8 @@ in `say` only, never in `text`. Short sentences, questions and
 punctuation shape the delivery as much as the settings do.
 
 ```js
-{ text: 'Sans rien perdre. Sans rien refaire.',
-  say: '[serious] Sans rien perdre. Sans rien refaire.' },
+{ text: 'Nothing lost. Nothing redone.',
+  say: '[serious] Nothing lost. Nothing redone.' },
 ```
 
 The theme's `lexicon` then replaces whole words in every spoken text,
@@ -403,17 +412,55 @@ voiceOver({
     duck: 6,                // dB lower while the voice speaks
     fadeIn: 1,              // seconds, from the start
     fadeOut: 3,             // seconds, ending with the video
+    ending: false,          // true: the music's own ending on the last frame
   },
 });
 ```
 
 - One stable track per theme: `make voice` composes it once, about 10 s
   longer than the video, in `voice/music-<hash>.mp3`, named after a hash
-  of the prompt, model and output format, and commit it with the clips.
+  of the prompt (or plan), model and output format, and commit it with
+  the clips.
   A text edit keeps the same music: it is composed again only for a new
   prompt or model, when the video outgrows it, or with
   `VOICE_ARGS=--force-music` (or `--force`). It does not follow the
   chapters, and fades out with the video.
+- `ending: true` gives the video a real musical ending instead of the
+  fade-out: `make voice` composes the track at the video's length, in
+  `voice/[<lang>/]music-<hash>-<length>ms.mp3`, the name recording the
+  length it asked for, and composes it again only when the video's
+  length moves more than 0.5 s away from it (`MUSIC_ENDING_TOLERANCE` in
+  `scripts/voice_track.py`), or when forced: the ending must land on the
+  last frame, and each new composition costs credits again. The
+  render plays it with no fade-out, `fadeOut` stays 0 (any other value
+  is an error), and lands its final chord, the last loud onset of the
+  track, at the start of the final section of a `plan` (below), or else
+  2.5 s before the end of the video (`MUSIC_CHORD_LEAD`): the music
+  starts later, in silence, or its start is cut, by 1 s at most
+  (`MUSIC_MAX_SHIFT`); the fade-in follows its start. A chord further
+  off plays unshifted, with a warning to compose the track again.
+- A prompt alone rarely places the ending at the right second: with
+  `ending: true`, a `plan` replaces the `prompt` (one or the other, as in
+  the API) and composes from a composition plan of the `music_v2` and
+  `music_v2_5` models: a main part, split in sections of 2 min at most,
+  then a final section of `endingDuration` seconds (3 to 120, default 3)
+  that holds the ending. Styles are short musical directions; a plan
+  has no `force_instrumental`, so keep the vocals out in the negative
+  styles:
+
+  ```js
+  music: {
+    plan: {
+      styles: ['cinematic electronic underscore', 'warm pulsing synths'],
+      negativeStyles: ['vocals', 'fade-out'],          // default []
+      endingStyles: ['a resolved final chord', 'the chord rings out'],
+      endingNegativeStyles: ['continuing groove'],     // default []
+      endingDuration: 3,                               // seconds, default 3
+    },
+    ending: true,
+  },
+  ```
+
 - `level`, `duck` and the fades apply when the track is mixed: changing
   them costs nothing. The music is matched to the loudness of the voice
   minus `level`, then ducked by `duck` around every voiced span: down
@@ -424,9 +471,10 @@ voiceOver({
   prints the seconds it composes; `--dry-run` the seconds it would. A
   composition that times out or fails on the server side is not retried,
   as it may already be billed: check the ElevenLabs history first.
-- The render refuses a missing music track, or one shorter than the
-  video, with `run: make voice THEME=<theme>`; the SRT and Markdown
-  exports do not, as the music changes no timing.
+- The render refuses a missing music track, one shorter than the
+  video, or with `ending`, one composed for a length more than 0.5 s
+  away from the video's, with `run: make voice THEME=<theme>`; the SRT
+  and Markdown exports do not, as the music changes no timing.
 
 **Render.** `make render` mixes the clips into one stereo audio track,
 each clip trimmed and sped up as `trim` and `tempo` say, placed at the
@@ -999,7 +1047,9 @@ editing different scenes never touch the same file.
   two scenes (meet-temporal zooms into the AI hub this way). A chapter scene's
   header fades with the scene; the optional `headerOutAt` (scene time, or
   `(c, dur) => time`) fades it out earlier, over 0.4 s, for an ending that
-  plays without it.
+  plays without it. The last chapter's `segsOut: true` fades the progress
+  segments out with its header, for a cut into an outro that opens on its
+  last frame (agents-in-production).
 - Sources: the optional `sources` of a scene,
   `[{ label: 'PromptArmor, August 2026', url: 'https://...' }]`, name
   where the facts it shows come from: the live player links to each, and
