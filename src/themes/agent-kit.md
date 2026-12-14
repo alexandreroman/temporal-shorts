@@ -1,30 +1,30 @@
-# Temporal Agent Harness
+# Temporal Agent Kit
 
 Run AI agents as durable Temporal Workflows with the AI SDKs you already use:
 turns, human approvals, one event stream, typed subagents and Code Mode.
 
-[Watch the video](/themes/agent-harness/)
+[Watch the video](/themes/agent-kit/)
 
-Meet Temporal Agent Harness: an experimental project to build durable AI agents
-on Temporal.
+Meet Temporal Agent Kit: an experimental project to build durable AI agents on
+Temporal.
 
-## Chapter 1: An agent harness
+## Chapter 1: What Agent Kit does
 
-[Watch from 0:11](/themes/agent-harness/#t=11)
+[Watch from 0:11](/themes/agent-kit/#t=11)
 
 An AI agent is a model, plus tools, plus a loop. You write that loop with the AI
-SDK you already know. The harness doesn't replace your loop, it wraps it: every
-agent runs as a durable Temporal Workflow. A message starts a turn: the harness
+SDK you already know. Agent Kit doesn't replace your loop, it wraps it: every
+agent runs as a durable Temporal Workflow. A message starts a turn: Agent Kit
 runs your loop, streams the reply, then waits for the next message. The next
 message opens turn 2. The agent stays alive between turns, with its state
 intact. Each model or tool call is one step. A turn runs until the agent is
-idle: often many steps. The harness saves each call as it completes, and streams
+idle: often many steps. Agent Kit saves each call as it completes, and streams
 every step of the turn live. It adds what is painful to build yourself: crash
 recovery, approvals, observability, composition.
 
 ## Chapter 2: Survives crashes
 
-[Watch from 1:17](/themes/agent-harness/#t=77)
+[Watch from 1:16](/themes/agent-kit/#t=76)
 
 Every model call and durable tool call is saved in the agent's Temporal history
 as soon as it completes. The next step starts only after the previous result is
@@ -36,7 +36,7 @@ reruns.
 
 ## Chapter 3: Human approvals
 
-[Watch from 2:02](/themes/agent-harness/#t=122)
+[Watch from 2:01](/themes/agent-kit/#t=121)
 
 Some tool calls need a person's OK first, like a payment. The approval policy
 decides which ones. The call pauses inside the Workflow, for minutes or days,
@@ -47,7 +47,7 @@ escalates, like a $2,400 hotel, still go to a human.
 
 ## Chapter 4: One event stream
 
-[Watch from 2:47](/themes/agent-harness/#t=167)
+[Watch from 2:46](/themes/agent-kit/#t=166)
 
 Every agent publishes the same event stream: turns, model calls, tool calls,
 approvals and token usage. Watch an agent live: each event shows up in the
@@ -56,7 +56,7 @@ it cost and where a human stepped in.
 
 ## Chapter 5: Typed, composable agents
 
-[Watch from 3:13](/themes/agent-harness/#t=193)
+[Watch from 3:13](/themes/agent-kit/#t=193)
 
 An agent is more than text in, text out: it exposes typed operations, with their
 inputs and outputs. Other agents read that interface and add its operations to
@@ -67,7 +67,7 @@ the instance: a subagent never outlives its parent.
 
 ## Chapter 6: Code Mode
 
-[Watch from 3:55](/themes/agent-harness/#t=235)
+[Watch from 3:54](/themes/agent-kit/#t=234)
 
 Without Code Mode, the model calls its tools one at a time: one round trip per
 call. With Code Mode, the model writes a short Python script instead. Parallel
@@ -77,7 +77,7 @@ trip, not three.
 
 ## Chapter 7: Callback tools
 
-[Watch from 4:30](/themes/agent-harness/#t=270)
+[Watch from 4:29](/themes/agent-kit/#t=269)
 
 Callback tools run where the agent can't reach, like the user's laptop or a
 private network. The agent waits durably for the result, for seconds or days,
@@ -85,22 +85,22 @@ without tying up compute.
 
 ## Chapter 8: Typed sessions
 
-[Watch from 4:47](/themes/agent-harness/#t=287)
+[Watch from 4:46](/themes/agent-kit/#t=286)
 
-The harness generates TypeScript types from your agent's Python class: its state
+Agent Kit generates TypeScript types from your agent's Python class: its state
 and its messages. Typed React and Svelte SDKs turn your agent into a live, typed
 session inside your product UI.
 
 ## Chapter 9: What you get
 
-[Watch from 5:08](/themes/agent-harness/#t=308)
+[Watch from 5:07](/themes/agent-kit/#t=307)
 
 Durable, observable, composable agents with human approvals, built with the AI
 SDKs you already use.
 
 ## Outro
 
-[Watch from 5:20](/themes/agent-harness/#t=320)
+[Watch from 5:19](/themes/agent-kit/#t=319)
 
-Temporal Agent Harness is experimental and open source. Try the examples and
-build your own agents.
+Temporal Agent Kit is experimental and open source. Try the examples and build
+your own agents.

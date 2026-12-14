@@ -78,7 +78,7 @@ THEME_TOPICS = {
     "durable-execution": ["Durable Execution", "Workflow"],
     "human-in-the-loop": ["Human-in-the-loop", "Approval workflow"],
     "durable-ai-agents": ["AI agent", "Durable Execution"],
-    "agent-harness": ["AI agent", "Temporal Agent Harness"],
+    "agent-kit": ["AI agent", "Temporal Agent Kit"],
     "worker-tuning": ["Worker tuning", "Task Queue"],
     "security": ["Security", "Temporal Proxy", "Temporal Nexus"],
     "ai-agent-security": ["AI agent", "AI security", "Human-in-the-loop"],

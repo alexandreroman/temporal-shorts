@@ -1,7 +1,7 @@
 // ===================== INTRO
 // The block keeps every name declared in this file local to this scene.
 {
-  // the harness: a dashed ring around the model, carrying the capabilities it adds
+  // Agent Kit: a dashed ring around the model, carrying the capabilities it adds
   const RING = { x: 1420, y: 470, r: 240 };
   // draw() slides the dashes 40 px/s along the ring; the icons turn at the same speed so they ride with them
   const RING_SPEED = 40 / RING.r;
@@ -12,7 +12,7 @@
     shift: [39, 52],
     subs: [
       {
-        text: "Meet Temporal Agent Harness: an experimental project to build durable AI agents on Temporal.",
+        text: "Meet Temporal Agent Kit: an experimental project to build durable AI agents on Temporal.",
         after: 2.0,
       },
     ],
@@ -23,7 +23,7 @@
       const seg = Math.PI * r / 48;
       s.ring = path(s.svg, `M ${x + r} ${y} A ${r} ${r} 0 1 1 ${x - r} ${y} A ${r} ${r} 0 1 1 ${x + r} ${y}`,
         C.uv, 3, false, `${seg},${seg}`);
-      s.t = makeTitleBlock(root, 'AN EXPERIMENTAL PROJECT', 'Temporal<br>Agent Harness',
+      s.t = makeTitleBlock(root, 'AN EXPERIMENTAL PROJECT', 'Temporal<br>Agent Kit',
         'DURABLE AI AGENTS, WITH THE SDKS YOU ALREADY USE');
       s.llm = makeLLM(root, 230, '');
       // opaque tiles: the ring passes behind the icons

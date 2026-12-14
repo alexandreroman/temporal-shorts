@@ -11,7 +11,7 @@ README.md ("Home page and standalone HTML players"; "Editing", Presenter
 stops, which also sets the `stopLead` rule). Two design choices
 stay outside the README: while held, `playing` stays true and the ambient
 clock G keeps running; a hold that freezes a continuous motion crossing a
-cue (the agent-harness token loop in scene 1, the durable-execution timer
+cue (the agent-kit token loop in scene 1, the durable-execution timer
 clock at day 30) is acceptable, as a pause in mid-motion still reads well.
 
 **Why:** a presenter talks over each step at their own pace. Animations

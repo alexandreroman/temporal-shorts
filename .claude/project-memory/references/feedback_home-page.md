@@ -19,7 +19,7 @@ The theme picker (`src/index.html`, `src/home.css`) follows these rules:
   scale with `clamp()`.
 - Card order: Meet Temporal (the entry point for newcomers, with a
   handshake icon), Introduction to Durable Execution, Human-in-the-Loop,
-  Durable AI Agents, Temporal Agent Harness, Tuning Temporal Workers,
+  Durable AI Agents, Temporal Agent Kit, Tuning Temporal Workers,
   Security (a shield whose lock snaps shut on hover), AI Agent Security
   (a shield holding an agent orb, whose checkpoint bar slides shut below
   it on hover), then AI Agents in Production (a server unit whose pulse

@@ -1,4 +1,4 @@
-// ===================== Temporal Agent Harness helpers (shared by the scenes of this theme)
+// ===================== Temporal Agent Kit helpers (shared by the scenes of this theme)
 
 // Extra icons, same style as the engine set: 24 grid, stroke only, square caps.
 // This file is loaded by this theme only, so the other themes keep the engine set as is.

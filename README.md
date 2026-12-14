@@ -27,8 +27,8 @@ Each video is a theme:
 - **Durable AI Agents** (`durable-ai-agents`): for a non-technical
   audience, how an AI agent works, and why it needs Durable Execution with
   Temporal.
-- **Temporal Agent Harness** (`agent-harness`): for developers, the
-  experimental [project of the same name][agent-harness]: AI agents that
+- **Temporal Agent Kit** (`agent-kit`): for developers, the experimental
+  [project of the same name][agent-kit]: AI agents that
   run as durable Temporal Workflows while you keep your AI SDK, with human
   approvals, one event stream, typed subagents and Code Mode.
 - **Tuning Temporal Workers** (`worker-tuning`): for developers and SREs,
@@ -60,7 +60,7 @@ Each video is a theme:
 app instance and Temporal returns the saved results from the Event
 History](preview.png)
 
-[agent-harness]: https://github.com/temporal-community/temporal-agent-harness
+[agent-kit]: https://github.com/temporal-community/temporal-agent-kit
 [temporal-proxy]: https://docs.temporal.io/production-deployment/temporal-proxy
 
 ## Getting started
@@ -187,8 +187,8 @@ theme, and the language other than English:
 ```bash
 make timeline THEME=durable-execution
 make render THEME=durable-execution   # -> output/durable-execution.mp4
-make srt THEME=agent-harness          # -> output/agent-harness.srt
-make markdown THEME=agent-harness     # -> src/themes/agent-harness.md
+make srt THEME=agent-kit              # -> output/agent-kit.srt
+make markdown THEME=agent-kit         # -> src/themes/agent-kit.md
 make render THEME=<theme> LANGS=fr    # -> output/<theme>.fr.mp4
 ```
 

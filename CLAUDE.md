@@ -21,7 +21,7 @@ video is a theme:
 - `durable-ai-agents`: Durable AI Agents, a video that shows a
   non-technical audience how AI agents work and why they need Durable
   Execution with Temporal
-- `agent-harness`: Temporal Agent Harness, a presentation of the
+- `agent-kit`: Temporal Agent Kit, a presentation of the
   experimental project of the same name for developers: durable agents
   built with the AI SDKs they already use, turns, human approvals, one
   event stream, typed subagents and Code Mode
