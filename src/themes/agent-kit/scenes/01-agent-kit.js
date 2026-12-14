@@ -1,4 +1,4 @@
-// ===================== 1. AN AGENT HARNESS
+// ===================== 1. WHAT AGENT KIT DOES
 // The block keeps every name declared in this file local to this scene.
 {
   // the agentic loop of makeAgentLoop(): THINK (the model orb) on top, ACT and OBSERVE below, all on one circle
@@ -12,7 +12,7 @@
   const BEAT = { msg: 0.3, arrow: 0.7, run: 1.3 };
   BEAT.reply = BEAT.run + 3 * LEG;
   BEAT.ended = BEAT.reply + 2.5;
-  // after turn 1, the harness waits for the next message (until c[3])
+  // after turn 1, Agent Kit waits for the next message (until c[3])
   BEAT.wait = BEAT.ended + 1.2;
   // the token's runs round the loop, as [start, legs]: the free run of c[0] and c[1] stops on THINK at the
   // end of its last full lap before turn 1, then each turn runs one lap
@@ -29,7 +29,7 @@
     }
     return null;
   };
-  // the harness frame around the loop, with its header row above THINK; it leaves 60 px or more around the
+  // the Agent Kit frame around the loop, with its header row above THINK; it leaves 60 px or more around the
   // loop, and 50 px between the bottom arc and the Workflow pill on its bottom edge. The frame spans
   // y 151-855, so the pill's bottom stays inside the content frame (y 880)
   const FRAME = { x0: LOOP.cx - 360, x1: LOOP.cx + 360, y0: LOOP.cy - 400, y1: LOOP.cy + 304, r: 10 };
@@ -39,24 +39,26 @@
     ['eye', 'Observability', 1, 0], ['layers', 'Composition', 1, 1],
   ];
   // the tiles fill the sides of the content frame (x 140 to 1780): the outer edges on the frame's sides, the top
-  // row aligned with the harness frame's top, the bottom row with its bottom (the scene's shift is 0 by then)
+  // row aligned with the Agent Kit frame's top, the bottom row with its bottom (the scene's shift is 0 by then)
   const CAP = { w: 360, h: 190, outerX0: 140, outerX1: 1780 };
   const capX = side => (side < 0 ? CAP.outerX0 + CAP.w / 2 : CAP.outerX1 - CAP.w / 2);
   const capY = row => (row ? FRAME.y1 - CAP.h / 2 : FRAME.y0 + CAP.h / 2);
-  // the harness frame's edge on a side, where the link from a tile plugs in
+  // the Agent Kit frame's edge on a side, where the link from a tile plugs in
   const frameX = side => (side < 0 ? FRAME.x0 : FRAME.x1);
   // the SDK tags sit well below the loop, where the frame's bottom edge comes later: the available SDKs on a
-  // first row, the planned ones on a second, each row headed by its label. Every tag has the width of the widest,
-  // so the two rows line up column by column; Google ADK sits under Google Gemini, sharing the Google column
-  const SDKS = ['OpenAI Agents SDK', 'Google Gemini', 'Pydantic AI'];
-  const PLANNED_SDKS = ['Strands Agents', 'Google ADK', 'LangGraph'];
+  // first row, the planned ones on a second, each row headed by its label. Every tag has the width of the widest
+  // and both rows have the width of the available one (1584 px, x 168-1752 once centered), so the planned tags
+  // line up under the first columns of the available ones
+  const SDKS = ['OpenAI Agents SDK', 'Google Gemini', 'Pydantic AI', 'Strands Agents'];
+  const PLANNED_SDKS = ['Google ADK', 'LangGraph'];
   const SDK = { y: LOOP.cy + 310, h: 50, rowGap: 20, labelW: 112, tagW: 340, gap: 28 };
+  SDK.rowW = SDK.labelW + SDKS.length * (SDK.gap + SDK.tagW);
   SDK.plannedY = SDK.y + SDK.h + SDK.rowGap;
   // when each row's label fades in and its first tag pops, in seconds after c[0]; the tags of a row follow 0.2 s
   // apart
   const SDK_AT = [5.9, 6.9];
   // the turn beat uses the side columns before the capability tiles take them: messages on the left, replies on
-  // the right. Headings on the harness header's center line, cards below with explicit even heights (2 or 1
+  // the right. Headings on the Agent Kit header's center line, cards below with explicit even heights (2 or 1
   // lines of text), so their centers rest on whole pixels
   const COL = { left: capX(-1), right: capX(1), headY: FRAME.y0 + 38, top: FRAME.y0 + 79, gap: 40 };
   const CARD_H = { msg1: 124, reply1: 124, msg2: 88, reply2: 124 };
@@ -118,7 +120,7 @@
     + `<div class="lbl" style="font-size:16px;margin-top:8px">${sub}</div>`,
     '', { left: CMP.left + 'px', top: top + 'px' });
   scene({
-    chapter: 1, title: 'An agent harness',
+    chapter: 1, title: 'What Agent Kit does',
     // the loop with its SDK tags sits higher than the taller framed loop: pan while the tags fade out
     shift: (t, c) => pan(t, [0, -82], [[c[1], 0, 0]], 0.9),
     // every state holds long enough to be read: the header before the first subtitle, the last tiles at the end
@@ -127,15 +129,15 @@
     subs: [
       {
         text: "An AI agent is a model, plus tools, plus a loop. You write that loop with the AI SDK you already know.",
-        // the planned SDKs land at c[0] + 7.75 and read for 2 s before the tags fade
+        // the planned SDKs land at c[0] + 7.55 and read for 2 s or more before the tags fade
         after: 2.5,
       },
       {
-        text: "The harness doesn't replace your loop, it wraps it: every agent runs as a durable Temporal Workflow.",
+        text: "Agent Kit doesn't replace your loop, it wraps it: every agent runs as a durable Temporal Workflow.",
         after: 1.0,
       },
       {
-        text: "A message starts a <b>turn</b>: the harness runs your loop, streams the reply, "
+        text: "A message starts a <b>turn</b>: Agent Kit runs your loop, streams the reply, "
           + "then waits for the next message.",
         after: 2.5,
       },
@@ -149,7 +151,7 @@
         after: 3.125,
       },
       {
-        text: "The harness saves each call as it completes, and streams every step of the turn live.",
+        text: "Agent Kit saves each call as it completes, and streams every step of the turn live.",
         after: 2.7,
       },
       {
@@ -190,13 +192,13 @@
       const sdkRow = (label, names, planned) => E(root,
         `<span class="lbl" style="width:${SDK.labelW}px;font-size:16px;text-align:right">${label}</span>`
         + names.map(name => sdkTag(name, planned)).join(''),
-        '', { display: 'flex', alignItems: 'center', gap: SDK.gap + 'px' });
+        '', { width: SDK.rowW + 'px', display: 'flex', alignItems: 'center', gap: SDK.gap + 'px' });
       s.sdkRows = [sdkRow('Available', SDKS, false), sdkRow('Planned', PLANNED_SDKS, true)];
       // header on whole pixels at native size: official logo, a thin rule, then the label
       s.header = E(root,
         `<img src="${LOGO}" style="height:32px;display:block">`
         + `<div style="width:1.5px;height:26px;background:${C.lineLight}"></div>`
-        + '<span class="lbl" style="color:var(--ink)">Agent harness</span>',
+        + '<span class="lbl" style="color:var(--ink)">Agent Kit</span>',
         '', {
           left: (x0 + 26) + 'px', top: (y0 + 22) + 'px',
           display: 'flex', alignItems: 'center', gap: '16px',
@@ -223,13 +225,13 @@
       s.reply1 = card('Your trip: flight $480, hotel $390.', 'llm', 'AGENT', CARD_H.reply1);
       s.msg2 = card('Add a city tour', 'user', 'USER', CARD_H.msg2);
       s.reply2 = card('Added: Tram 28 tour $25. Total $895.', 'llm', 'AGENT', CARD_H.reply2);
-      // the empty slot where the next message lands while the harness waits
+      // the empty slot where the next message lands while Agent Kit waits
       s.slot = E(root, 'Waiting for the next message', 'lbl', {
         width: CAP.w + 'px', height: CARD_H.msg2 + 'px', fontSize: '16px', border: `1px dashed ${C.slate}`,
         borderRadius: 'var(--r)', display: 'flex', alignItems: 'center', justifyContent: 'center',
       });
       // each arrow runs from a card's inner edge to the frame's edge (or back), its head on the far end; the reply
-      // leaves on the first message's line, so the two read as one flow through the harness
+      // leaves on the first message's line, so the two read as one flow through Agent Kit
       const inX0 = CAP.outerX0 + CAP.w + 8, inX1 = FRAME.x0 - 5;
       s.in1 = path(s.svg, `M ${inX0} ${msg1Y} H ${inX1}`, C.violet, 2.5, true);
       s.in2 = path(s.svg, `M ${inX0} ${msg2Y} H ${inX1}`, C.violet, 2.5, true);
@@ -241,7 +243,7 @@
       s.badge = E(root,
         '<div style="display:flex;align-items:center;gap:14px;height:32px">'
         + '<span class="lbl" style="color:var(--ink)">Turn <span class="n">1</span></span></div>'
-        + '<div class="lbl" style="font-size:16px;line-height:20px">Run by the harness</div>',
+        + '<div class="lbl" style="font-size:16px;line-height:20px">Run by Agent Kit</div>',
         '', {
           left: 'auto', right: (1920 - BADGE_RIGHT) + 'px', top: (COL.headY - 16) + 'px',
           display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '10px',
@@ -283,11 +285,11 @@
       s.streamed = tag(root, 'Streamed live, replayable', 'violet solid');
     },
     update(t, c, s) {
-      // the harness and its loop leave the stage to the comparison of c[4] and c[5], then come back for c[6]
-      const harnessO = 1 - P(t, c[4], 0.5) * (1 - P(t, c[6] + 0.3, 0.5));
-      // the loop dims while the harness waits between turn 1 and turn 2
+      // the Agent Kit frame and its loop leave the stage to the comparison of c[4] and c[5], then come back for c[6]
+      const kitO = 1 - P(t, c[4], 0.5) * (1 - P(t, c[6] + 0.3, 0.5));
+      // the loop dims while Agent Kit waits between turn 1 and turn 2
       const idle = P(t, c[2] + BEAT.wait, 0.4) * (1 - P(t, c[3] + BEAT.run - 0.3, 0.3));
-      const loopO = (1 - 0.5 * idle) * harnessO;
+      const loopO = (1 - 0.5 * idle) * kitO;
       // token: one eased leg per node, so it slows down as it reaches each node and slips behind it. It shows only
       // during its runs: between them it would rest behind THINK, which shows it through while it dims or fades
       const u = tokenLegs(t, c);
@@ -303,7 +305,7 @@
         // the loop's own label stays hidden: the scene's label below names it, then becomes YOUR LOOP
         centerAt: c[0], centerO: 0,
       });
-      // the label names the loop, then becomes YOUR LOOP once the harness wraps it
+      // the label names the loop, then becomes YOUR LOOP once Agent Kit wraps it
       const rename = P(t, c[1] + 1.0, 0.5);
       place(s.loopL, LOOP.cx, LOOP.cy - 20, 1, P(t, c[0] + TOKEN_AT, 0.5) * (1 - rename));
       place(s.yourL, LOOP.cx, LOOP.cy - 20, 1, rename * loopO);
@@ -319,13 +321,13 @@
       });
       // c[1]: the label becomes YOUR LOOP (above), the frame draws around the loop, then its header and the
       // Workflow pill appear
-      s.frame.forEach(f => draw(f, P(t, c[1] + 2.4, 1.2), harnessO));
-      s.frameBg.style.opacity = P(t, c[1] + 3.9, 0.6) * harnessO;
-      s.header.style.opacity = P(t, c[1] + 3.9, 0.5) * harnessO;
+      s.frame.forEach(f => draw(f, P(t, c[1] + 2.4, 1.2), kitO));
+      s.frameBg.style.opacity = P(t, c[1] + 3.9, 0.6) * kitO;
+      s.header.style.opacity = P(t, c[1] + 3.9, 0.5) * kitO;
       const pW = backPop(t, c[1] + 5.4);
-      place(s.workflow, LOOP.cx, FRAME.y1, pW.s, pW.o * harnessO);
+      place(s.workflow, LOOP.cx, FRAME.y1, pW.s, pW.o * kitO);
       // c[2]: a message comes in and opens turn 1, the token runs a lap of your loop, the reply streams out and
-      // the turn ends; the harness waits. c[3]: the second message runs turn 2 the same way. All of it fades out
+      // the turn ends; Agent Kit waits. c[3]: the second message runs turn 2 the same way. All of it fades out
       // at c[4], and the side columns stay free for the capability tiles of c[6]
       const out = 1 - P(t, c[4], 0.5);
       const b1 = c[2], b2 = c[3];
@@ -354,7 +356,7 @@
       const pR2 = backPop(t, b2 + BEAT.reply + 0.1);
       place(s.reply2, COL.right, reply2Y, pR2.s, pR2.o * out);
       typeWords(s.reply2, clamp((t - (b2 + BEAT.reply + 0.2)) / 1.0));
-      // the empty slot breathes while the harness waits (an ambient loop), then the second message takes its place
+      // the empty slot breathes while Agent Kit waits (an ambient loop), then the second message takes its place
       const breathe = 0.8 + 0.2 * Math.cos((G - this.start - b1 - BEAT.wait) * 4);
       const slotO = P(t, b1 + BEAT.wait, 0.4) * (1 - P(t, b2 + BEAT.msg, 0.3));
       place(s.slot, COL.left, msg2Y, 1, slotO * breathe * out);

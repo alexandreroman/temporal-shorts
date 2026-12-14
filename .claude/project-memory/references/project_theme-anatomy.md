@@ -19,7 +19,7 @@ number of chapters and the visuals belong to each theme (last section).
 
 - `<meta name="markdown-title">` is "<card title> with Temporal"
   ("Durable AI Agents with Temporal"); a card title that already contains
-  "Temporal" stands alone ("Temporal Agent Harness").
+  "Temporal" stands alone ("Temporal Agent Kit").
 - `<title>` and `<meta name="description">` are written for search results
   (see [Search engine optimization of the site](project_seo.md)); the
   description is one sentence ending with a period, about the topic, and
@@ -47,7 +47,7 @@ number of chapters and the visuals belong to each theme (last section).
   or format ("AN EXPLAINER FOR EVERYONE", "AN EXPERIMENTAL PROJECT"); the
   title is a question for explainers ("How does an AI agent work?") or
   the product name; the uppercase tagline ties the topic to Temporal. A
-  product title splits after "Temporal" ("Temporal<br>Agent Harness"); a
+  product title splits after "Temporal" ("Temporal<br>Agent Kit"); a
   version number stays with the product name, never alone on a line,
   which reads unbalanced. This
   title card is the theme's `social.png` (README.md, Social link
@@ -60,7 +60,7 @@ number of chapters and the visuals belong to each theme (last section).
   chapter, so every chapter title stays true to its content.
 - Use cases: every explainer has a **What you can build** chapter after
   the recap, right before the outro (`NN-use-cases.js`); a product
-  presentation (agent-harness), a guide (worker-tuning) and
+  presentation (agent-kit), a guide (worker-tuning) and
   ai-agent-security, whose incidents are its concrete cases, end on their
   recap. Topic lists in
   `script.md` leave out both chapters.
@@ -94,12 +94,12 @@ number of chapters and the visuals belong to each theme (last section).
 - Outro: `makeEndCard(root, title, tagline, { pill })` in every theme,
   same sizes everywhere: the theme name as title, cased as on its home
   card ("Durable AI Agents"), a violet uppercase tagline stating the
-  benefit, an optional violet pill ("Experimental" for agent-harness), the
+  benefit, an optional violet pill ("Experimental" for agent-kit), the
   official logo, no URL. A small theme visual sits above the title, at
   about the tagline-to-logo gap.
 - Pacing: intro `pre: 1.0`, outro `pre: 0.4, post: 2.6` (about 3 s of
   hold after the last subtitle), engine defaults in chapters.
-  agent-harness is slower (below).
+  agent-kit is slower (below).
 - Animations fit within their subtitle window (duration plus `after`);
   `after` grows when they do not.
 
@@ -340,29 +340,29 @@ below and the card order in [Home page design](feedback_home-page.md).
 - The ch8 recap's first tile, the budget benefit, is neon: the one tile of
   a group that stands out on purpose.
 
-### agent-harness
+### agent-kit
 
 - Developers and technical leads who know an agent is a model, tools and
   a loop, not necessarily Temporal. Every claim, on-screen code and UI
-  detail matches the harness docs
-  (https://github.com/temporal-community/temporal-agent-harness:
+  detail matches the Agent Kit docs
+  (https://github.com/temporal-community/temporal-agent-kit:
   `README.md`, `docs/internal/what-the-harness-adds.md`,
   `docs/internal/core-concepts.md`): exact tool names in approval rules,
   valid Python. SDKs: "OpenAI Agents SDK", "Google Gemini",
-  "Pydantic AI" (the README and deck labels), with Google ADK, Strands
-  Agents and LangGraph marked as planned; subtitles name features by what
-  they do, not by API.
+  "Pydantic AI", "Strands Agents" (the SDK table of
+  `docs/guides/capabilities.md`), with Google ADK and LangGraph marked
+  as planned; subtitles name features by what they do, not by API.
 - Ch3 auto mode shows its three verdicts: approve, deny (the call never
   runs, the reason goes back to the model) and escalate to a person. Ch7
   callback tools reach the user's laptop or a private network, and the
   agent waits durably for the result without tying up compute (one
   callback target on screen: USER'S LAPTOP). Ch8 typed sessions shows the
   path agent Python class → generated TypeScript types → UI; on-screen
-  TypeScript follows the harness-codegen shape (`initData` first, `null`
+  TypeScript follows the agent-kit-codegen shape (`initData` first, `null`
   for an agent with no init data, then `handlers: {name: {input;
   output}}`, `states`). Ch9 is the recap.
 - The turn is the core concept (a message starts a turn, the developer's
-  loop runs inside, the reply streams, the harness waits); ch1 introduces
+  loop runs inside, the reply streams, Agent Kit waits); ch1 introduces
   it. Ch5 subagents: the parent starts a child workflow (`start_travel`),
   messages it through `travel_plan_trip`, closes it (`stop_travel`).
 - Running example: a 3-night trip to Lisbon, real tool names in code font
@@ -388,7 +388,7 @@ below and the card order in [Home page design](feedback_home-page.md).
   limits", never that it has only four causes. Ch7, "Read
   the signals", is the recap (symptom / signal / fix table and the loop
   change one setting, watch, next bottleneck); no "What you can build"
-  chapter, as for agent-harness.
+  chapter, as for agent-kit.
 - Inspired by the Temporal Worker Tuning Simulator
   (https://github.com/cvilenio/temporal-worker-tuning-simulator), concepts
   only: the repository has no license, so no code, image or color comes
@@ -428,7 +428,7 @@ below and the card order in [Home page design](feedback_home-page.md).
 - The intro's queue strip and mini Worker (10 Slots, 2 x 5) carry into
   ch1 on a hard cut and grow into the diagram; ch1 to ch2 is a hard cut
   too, where the centered 2 x 5 grid opens into the diagram row.
-- Slower pacing, as agent-harness: `pre: 1.5, post: 2.0` on chapters,
+- Slower pacing, as agent-kit: `pre: 1.5, post: 2.0` on chapters,
   intro `pre: 1.5`, outro `pre: 1.0, post: 3.0`.
 
 ### security
@@ -504,11 +504,11 @@ below and the card order in [Home page design](feedback_home-page.md).
   The story shows where each step runs and with what power, what the
   Workflow holds (the state, outside the sandbox) and what it records (a
   searchable record); the Workflow gates the steps that matter in code
-  the model cannot talk to. The Temporal Agent
-  Harness's per-tool approval rules appear in ch4 as a layer on top of
-  that architecture. In this theme the harness carries no status label:
-  it is never called experimental, on screen or in the docs (user's
-  decision). Ch1's tools are generic: TERMINAL, BROWSER, CODE, ADD-ONS.
+  the model cannot talk to. Temporal Agent Kit's per-tool approval rules
+  appear in ch4 as a layer on top of that architecture. In this theme
+  Agent Kit carries no status label: it is never called experimental, on
+  screen or in the docs (user's decision). Ch1's tools are generic:
+  TERMINAL, BROWSER, CODE, ADD-ONS.
 - Chapters: 01 Agents that act; 02 Locked in a sandbox (an issue-title
   prompt injection, Clinejection, February 2026: a hidden instruction in
   an issue title made an AI triage bot install an attacker's code, which
@@ -532,7 +532,7 @@ below and the card order in [Home page design](feedback_home-page.md).
   search are shown as POSSIBLE routes; the Workflow flags the run durably
   once outside content is read, then any step that reaches outside waits
   for a person, and the box has no other way out: Meta's Agents Rule of
-  Two; its last subtitle shows the Agent Harness tool approval policy:
+  Two; its last subtitle shows the Agent Kit tool approval policy:
   `read_file` RUN, `create_ticket` ASK A PERSON, `delete_volume` REFUSED
   by auto mode's rule on its arguments, the reason sent to the model);
   05 What went wrong? (Trellix, October 2026, 600 security chiefs: 95%
@@ -550,10 +550,10 @@ below and the card order in [Home page design](feedback_home-page.md).
   a sandbox round the agent's tools answers that kind of incident, not
   social engineering of the user (a user tricked into pasting a script
   into a terminal).
-- The Agent Harness semantics: an allowed tool runs (inherently safe,
+- The Agent Kit semantics: an allowed tool runs (inherently safe,
   allowed by name, or let through by auto mode); any other call waits for
   a person; in auto mode a rule on a call's arguments can refuse it, and
-  the reason goes back to the model as the call's result. The harness has
+  the reason goes back to the model as the call's result. Agent Kit has
   no per-tool refuse rule.
 - The sandbox is driven by a Worker, never a Worker itself: the Worker
   stays outside the box and sends it commands; the agent's progress lives
@@ -580,9 +580,9 @@ below and the card order in [Home page design](feedback_home-page.md).
   replays of real incidents never name her.
 - Only shipped Temporal features, or features explicitly labelled as
   preview, are claimed; integrations (OpenAI Agents SDK sandboxes, Amazon
-  Bedrock AgentCore) are never called generally available. The Temporal
-  Agent Harness, a temporal-community project, is the one exception,
-  named without a status. Workflow search is told as "find", on Search
+  Bedrock AgentCore) are never called generally available. Temporal Agent
+  Kit, a temporal-community project, is the one exception, named without
+  a status. Workflow search is told as "find", on Search
   Attributes the developer sets.
 - Cinematic like security: a camera layer per scene, the camera
   zoom-through (`setCamera`) at every chapter boundary, and a match cut

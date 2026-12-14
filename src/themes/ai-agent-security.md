@@ -54,14 +54,14 @@ assistant leak data. No filter catches every trick: a fooled agent can hide data
 in a link, a ticket or a search. With Temporal, the Workflow notes that outside
 content came in, and the model cannot erase that note. From then on, any step
 that reaches outside waits for a person, and the box has no other way out. With
-the Temporal Agent Harness, allowed tools run; others wait for a person or a
-rule that can refuse.
+Temporal Agent Kit, allowed tools run; others wait for a person or a rule that
+can refuse.
 
-Sources: [PromptArmor, August 2026](https://www.promptarmor.com/resources/atlassian-rovo-exfiltrates-data), [Meta, October 2025](https://ai.meta.com/blog/practical-ai-agent-security/), [Temporal blog, August 2026](https://temporal.io/blog/temporal-agent-harness-durable-agent-infrastructure), [Temporal Agent Harness](https://github.com/temporal-community/temporal-agent-harness)
+Sources: [PromptArmor, August 2026](https://www.promptarmor.com/resources/atlassian-rovo-exfiltrates-data), [Meta, October 2025](https://ai.meta.com/blog/practical-ai-agent-security/), [Temporal blog, August 2026](https://temporal.io/blog/temporal-agent-harness-durable-agent-infrastructure), [Temporal Agent Kit](https://github.com/temporal-community/temporal-agent-kit)
 
 ## Chapter 5: What went wrong?
 
-[Watch from 2:23](/themes/ai-agent-security/#t=143)
+[Watch from 2:22](/themes/ai-agent-security/#t=142)
 
 October 2026: in a survey of 600 security chiefs, 95% tied an insider incident
 to an AI agent in a year. Then come the questions: what did the agent read,
@@ -73,7 +73,7 @@ Sources: [Help Net Security, October 2026](https://www.helpnetsecurity.com/2026/
 
 ## Chapter 6: What you get
 
-[Watch from 2:53](/themes/ai-agent-security/#t=173)
+[Watch from 2:52](/themes/ai-agent-security/#t=172)
 
 Throwaway sandboxes, keys kept apart, a person's yes when it counts, and a
 record of every step.

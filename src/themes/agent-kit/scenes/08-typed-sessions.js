@@ -14,12 +14,12 @@
   const cardHeight = lineCount => CODE.lineTop + lineCount * CODE.lineH + CODE.bottom;
 
   // The agent's Python class (top of the column) and the TypeScript generated from it (bottom of the column).
-  // Same names as chapter 5 (TravelAgent, plan_trip, PlanTrip, Itinerary); the state follows the harness's
-  // HarnessState / agent.state() API and the TypeScript the shape harness-codegen writes (initData, null for an
+  // Same names as chapter 5 (TravelAgent, plan_trip, PlanTrip, Itinerary); the state follows Agent Kit's
+  // AgentState / agent.state() API and the TypeScript the shape agent-kit-codegen writes (initData, null for an
   // agent without init data, then handlers and states). @agent.defn requires an @agent.init __init__ taking the
   // AgentConfig; the stub methods sit together, without blank lines between them, as PEP 8 allows for one-liners.
   const PYTHON = [
-    'class Trip(HarnessState):',
+    'class Trip(AgentState):',
     '    items: list[Item] = []',
     '    total_usd: int = 0',
     '',
@@ -74,7 +74,7 @@
   // Simple syntax colors, as in chapter 6: keywords and decorators violet, types light UV, the rest ink or slate
   const KEYWORDS = ['class', 'async', 'def', 'export', 'interface'];
   const TYPES = [
-    'Trip', 'HarnessState', 'Item', 'TravelAgent', 'AgentConfig', 'PlanTrip', 'Itinerary', 'int', 'number', 'list',
+    'Trip', 'AgentState', 'Item', 'TravelAgent', 'AgentConfig', 'PlanTrip', 'Itinerary', 'int', 'number', 'list',
     'None',
   ];
   // the generated TypeScript may hold generics (Array<Item>), so the code is escaped
@@ -156,7 +156,7 @@
     shift: (t, c) => pan(t, [960 - CODE.x, 0], [[c[1], 0, 0]], 1.0),
     subs: [
       {
-        text: "The harness generates <b>TypeScript types</b> from your agent's Python class: "
+        text: "Agent Kit generates <b>TypeScript types</b> from your agent's Python class: "
           + 'its state and its messages.',
         // the last line pair lights at c[0] + 6.7 and reads for 2 s before the UI window enters
         after: 1.8,

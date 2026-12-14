@@ -7,12 +7,12 @@
     shift: [0, 50],
     subs: [
       {
-        text: "Temporal Agent Harness is experimental and open source. Try the examples and build your own agents.",
+        text: "Temporal Agent Kit is experimental and open source. Try the examples and build your own agents.",
         after: 1.5,
       },
     ],
     build(root, s) {
-      s.t = makeEndCard(root, 'Temporal Agent Harness', 'YOUR LOOP AND YOUR SDKS, RUN DURABLY BY TEMPORAL',
+      s.t = makeEndCard(root, 'Temporal Agent Kit', 'YOUR LOOP AND YOUR SDKS, RUN DURABLY BY TEMPORAL',
         { pill: 'Experimental' });
       s.llm = makeLLM(root, 120, '');
     },

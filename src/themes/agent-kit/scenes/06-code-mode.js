@@ -35,7 +35,7 @@
   const CARD_BOTTOM = CODE.y + CODE.h / 2 + 4, STEP_TOP = STEP.y - STEP.h / 2 - 6; // where the fan-out arrows run
   const GATE_HALF = 24; // half the height of the approval pill, which sits on the book_flight arrow
 
-  // The script follows the harness's Code Mode contract: host functions are async, so the script awaits them in
+  // The script follows Agent Kit's Code Mode contract: host functions are async, so the script awaits them in
   // an async main() run by asyncio.run(), and their results are plain dicts (f["price_usd"]), for tools declared
   // with keyword parameters
   const SCRIPT_LINES = [

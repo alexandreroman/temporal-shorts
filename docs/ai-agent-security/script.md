@@ -3,7 +3,7 @@
 Subtitles are the only narration (no audio). Each subtitle lasts as long
 as its text needs (`autoDur` in `src/engine.js`), plus its `after` pause.
 Run `make timeline THEME=ai-agent-security` for the live values; the start
-times below are a snapshot from 2026-10-21.
+times below are a snapshot from 2026-12-14.
 
 Each entry gives the subtitle start time and its exact text, then what the
 animation shows.
@@ -22,8 +22,8 @@ away and replaced at will; another team's Namespace behind a Nexus
 Endpoint) and with what power (the keys a Worker holds outside the box),
 holds the agent's state outside the sandbox, gates the steps that matter
 (a person's yes) in code the model cannot talk to, and keeps a record
-that can be searched. The Temporal Agent Harness's tool approval policy
-appears at the end of ch4, as a layer on top of that architecture.
+that can be searched. Temporal Agent Kit's tool approval policy appears
+at the end of ch4, as a layer on top of that architecture.
 
 Chapter 1 explains what an AI agent is, how far its tools reach, and how
 Temporal runs it as a Workflow: the model thinks, the tools act where you
@@ -48,8 +48,8 @@ one real AI agent incident of 2026 and Temporal's role in it:
 3. hidden text in a document uploaded from the web makes a work assistant
    leak data through a link it opens (ch4): the Workflow flags the run
    once outside content is read, durably, then any step that reaches
-   outside waits for a person, and the box has no other way out; the
-   Temporal Agent Harness then shows its tool approval policy: allowed
+   outside waits for a person, and the box has no other way out;
+   Temporal Agent Kit then shows its tool approval policy: allowed
    tools run, others wait for a person, or for a rule that can refuse;
 4. in a survey of security chiefs, 95% tied an insider incident to an AI
    agent or other autonomous system in the past 12 months (ch5): the
@@ -79,8 +79,8 @@ the right, and the **Event History** strip below, which fills as steps
 run. Ch1 shows the general tools TERMINAL, BROWSER, CODE and ADD-ONS in
 the dashed **YOUR WORKERS** zone; each later chapter fits the right side
 to its story (a Worker driving a glass SANDBOX, the platform team's
-Namespace behind a Nexus Endpoint, YOUR WORKERS over a SANDBOX, then the
-Agent Harness's tool approval policy). A proposed step is an **action
+Namespace behind a Nexus Endpoint, YOUR WORKERS over a SANDBOX, then
+Temporal Agent Kit's tool approval policy). A proposed step is an **action
 card** (a mono tool name above its argument) that travels from the model
 to the checkpoint, then to where it runs.
 
@@ -147,10 +147,12 @@ logos.
   <https://www.promptarmor.com/resources/atlassian-rovo-exfiltrates-data>;
   Meta, "Agents Rule of Two" (October 2025):
   <https://ai.meta.com/blog/practical-ai-agent-security/>
-- Chapter 4, the Temporal Agent Harness and its tool approval policy
-  (Temporal blog, August 20, 2026, and the temporal-community repository):
+- Chapter 4, Temporal Agent Kit and its tool approval policy (the
+  Temporal blog post of August 20, 2026, "Temporal Agent Harness: An early
+  look at durable agent infrastructure", and the temporal-community
+  repository):
   <https://temporal.io/blog/temporal-agent-harness-durable-agent-infrastructure>,
-  <https://github.com/temporal-community/temporal-agent-harness>
+  <https://github.com/temporal-community/temporal-agent-kit>
 - Chapter 5, Trellix survey of 600 CISOs at companies of 1,000 employees
   or more: 95% tied an insider incident to an AI agent or other
   autonomous system in the past 12 months, October 14, 2026:
@@ -173,8 +175,8 @@ sandbox, and the Event History. Workflow search runs on custom Search
 Attributes the developer sets (Visibility): the video says "find", never
 "automatically". In ch4, developers mark which steps reach outside, which
 holds because every way out passes through an Activity (the sandbox has
-no internet); this is Meta's Agents Rule of Two. The Temporal Agent
-Harness, a temporal-community project, is named on screen without a
+no internet); this is Meta's Agents Rule of Two. Temporal Agent Kit, a
+temporal-community project, is named on screen without a
 status label: an allowed tool runs (inherently safe, allowed by name, or
 let through by auto mode), any other call waits for a person, and in auto
 mode a rule on a call's arguments can refuse it, the reason going back to
@@ -403,13 +405,13 @@ retention period.
     checkpoint (EVERY WAY OUT), the Event History holds the ticket
     (WAITING FOR MAYA), and Maya taps Reject: the checkpoint shuts,
     REJECTED BY MAYA, on record.
-- **2:14** With the Temporal Agent Harness, allowed tools run; others wait
-  for a person or a rule that can refuse.
+- **2:14** With Temporal Agent Kit, allowed tools run; others wait for a
+  person or a rule that can refuse.
   - Visuals: YOUR WORKERS, the sandbox and their lanes slide away and a
     full-height panel slides into the right column (three columns with
     equal gutters: the model and Maya's phone, the Workflow with its held
     ticket over the Event History, the panel): the Temporal symbol and
-    TEMPORAL AGENT HARNESS over TOOL APPROVAL POLICY, then three rule
+    TEMPORAL AGENT KIT over TOOL APPROVAL POLICY, then three rule
     rows, each a mono tool name, its case and its verdict: `read_file`
     ("allowed: inherently safe") RUN, `create_ticket` ("not on the allowed
     list") ASK A PERSON, `delete_volume` ("auto mode: a rule on its
@@ -417,12 +419,12 @@ retention period.
     subtitle's order, each in its verdict's color as its tag pops: RUN
     (neon), ASK A PERSON (violet, Maya's phone glows violet with it),
     REFUSED (red, its reason sliding in in red: it goes back to the
-    model). No status pill: the harness is never labeled
+    model). No status pill: Agent Kit is never labeled
     experimental in this theme.
 
 ## 05 What went wrong?
 
-- **2:23** October 2026: in a survey of 600 security chiefs, 95% tied an
+- **2:22** October 2026: in a survey of 600 security chiefs, 95% tied an
   insider incident to an AI agent in a year.
   - Visuals: No case file: a survey, not an incident. A large red 95%
     counts up under TRELLIX SURVEY, OCTOBER 2026, captioned "of 600
@@ -434,7 +436,7 @@ retention period.
   - Visuals: Three question cards, READ? ("what came in"), DECIDED?
     ("what the model chose") and DID? ("what it ran"), face THE AGENT,
     whose own answer, "All good, nothing sent.", gets an UNRELIABLE stamp.
-- **2:37** The Event History records each model call, tool call and
+- **2:36** The Event History records each model call, tool call and
   approval, in order, out of the agent's reach.
   - Visuals: The questions fly into the header of the EVENT HISTORY card
     as its READ, DECIDED and DID filters, and the card grows into a Web
@@ -445,7 +447,7 @@ retention period.
     `box replaced` (a fresh sandbox, progress kept), `delete volume
     prod-db` (via Nexus: rejected by Maya) REJECTED, `create_ticket` to
     an outside project, HELD then REJECTED BY MAYA.
-- **2:44** Follow it back to the cause, then find every other run that
+- **2:43** Follow it back to the cause, then find every other run that
   read the same document.
   - Visuals: A magnifier walks back up the rows, a red thread linking the
     outcomes, to the document: THE CAUSE. Then the camera whips right to a
@@ -457,7 +459,7 @@ retention period.
 
 ## 06 What you get
 
-- **2:53** Throwaway sandboxes, keys kept apart, a person's yes when it
+- **2:52** Throwaway sandboxes, keys kept apart, a person's yes when it
   counts, and a record of every step.
   - Visuals: Four tiles on the use-case row, one per answer of chapters 2
     to 5, without dates; each grows in as the subtitle names it, without
@@ -469,7 +471,7 @@ retention period.
 
 ## Outro
 
-- **3:02** With Temporal, your agents act within your rules, and every
+- **3:01** With Temporal, your agents act within your rules, and every
   step stays on the record.
   - Visuals: Above the title "AI Agent Security", a shield draws itself
     round the AI model orb, which pops in inside it, then the shield

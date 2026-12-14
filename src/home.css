@@ -73,7 +73,7 @@
 /* Durable AI Agents: the sparkle twinkles (shrinks and turns a quarter, which looks the same), then the plus pops. */
 .home .theme:is(:hover,:focus-visible) .twinkle{animation:icon-twinkle .45s ease-in-out}
 .home .theme:is(:hover,:focus-visible) .pop{animation:icon-pop .3s ease-out .3s}
-/* Agent Harness: the plug slides down into the shield and settles, as if plugged in. */
+/* Agent Kit: the plug slides down into the shield and settles, as if plugged in. */
 .home .theme:is(:hover,:focus-visible) .plug{animation:icon-plug .55s ease-out backwards}
 /* Worker tuning: the slider knobs slide up or down, a little past their place on the way back, then settle. */
 .home .theme:is(:hover,:focus-visible) .knob-up{animation:icon-knob-up .5s ease-in-out var(--d,0s)}

@@ -16,7 +16,7 @@
 // an outside project stops at the checkpoint, which holds it (NEEDS APPROVAL) as the run is flagged and the step
 // sends data out. The model steps up and aside for Maya's phone, which shows the data and the document it came from;
 // the three routes light up converging on the checkpoint (EVERY WAY OUT), and Maya taps Reject: the checkpoint
-// shuts, REJECTED BY MAYA, on record. Then the workers and the sandbox slide away for the Temporal Agent Harness's
+// shuts, REJECTED BY MAYA, on record. Then the workers and the sandbox slide away for Temporal Agent Kit's
 // TOOL APPROVAL POLICY: three columns (the model over Maya's phone, the held ticket and the checkpoint over the
 // Event History, the policy). Three rules light up in the subtitle's order, read_file RUN
 // (an allowed tool), create_ticket ASK A PERSON (not on the allowed list), as Maya's phone glows violet with it,
@@ -188,7 +188,7 @@
   const COLUMNS = { top: 150, bottom: 856, right: 1800 };
   const POLICY_LEFT = HISTORY.x + HISTORY.w / 2 + GUTTER;
 
-  // ---------- the Temporal Agent Harness's tool approval policy, the right column (x 1312-1800, y 150-856): its
+  // ---------- Temporal Agent Kit's tool approval policy, the right column (x 1312-1800, y 150-856): its
   // heading, then three rule rows of one height, 20 px apart, 24 px in from the panel's sides and bottom. In a row,
   // the tool name (32 px high) with its verdict tag on the right, and its lines under it (28 px high), 4 px apart,
   // are centered; 20 px of padding on the sides.
@@ -202,7 +202,7 @@
     gap: RULE_GAP, nameH: 32, lineH: 28, lineGap: 4, pad: 20,
   };
   const ruleRowTop = i => RULE_ROW.top + i * (RULE_ROW.h + RULE_ROW.gap);
-  // each rule, as the harness reads it: an allowed tool runs; a tool off the allowed list asks a person; in auto
+  // each rule, as Agent Kit reads it: an allowed tool runs; a tool off the allowed list asks a person; in auto
   // mode, a rule on a call's arguments can refuse it, and the reason goes back to the model as the call's result. The
   // tool, its lines (the last one of a refused tool is its reason, red once refused) and its verdict as a statusTag
   // kind of this theme.
@@ -388,7 +388,7 @@
     return badge;
   };
 
-  // The policy panel: a tile with its heading (the Temporal symbol, TEMPORAL AGENT HARNESS) and TOOL APPROVAL POLICY
+  // The policy panel: a tile with its heading (the Temporal symbol, TEMPORAL AGENT KIT) and TOOL APPROVAL POLICY
   // under it, then a row per rule (panel.rows): the tool name in bold mono, its verdict tag on the right (row.tag,
   // hidden until the rule lights up) and its lines under the name, in the text font (row.lines). The lines read at
   // 20 px: the longest one, 34 characters, would not fit the row in mono.
@@ -397,7 +397,7 @@
     const panel = E(root,
       '<div class="lbl" style="position:absolute;left:24px;top:20px;height:34px;display:flex;align-items:center;'
       + `gap:10px;padding-left:0;font-size:18px;color:var(--ink)"><img src="${TEMPORAL_SYMBOL}" `
-      + 'style="width:22px;height:22px;display:block">Temporal Agent Harness</div>'
+      + 'style="width:22px;height:22px;display:block">Temporal Agent Kit</div>'
       + '<div class="mono" style="position:absolute;left:24px;top:60px;font-size:16px;line-height:22px;'
       + `letter-spacing:.12em;color:${C.slate}">TOOL APPROVAL POLICY</div>`,
       'tile', { width: POLICY.w + 'px', height: POLICY.h + 'px', textAlign: 'left' });
@@ -450,7 +450,7 @@
         label: 'Temporal blog, August 2026',
         url: 'https://temporal.io/blog/temporal-agent-harness-durable-agent-infrastructure',
       },
-      { label: 'Temporal Agent Harness', url: 'https://github.com/temporal-community/temporal-agent-harness' },
+      { label: 'Temporal Agent Kit', url: 'https://github.com/temporal-community/temporal-agent-kit' },
     ],
     subs: [
       { text: "August 2026: researchers showed that hidden text in a document could make a work assistant leak data." },
@@ -463,7 +463,7 @@
       },
       {
         // the refused row's reason lands at c[4] + 5.1, then the policy holds
-        text: "With the Temporal Agent Harness, allowed tools run; others wait for a person or a rule that can refuse.",
+        text: "With Temporal Agent Kit, allowed tools run; others wait for a person or a rule that can refuse.",
       },
     ],
     build(stage, s) {
@@ -813,7 +813,7 @@
       ]);
       if (t >= rejectAt) s.history.tags[2].style.transform = `scale(${swell(t, rejectAt + 0.1, 0.14)})`;
 
-      // 5. the Temporal Agent Harness: the tool approval policy slides in where the zone and the sandbox were. Each
+      // 5. Temporal Agent Kit: the tool approval policy slides in where the zone and the sandbox were. Each
       // rule lights up in its verdict's color as its tag pops: run, ask a person (Maya's phone glows violet with it:
       // no line, which would cross the center column), refuse (its reason slides in, in red: it goes back to the
       // model)

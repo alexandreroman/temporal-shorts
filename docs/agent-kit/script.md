@@ -1,30 +1,30 @@
-# Script and timeline: Temporal Agent Harness
+# Script and timeline: Temporal Agent Kit
 
 Subtitles are the only narration (no audio). Each subtitle lasts as long
 as its text needs (`autoDur` in `src/engine.js`), plus its `after` pause.
-Run `make timeline THEME=agent-harness` for the live values; the start
-times below are a snapshot from 2026-10-16.
+Run `make timeline THEME=agent-kit` for the live values; the start
+times below are a snapshot from 2026-12-14.
 
 Each entry gives the subtitle start time and its exact text, then what the
 animation shows.
 
 ## Audience and goal
 
-The video presents Temporal Agent Harness, an experimental, open-source
-project from Temporal: a Temporal-native harness that runs AI agents as
+The video presents Temporal Agent Kit, an experimental, open-source
+project from Temporal: a Temporal-native layer that runs AI agents as
 durable Temporal Workflows while their authors keep writing the agentic loop
 with the AI SDK they already use (OpenAI Agents SDK, Google Gemini,
-Pydantic AI today; Google ADK, Strands Agents and LangGraph planned).
+Pydantic AI and Strands Agents today; Google ADK and LangGraph planned).
 
 The audience is developers and technical leads who know what an AI agent is
 (a model, tools and a loop, as told in the `durable-ai-agents` video) but not
 necessarily Temporal. The video stays concrete and light on jargon: it names
-the harness features through what they do for an agent, never through API
+Agent Kit's features through what they do for an agent, never through API
 names, and it always calls the program running the agent "the app".
 
 The video teaches, in order:
 
-1. the harness wraps the agentic loop you write with your own AI SDK, runs
+1. Agent Kit wraps the agentic loop you write with your own AI SDK, runs
    every agent as a durable Temporal Workflow, and drives it turn by turn:
    a message starts a turn, your loop runs inside it, the reply streams
    back;
@@ -47,21 +47,21 @@ The video teaches, in order:
    (its state and its message handlers), then typed React and Svelte SDKs
    that put the agent in a live, typed session in your UI.
 
-The running example is a travel agent, as in the harness's own examples:
+The running example is a travel agent, as in Agent Kit's own examples:
 `search_flights`, `search_hotels`, `book_flight`, `book_hotel`, a trip to
 Lisbon.
 
 ## Intro
 
-- **0:02** Meet Temporal Agent Harness: an experimental project to build
+- **0:02** Meet Temporal Agent Kit: an experimental project to build
   durable AI agents on Temporal.
   - Visuals: Temporal logo, kicker "AN EXPERIMENTAL PROJECT", title
-    "Temporal Agent Harness", tagline "DURABLE AI AGENTS, WITH THE SDKS
+    "Temporal Agent Kit", tagline "DURABLE AI AGENTS, WITH THE SDKS
     YOU ALREADY USE"; on the right an LLM orb inside a slowly turning dashed
-    UV ring (the harness) carrying four capability icons (retry, person,
+    UV ring (Agent Kit) carrying four capability icons (retry, person,
     eye, layers).
 
-## 01 An agent harness
+## 01 What Agent Kit does
 
 - **0:12** An AI agent is a model, plus tools, plus a loop. You write that
   loop with the AI SDK you already know.
@@ -69,23 +69,23 @@ Lisbon.
     video: THINK orb on top, ACT and OBSERVE tiles below, joined by three
     curved arrows, a neon token travelling round the loop, each node
     swelling as it passes; under it, two rows of equal-width SDK tags:
-    AVAILABLE: OPENAI AGENTS SDK / GOOGLE GEMINI / PYDANTIC AI, then
-    PLANNED, dashed and dimmed: STRANDS AGENTS / GOOGLE ADK / LANGGRAPH,
-    GOOGLE ADK under GOOGLE GEMINI.
-- **0:22** The harness doesn't replace your loop, it wraps it: every agent
+    AVAILABLE: OPENAI AGENTS SDK / GOOGLE GEMINI / PYDANTIC AI / STRANDS
+    AGENTS, then PLANNED, dashed and dimmed: GOOGLE ADK / LANGGRAPH, under
+    the first two columns.
+- **0:22** Agent Kit doesn't replace your loop, it wraps it: every agent
   runs as a durable Temporal Workflow.
   - Visuals: both rows of SDK tags fade; a UV frame draws around the loop,
-    headed by the Temporal logo and "AGENT HARNESS", with a "TEMPORAL
+    headed by the Temporal logo and "AGENT KIT", with a "TEMPORAL
     WORKFLOW" pill on its bottom edge; the label becomes "YOUR LOOP", the
     token keeps turning.
-- **0:30** A message starts a turn: the harness runs your loop, streams the
+- **0:30** A message starts a turn: Agent Kit runs your loop, streams the
   reply, then waits for the next message.
   - Visuals: MESSAGES on the left, REPLIES on the right of the frame; "Plan
     a trip to Lisbon, 3 nights" enters the frame and opens TURN 1 (RUNNING,
-    "RUN BY THE HARNESS"); the loop makes a lap; the AGENT reply "Your
+    "RUN BY AGENT KIT"); the loop makes a lap; the AGENT reply "Your
     trip: flight $480, hotel $390." is typed word by word and TURN 1 shows
     ENDED; the loop dims: "WAITING FOR THE NEXT MESSAGE".
-- **0:40** The next message opens turn 2. The agent stays alive between
+- **0:39** The next message opens turn 2. The agent stays alive between
   turns, with its state intact.
   - Visuals: "Add a city tour" opens TURN 2, the loop laps again, "Added:
     Tram 28 tour $25. Total $895." is typed under the first reply and TURN 2
@@ -97,21 +97,21 @@ Lisbon.
     THE AGENT IS IDLE AGAIN: from the user message to the reply, Model,
     `search_flights`, Model, `search_hotels`, Model appear one by one,
     linked in a wave.
-- **0:58** The harness saves each call as it completes, and streams every
+- **0:57** Agent Kit saves each call as it completes, and streams every
   step of the turn live.
   - Visuals: as each call gets SAVED, the violet stream link to it draws and
     the chip lights; a bracket under the whole turn reads STREAMED LIVE,
     REPLAYABLE.
-- **1:07** It adds what is painful to build yourself: crash recovery,
+- **1:06** It adds what is painful to build yourself: crash recovery,
   approvals, observability, composition.
-  - Visuals: the harness frame returns; four capability tiles plug into the
+  - Visuals: the Agent Kit frame returns; four capability tiles plug into the
     frame in subtitle order, two on each side, aligned with the frame's top
     and bottom edges: Crash recovery / Human approvals / Observability /
     Composition.
 
 ## 02 Survives crashes
 
-- **1:18** Every model call and durable tool call is saved in the agent's
+- **1:17** Every model call and durable tool call is saved in the agent's
   Temporal history as soon as it completes.
   - Visuals: five step tiles (PLAN, SEARCH FLIGHTS, PICK, BOOK FLIGHT,
     REPLY); APP INSTANCE A works on step 1, then step 2: each finished step
@@ -119,7 +119,7 @@ Lisbon.
     TEMPORAL panel (outside the app), where its row appears with SAVED
     (Model: plan the trip / search_flights: 3 flights found); MODEL CALLS
     BILLED counts the model steps.
-- **1:27** The next step starts only after the previous result is saved,
+- **1:26** The next step starts only after the previous result is saved,
   outside the app.
   - Visuals: steps 3 and 4 run the same way (Model: pick the $480 flight /
     book_flight: booked, $480), each starting once the previous row shows
@@ -151,7 +151,7 @@ Lisbon.
 
 ## 03 Human approvals
 
-- **2:03** Some tool calls need a person's OK first, like a payment. The
+- **2:02** Some tool calls need a person's OK first, like a payment. The
   approval policy decides which ones.
   - Visuals: the AGENT sends tool calls along a lane through the APPROVAL
     POLICY gate and its RULES (`search_flights` ALLOW, `search_hotels`
@@ -163,7 +163,7 @@ Lisbon.
   - Visuals: pause badge, DURABLE WAIT clock racing from "5 MIN" to "2
     DAYS", a request line to YOU; APPROVE is pressed, the call becomes
     APPROVED, passes the gate and runs: BOOKED.
-- **2:22** Auto mode lets code or a model approve routine calls, judged
+- **2:21** Auto mode lets code or a model approve routine calls, judged
   against criteria you define.
   - Visuals: an AUTO MODE judge docks on the gate with its rules "approve:
     hotel under $500" and "deny: hotel over $5,000"; `book_hotel $390`
@@ -181,16 +181,16 @@ Lisbon.
 
 ## 04 One event stream
 
-- **2:48** Every agent publishes the same event stream: turns, model calls,
+- **2:47** Every agent publishes the same event stream: turns, model calls,
   tool calls, approvals and token usage.
   - Visuals: three agents (OpenAI Agents SDK, Google Gemini, Pydantic AI)
     emit typed event chips (TURN, MODEL, TOOL, APPROVAL, TOKENS) that
     merge into one AGENT EVENT STREAM lane: "SAME EVENTS FOR EVERY AGENT".
-- **2:56** Watch an agent live: each event shows up in the console as soon
+- **2:55** Watch an agent live: each event shows up in the console as soon
   as it happens.
   - Visuals: the view pans to a CONSOLE fed by the lane; seven event rows
     appear one by one under a LIVE badge.
-- **3:04** Or replay it afterward: exactly what it did, what it cost and
+- **3:03** Or replay it afterward: exactly what it did, what it cost and
   where a human stepped in.
   - Visuals: the badge switches to REPLAY, the playhead rewinds and replays
     the rows, the highlight snapping from one event to the next; "approved by
@@ -212,43 +212,43 @@ Lisbon.
     INTERFACE" arches from TravelAgent to the Trip planner, and
     `travel_plan_trip`, the tool generated from `plan_trip`, joins its
     tools, tagged "FROM TravelAgent"; the Trip planner is the PARENT AGENT.
-- **3:30** To use it, the parent starts TravelAgent as a child workflow: a
+- **3:29** To use it, the parent starts TravelAgent as a child workflow: a
   new instance with its own history.
   - Visuals: a `start_travel` call travels from the parent to TravelAgent,
     which lights up and gets a CHILD WORKFLOW tag; under it, "INSTANCE
     7c2e91-3f9a1c" (the parent's id plus a fresh hex segment) with a
     STARTED tag.
-- **3:38** A typed request goes in, TravelAgent does the work, and a typed
+- **3:37** A typed request goes in, TravelAgent does the work, and a typed
   result comes back.
   - Visuals: a TYPED REQUEST (`PlanTrip`, `destination: "Lisbon"`,
     `nights: 3`) travels to TravelAgent, whose row works, and a TYPED
     RESULT (`Itinerary`, `total_usd: 895`) comes back: the tool row checks.
-- **3:46** When its work is done, the parent closes the instance: a subagent
+- **3:45** When its work is done, the parent closes the instance: a subagent
   never outlives its parent.
   - Visuals: a `stop_travel` call travels to TravelAgent; its tag turns
     CLOSED and the card dims, while the parent keeps its checked tool row.
 
 ## 06 Code Mode
 
-- **3:56** Without Code Mode, the model calls its tools one at a time: one
+- **3:55** Without Code Mode, the model calls its tools one at a time: one
   round trip per call.
   - Visuals: only the left zone, WITHOUT CODE MODE: a model calls its three
     tool tiles (FLIGHTS, HOTELS, BOOKING) one after the other, a "call" card
     going out to each tool and a "result" card coming back; the counter
     under them goes 1, 2, 3 ROUND TRIPS and holds.
-- **4:04** With Code Mode, the model writes a short Python script instead.
+- **4:03** With Code Mode, the model writes a short Python script instead.
   - Visuals: the left zone dims (its counter stays readable) and a thin
     vertical divider draws down between the zones; on the right, WITH CODE
-    MODE: a SCRIPT WRITTEN BY THE MODEL is typed, in the shape the harness
+    MODE: a SCRIPT WRITTEN BY THE MODEL is typed, in the shape Agent Kit
     asks for (an async `main()` run by `asyncio.run(main())`, results read
     as dicts): `asyncio.gather` of `search_flights(destination="LIS")` and
     `search_hotels(city="Lisbon")`, `min` by `f["price_usd"]`,
     `return await book_flight(best)`.
-- **4:13** Parallel calls and the logic between them run inside the
+- **4:12** Parallel calls and the logic between them run inside the
   script, as one tool call.
   - Visuals: the script runs: both searches run at once and are SAVED;
     "best: $480" on the `min` line.
-- **4:20** Every call stays durable, gated and visible, and the whole
+- **4:19** Every call stays durable, gated and visible, and the whole
   script takes one round trip, not three.
   - Visuals: `book_flight` passes an APPROVAL gate (APPROVED), runs and is
     SAVED; on the bottom line, 1 ROUND TRIP appears under WITH CODE MODE,
@@ -257,13 +257,13 @@ Lisbon.
 
 ## 07 Callback tools
 
-- **4:31** Callback tools run where the agent can't reach, like the user's
+- **4:30** Callback tools run where the agent can't reach, like the user's
   laptop or a private network.
   - Visuals: one centered column: THE APP (agent on a Temporal worker)
     above USER'S LAPTOP, joined by a straight dashed line;
     `read_file "trip.md"` travels down it to the laptop, which starts
     running it.
-- **4:38** The agent waits durably for the result, for seconds or days,
+- **4:37** The agent waits durably for the result, for seconds or days,
   without tying up compute.
   - Visuals: the app tile dims, a pause badge beside the agent; a DURABLE
     WAIT card slides out under the app, its clock racing from "5 SEC" to "2
@@ -273,10 +273,10 @@ Lisbon.
 
 ## 08 Typed sessions
 
-- **4:48** The harness generates TypeScript types from your agent's Python
+- **4:47** Agent Kit generates TypeScript types from your agent's Python
   class: its state and its messages.
   - Visuals: YOUR AGENT, one centered column: a `travel_agent.py` card
-    (PYTHON) holds `class Trip(HarnessState)` with `items: list[Item] = []`
+    (PYTHON) holds `class Trip(AgentState)` with `items: list[Item] = []`
     and `total_usd: int = 0`, then `@agent.defn class TravelAgent` with
     `trip = agent.state(Trip)`, the `@agent.init` constructor that
     `@agent.defn` requires,
@@ -287,11 +287,11 @@ Lisbon.
     (GENERATED): `export interface Trip { items: Item[]; total_usd:
     number; }` and `export interface TravelAgent { initData: null;
     handlers: { plan_trip: { input: PlanTrip; output: Itinerary } };
-    states: { trip: Trip }; }` (the shape `harness-codegen` writes,
+    states: { trip: Trip }; }` (the shape `agent-kit-codegen` writes,
     `initData` null for an agent without init data); matching lines light
     up pair by pair: the Trip model, the observable state, the `plan_trip`
     handler.
-- **4:57** Typed React and Svelte SDKs turn your agent into a live, typed
+- **4:56** Typed React and Svelte SDKs turn your agent into a live, typed
   session inside your product UI.
   - Visuals: the view pans; YOUR UI: a trip planner in a browser window
     ("Lisbon, 3 nights", flight, hotel, tour, TOTAL $895, Book), linked to
@@ -302,7 +302,7 @@ Lisbon.
 
 ## 09 What you get
 
-- **5:09** Durable, observable, composable agents with human approvals,
+- **5:08** Durable, observable, composable agents with human approvals,
   built with the AI SDKs you already use.
   - Visuals: six recap tiles, the main features, land one by one: Survives
     crashes / Event stream / Typed subagents / Human approvals / Code Mode /
@@ -310,8 +310,8 @@ Lisbon.
 
 ## Outro
 
-- **5:20** Temporal Agent Harness is experimental and open source. Try the
+- **5:20** Temporal Agent Kit is experimental and open source. Try the
   examples and build your own agents.
-  - Visuals: LLM orb, title "Temporal Agent Harness", tagline "YOUR LOOP
+  - Visuals: LLM orb, title "Temporal Agent Kit", tagline "YOUR LOOP
     AND YOUR SDKS, RUN DURABLY BY TEMPORAL", violet "EXPERIMENTAL" pill,
     Temporal logo.

@@ -29,8 +29,10 @@ every theme and scene), `scripts/`, `Makefile`, `.casper.json`, `docs/`,
    every subtitle and on-screen label against a primary source: Temporal
    documentation (context7 or the official docs site) for Temporal concepts
    (Workflows, Activities, Event History, replay, Signals, timers, retries,
-   Workers, Web UI); `/Users/alex/Projects/temporal-agent-harness` (README,
-   docs, code; read only, never modify it) for the `agent-harness` theme.
+   Workers, Web UI); a fresh `git clone --depth 1` of
+   <https://github.com/temporal-community/temporal-agent-kit> into `/tmp`
+   (README, docs, code; read only, never modify it) for the `agent-kit`
+   theme.
    Fix every inaccurate, misleading or over-simplified claim, keeping the
    wording accessible to each theme's audience (see the project memory).
 3. **Remove code duplicated across themes**: merge helpers, components and
